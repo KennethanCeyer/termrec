@@ -615,7 +615,7 @@ func castParseScriptSteps(rawText: str) -> list<str> {
     i = 0
     while i < len(rawLines) {
         raw = rawLines[i]
-        if raw.endsWith("\r") { raw = raw.slice(0, len(raw) - 1) }
+        if raw.endsWith("\r") { raw = raw.replace("\r", "") }
         ln = raw.trim()
         if ln == "" || ln.startsWith("#") {
             i += 1
@@ -628,7 +628,7 @@ func castParseScriptSteps(rawText: str) -> list<str> {
             i += 1
             while i < len(rawLines) {
                 bodyLine = rawLines[i]
-                if bodyLine.endsWith("\r") { bodyLine = bodyLine.slice(0, len(bodyLine) - 1) }
+                if bodyLine.endsWith("\r") { bodyLine = bodyLine.replace("\r", "") }
                 buf.append("\n")
                 buf.append(bodyLine)
                 i += 1

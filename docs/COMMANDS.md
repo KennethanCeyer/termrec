@@ -47,4 +47,14 @@ When `termrec record` is called without an output path, it saves to `termrec-YYY
 | `-q, --quiet` | false | Suppress live stdout passthrough during recording |
 | `--no-color` / `--color` | auto | Force CLI status output color off or on |
 
+## Split-View Layouts
+
+Record multiple concurrent PTY panes in one synchronized canvas using `--split` for simple layouts or `--layout` for compound nested layouts:
+
+- `--split h` or `--split v`: evenly divides the canvas horizontally or vertically across all `--pane` entries.
+- `--layout "<expr>"`: nests horizontal (`h`) and vertical (`v`) splits with optional ratio prefixes and zero-based pane indices, such as `h:0.46(0,v:0.5(1,2))` or `v(h(0,1),h(2,3))`.
+- `--layout layout.json`: loads a JSON tree with `split` (`"h"` or `"v"`), optional `ratio`, and `children` containing nested splits or leaf panes (`{"title": "Server", "cmd": "./server"}`).
+
+Combine `--save-cast` with split-view recording to re-render the synchronized multi-pane canvas in any theme or format via `termrec render`.
+
 For live shell usage, IME input handling, and `Ctrl+C` stop workflows, see the [Interactive Recording Guide](./INTERACTIVE_RECORDING.md).

@@ -144,24 +144,27 @@ Record multiple terminals concurrently in one synchronized canvas with automatic
 
 ```bash
 # Horizontal split (left | right)
-termrec rec split.svg --split h \
+termrec rec split.webp --split h \
   --pane "Host A::upcom host --chat" \
   --pane "Client B::upcom join <CODE>"
 
 # Vertical split (top / bottom)
-termrec rec stacked.svg --split v \
+termrec rec stacked.webp --split v \
   --pane "Server::./server" \
   --pane "Client::curl http://127.0.0.1:8080/health"
 
 # Compound nested split (left pane + right column split top/bottom)
-termrec rec compound.svg --layout "h:0.45(0,v:0.5(1,2))" \
-  --pane "Host A::./host.sh" \
-  --pane "Agent B::./agent.sh" \
+termrec rec compound.webp --layout "h:0.46(0,v:0.5(1,2))" \
+  --pane "Server::./api-server --port 8080" \
+  --pane "Client::./client.sh" \
   --pane "Monitor::./monitor.sh" \
   --save-cast compound.cast
 ```
 
 Saving `--save-cast` produces a standard theme-adaptive `.cast` recording so `termrec render` can re-export the split view in any light or dark preset or format.
+
+<img src="./docs/assets/feat_split_dark.webp#gh-dark-mode-only" width="720" alt="Split-view recording with compound nested layout" />
+<img src="./docs/assets/feat_split_light.webp#gh-light-mode-only" width="720" alt="Split-view recording with compound nested layout" />
 
 </details>
 

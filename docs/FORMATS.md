@@ -15,7 +15,7 @@ Animated SVG files use pure CSS `@keyframes` step intervals with zero `<script>`
 
 ## GIF89a and WebP Details
 
-GIF89a encoding runs purely in `up` using a built-in 8x16 monospace bitmap font, built-in 2-cell Hangul syllable and Jamo synthesis, a 256-color theme-seeded palette, Netscape infinite looping, and a variable-width LZW compressor. Animated WebP builds HiDPI frames and encodes lossless `VP8X`/`ANIM`/`ANMF` WebP containers via `ffmpeg` (`libwebp_anim`) when present, with a valid RIFF/WEBP fallback when `ffmpeg` is not installed.
+GIF89a encoding runs purely in `up` using a built-in 8x16 monospace bitmap font, built-in 2-cell Hangul syllable and Jamo synthesis, a 256-color theme-seeded palette, Netscape infinite looping, and a variable-width LZW compressor. Animated WebP renders 2x supersampled RGBA frames with anti-aliased TrueType monospace fonts (prioritizing Menlo/Meslo and CJK fallbacks), geometric Unicode box-drawing borders, and transparent rounded window chrome (`rx=10`) matching the SVG layout, then encodes lossless `VP8X`/`ANIM`/`ANMF` WebP containers with automatic fallback when system encoders are unavailable.
 
 ## Asciicast v2 Details
 

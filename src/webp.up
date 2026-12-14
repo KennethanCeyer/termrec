@@ -369,6 +369,20 @@ mask_hi = Image.new("L", (w * ss, h * ss), 0)
 ImageDraw.Draw(mask_hi).rounded_rectangle([0, 0, w * ss - 1, h * ss - 1], radius=rad, fill=255)
 alpha_mask = mask_hi.resize((w, h), Image.LANCZOS)
 
+BOX_ARMS = {
+    "\\u2500": (1, 1, 0, 0),
+    "\\u2502": (0, 0, 1, 1),
+    "\\u250c": (0, 1, 0, 1),
+    "\\u2510": (1, 0, 0, 1),
+    "\\u2514": (0, 1, 1, 0),
+    "\\u2518": (1, 0, 1, 0),
+    "\\u251c": (0, 1, 1, 1),
+    "\\u2524": (1, 0, 1, 1),
+    "\\u252c": (1, 1, 0, 1),
+    "\\u2534": (1, 1, 1, 0),
+    "\\u253c": (1, 1, 1, 1),
+}
+
 rendered = []
 durations = []
 
@@ -408,12 +422,19 @@ for fr in spec["frames"]:
             cur_c = c_start
             for ch in text:
                 x0 = pad_x + cur_c * char_w
-                if ch == "\\u2500":
-                    ym = int(round(y_top + line_h * 0.5))
-                    dr.line([(x0, ym), (x0 + char_w + 0.5, ym)], fill=fill_col, width=max(1, sc))
-                elif ch == "\\u2502":
+                arms = BOX_ARMS.get(ch)
+                if arms is not None:
                     xm = int(round(x0 + char_w * 0.5))
-                    dr.line([(xm, y_top), (xm, y_top + line_h)], fill=fill_col, width=max(1, sc))
+                    ym = int(round(y_top + line_h * 0.5))
+                    bw = max(1, sc)
+                    if arms[0]:
+                        dr.line([(x0, ym), (xm, ym)], fill=fill_col, width=bw)
+                    if arms[1]:
+                        dr.line([(xm, ym), (x0 + char_w + 0.5, ym)], fill=fill_col, width=bw)
+                    if arms[2]:
+                        dr.line([(xm, y_top), (xm, ym)], fill=fill_col, width=bw)
+                    if arms[3]:
+                        dr.line([(xm, ym), (xm, y_top + line_h)], fill=fill_col, width=bw)
                 elif ch == "\\u2588":
                     dr.rectangle([x0, y_top + sc, x0 + char_w + 0.5, y_top + line_h - sc], fill=fill_col)
                 elif ch == "\\u2591":
