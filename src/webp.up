@@ -1,4 +1,6 @@
-# High-resolution Animated WebP encoder (lossless libwebp_anim via ffmpeg + pure-up RIFF/WEBP fallback)
+# High-resolution Animated WebP encoder
+# Renders TrueType anti-aliased rounded-chrome RGBA frames (matching SVG layout) when Pillow+FreeType is available,
+# falling back cleanly to ffmpeg libwebp_anim or a valid pure-up RIFF/WEBP container.
 
 import os
 import file
@@ -17,6 +19,31 @@ func webpShellQuote(s: str) -> str {
         else { sb.appendByte(byte(b)) }
     }
     sb.append("'")
+    return sb.str()
+}
+
+func webpHexChar(v: int) -> str {
+    digits = "0123456789abcdef"
+    return digits.readN(v & 15, 1).toStr()
+}
+
+func webpJsonStr(s: str) -> str {
+    sb = StrBuf()
+    sb.append("\"")
+    n = len(s)
+    for i in range(n) {
+        b = s.byteAt(i)
+        if b == 34 { sb.append("\\\"") }
+        else if b == 92 { sb.append("\\\\") }
+        else if b == 8 { sb.append("\\b") }
+        else if b == 12 { sb.append("\\f") }
+        else if b == 10 { sb.append("\\n") }
+        else if b == 13 { sb.append("\\r") }
+        else if b == 9 { sb.append("\\t") }
+        else if b < 32 { sb.append("\\u00" + webpHexChar(b >> 4) + webpHexChar(b & 15)) }
+        else { sb.appendByte(byte(b)) }
+    }
+    sb.append("\"")
     return sb.str()
 }
 
@@ -47,8 +74,398 @@ func webpWriteMinimalFallback(outPath: str) -> bool {
     return file.writeByteList(outPath, riff) == len(riff)
 }
 
-func webpWriteFile(frames: list<VtFrame>, theme: TermTheme, scale: int, showChrome: bool, outPath: str) -> bool {
+func webpSerializeFramesJson(frames: list<VtFrame>, theme: TermTheme, title: str, scale: int, showChrome: bool) -> str {
+    cols = frames[0].cols
+    rows = frames[0].rows
+    sc = clamp(scale, 1, 2)
+    fontSize = theme.fontSize
+    if fontSize < 10 { fontSize = 14 }
+    dimHex = "#6b7280"
+    if len(theme.palette) > 8 { dimHex = theme.palette[8] }
+
+    sb = StrBuf()
+    sb.append("{\"cols\":" + str(cols) + ",\"rows\":" + str(rows) + ",\"scale\":" + str(sc))
+    sb.append(",\"showChrome\":")
+    if showChrome { sb.append("true") } else { sb.append("false") }
+    sb.append(",\"title\":" + webpJsonStr(title))
+    sb.append(",\"theme\":{\"bg\":" + webpJsonStr(theme.bg) +
+        ",\"fg\":" + webpJsonStr(theme.fg) +
+        ",\"cursor\":" + webpJsonStr(theme.cursor) +
+        ",\"border\":" + webpJsonStr(theme.border) +
+        ",\"chromeBg\":" + webpJsonStr(theme.chromeBg) +
+        ",\"dim\":" + webpJsonStr(dimHex) +
+        ",\"fontSize\":" + str(fontSize) + "},\"frames\":[")
+
+    for fi in range(len(frames)) {
+        fr = frames[fi]
+        if fi > 0 { sb.append(",") }
+        dur = fr.durationMs
+        if dur < 20 { dur = 40 }
+        sb.append("{\"dur\":" + str(dur) + ",\"cr\":" + str(fr.curRow) + ",\"cc\":" + str(fr.curCol) + ",\"cv\":")
+        if fr.cursorVisible { sb.append("true") } else { sb.append("false") }
+        sb.append(",\"bgs\":[")
+        bgFirst = true
+        for r in range(rows) {
+            base = r * cols
+            c = 0
+            while c < cols {
+                at = fr.attrs[base + c]
+                cellBg = fr.bgs[base + c]
+                if (at & 16) != 0 {
+                    fg0 = fr.fgs[base + c]
+                    if fg0 == "" { fg0 = theme.fg }
+                    cellBg = fg0
+                }
+                if cellBg == "" {
+                    c += 1
+                    continue
+                }
+                cEnd = c + 1
+                while cEnd < cols {
+                    at2 = fr.attrs[base + cEnd]
+                    bg2 = fr.bgs[base + cEnd]
+                    if (at2 & 16) != 0 {
+                        fg2 = fr.fgs[base + cEnd]
+                        if fg2 == "" { fg2 = theme.fg }
+                        bg2 = fg2
+                    }
+                    if bg2 == cellBg { cEnd += 1 }
+                    else { break }
+                }
+                if !bgFirst { sb.append(",") }
+                bgFirst = false
+                sb.append("[" + str(r) + "," + str(c) + "," + str(cEnd - c) + "," + webpJsonStr(cellBg) + "]")
+                c = cEnd
+            }
+        }
+        sb.append("],\"spans\":[")
+        spFirst = true
+        for r in range(rows) {
+            base = r * cols
+            lastNonSpace = -1
+            for k in range(cols) {
+                g = fr.glyphs[base + k]
+                if g != " " && g != "" { lastNonSpace = k }
+            }
+            if lastNonSpace < 0 { continue }
+            c = 0
+            while c <= lastNonSpace {
+                g0 = fr.glyphs[base + c]
+                if g0 == "" || g0 == " " {
+                    c += 1
+                    continue
+                }
+                at0 = fr.attrs[base + c]
+                fg0 = fr.fgs[base + c]
+                if fg0 == "" { fg0 = theme.fg }
+                if (at0 & 16) != 0 {
+                    bg0 = fr.bgs[base + c]
+                    if bg0 == "" { fg0 = theme.bg }
+                    else { fg0 = bg0 }
+                }
+                isWide0 = (c + 1 < cols && fr.glyphs[base + c + 1] == "")
+                cStart = c
+                run = StrBuf()
+                run.append(g0)
+                if isWide0 {
+                    c += 2
+                } else {
+                    c += 1
+                    while c <= lastNonSpace {
+                        gn = fr.glyphs[base + c]
+                        if gn == "" {
+                            c += 1
+                            continue
+                        }
+                        if c + 1 < cols && fr.glyphs[base + c + 1] == "" { break }
+                        atn = fr.attrs[base + c]
+                        fgn = fr.fgs[base + c]
+                        if fgn == "" { fgn = theme.fg }
+                        if (atn & 16) != 0 {
+                            bgn = fr.bgs[base + c]
+                            if bgn == "" { fgn = theme.bg }
+                            else { fgn = bgn }
+                        }
+                        if fgn == fg0 && (atn & 15) == (at0 & 15) {
+                            run.append(gn)
+                            c += 1
+                        } else {
+                            break
+                        }
+                    }
+                }
+                if !spFirst { sb.append(",") }
+                spFirst = false
+                wideFlag = 0
+                if isWide0 { wideFlag = 1 }
+                sb.append("[" + str(r) + "," + str(cStart) + "," + str(at0 & 15) + "," + str(wideFlag) + "," + webpJsonStr(fg0) + "," + webpJsonStr(run.str()) + "]")
+            }
+        }
+        sb.append("]}")
+    }
+    sb.append("]}")
+    return sb.str()
+}
+
+func webpTryTrueTypeRender(frames: list<VtFrame>, theme: TermTheme, title: str, scale: int, showChrome: bool, outPath: str) -> bool {
+    if os.env("TERMREC_NO_TT_WEBP") == "1" || os.env("TERMREC_FFMPEG_BIN") != "" {
+        return false
+    }
+    if process.exec("python3 -c 'from PIL import Image, ImageDraw, ImageFont, features; assert features.check(\"webp_anim\") and features.check(\"freetype2\")' >/dev/null 2>&1") != 0 {
+        return false
+    }
+
+    pidS = str(os.pid())
+    specPath = path.join(file.tempDir(), "termrec_tt_" + pidS + ".json")
+    pyPath = path.join(file.tempDir(), "termrec_tt_" + pidS + ".py")
+    if file.writeAll(specPath, webpSerializeFramesJson(frames, theme, title, scale, showChrome)) < 0 {
+        return false
+    }
+
+    pyScript = """import json, os, sys
+from PIL import Image, ImageDraw, ImageFont
+
+spec_path, out_path = sys.argv[1], sys.argv[2]
+with open(spec_path, encoding="utf-8") as f:
+    spec = json.load(f)
+
+cols = spec["cols"]
+rows = spec["rows"]
+sc = spec["scale"]
+show_chrome = spec["showChrome"]
+title = spec["title"]
+th = spec["theme"]
+font_size = max(10, th["fontSize"])
+
+def pick(cands):
+    for p in cands:
+        if os.path.exists(p):
+            return p
+    return None
+
+mono_reg = pick([
+    "/usr/share/fonts/truetype/roboto/RobotoMono-Regular.ttf",
+    "/mnt/c/Windows/Fonts/CascadiaMono.ttf",
+    "/mnt/c/Windows/Fonts/consola.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
+])
+mono_bold = pick([
+    "/usr/share/fonts/truetype/roboto/RobotoMono-Bold.ttf",
+    "/mnt/c/Windows/Fonts/consolab.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf",
+]) or mono_reg
+mono_ital = pick([
+    "/mnt/c/Windows/Fonts/consolai.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationMono-Italic.ttf",
+]) or mono_reg
+cjk_reg = pick([
+    "/mnt/c/Windows/Fonts/NanumBarunGothic.ttf",
+    "/mnt/c/Windows/Fonts/malgun.ttf",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/nanum/NanumGothic.ttf",
+]) or mono_reg
+cjk_bold = pick([
+    "/mnt/c/Windows/Fonts/NanumBarunGothicBold.ttf",
+    "/mnt/c/Windows/Fonts/malgunbd.ttf",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+]) or cjk_reg
+ui_font_p = pick([
+    "/mnt/c/Windows/Fonts/segoeui.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+]) or mono_reg
+
+if not mono_reg:
+    sys.exit(2)
+
+def hex_rgb(hx):
+    s = hx.strip().lstrip("#")
+    if len(s) == 3:
+        s = "".join(c * 2 for c in s)
+    if len(s) < 6:
+        return (0, 0, 0)
+    return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16))
+
+def blend(c1, c2, alpha):
+    return (
+        int(round(c1[0] * alpha + c2[0] * (1.0 - alpha))),
+        int(round(c1[1] * alpha + c2[1] * (1.0 - alpha))),
+        int(round(c1[2] * alpha + c2[2] * (1.0 - alpha))),
+        255,
+    )
+
+char_w = font_size * 0.602 * sc
+line_h = font_size * 1.48 * sc
+pad_x = 22.0 * sc
+pad_y = 18.0 * sc
+chrome_h = 38.0 * sc if show_chrome else 0.0
+w = int(round(pad_x * 2.0 + cols * char_w))
+h = int(round(chrome_h + pad_y * 2.0 + rows * line_h))
+
+bg_rgb = hex_rgb(th["bg"])
+fg_rgb = hex_rgb(th["fg"])
+cur_rgb = hex_rgb(th["cursor"])
+brd_rgb = hex_rgb(th["border"])
+chr_rgb = hex_rgb(th["chromeBg"])
+
+# Supersampled 2x rounded window chrome (exact match to SVG rx=10, circles r=4.5, 1px border)
+ss = 2
+hi = Image.new("RGBA", (w * ss, h * ss), (0, 0, 0, 0))
+dr = ImageDraw.Draw(hi)
+rad = 10 * sc * ss
+dr.rounded_rectangle([0, 0, w * ss - 1, h * ss - 1], radius=rad, fill=(*bg_rgb, 255))
+
+if show_chrome:
+    ch_layer = Image.new("RGBA", (w * ss, h * ss), (0, 0, 0, 0))
+    cdr = ImageDraw.Draw(ch_layer)
+    cdr.rounded_rectangle([0, 0, w * ss - 1, h * ss - 1], radius=rad, fill=(*chr_rgb, 255))
+    cdr.rectangle([0, int(chrome_h * ss), w * ss, h * ss], fill=(0, 0, 0, 0))
+    hi = Image.alpha_composite(hi, ch_layer)
+    dr = ImageDraw.Draw(hi)
+    cy_div = int(chrome_h * ss)
+    dr.line([(ss, cy_div), (w * ss - ss, cy_div)], fill=(*brd_rgb, 255), width=sc * ss)
+    dot_col = blend(fg_rgb, chr_rgb, 0.22)
+    for cx0 in (20, 35, 50):
+        cx = cx0 * sc * ss
+        cy = 19 * sc * ss
+        r = 4.5 * sc * ss
+        dr.ellipse([cx - r, cy - r, cx + r, cy + r], fill=dot_col)
+
+dr.rounded_rectangle([ss // 2, ss // 2, w * ss - 1 - ss // 2, h * ss - 1 - ss // 2], radius=rad, outline=(*brd_rgb, 255), width=sc * ss)
+base = hi.resize((w, h), Image.LANCZOS)
+
+f_reg = ImageFont.truetype(mono_reg, font_size * sc)
+f_bold = ImageFont.truetype(mono_bold, font_size * sc)
+f_ital = ImageFont.truetype(mono_ital, font_size * sc)
+f_cjk = ImageFont.truetype(cjk_reg, int(round(font_size * sc * 0.96)))
+f_cjk_b = ImageFont.truetype(cjk_bold, int(round(font_size * sc * 0.96)))
+f_title = ImageFont.truetype(ui_font_p, 12 * sc)
+
+if show_chrome and title:
+    tdr = ImageDraw.Draw(base)
+    tb = tdr.textbbox((0, 0), title, font=f_title)
+    tw = tb[2] - tb[0]
+    th_px = tb[3] - tb[1]
+    title_col = blend(fg_rgb, chr_rgb, 0.62)
+    tdr.text(((w - tw) / 2.0, (chrome_h - th_px) / 2.0 - tb[1]), title, font=f_title, fill=title_col)
+
+# Vertical alignment metric so ASCII glyphs sit cleanly centered in line_h
+asc_bb = f_reg.getbbox("Ag")
+text_y_off = max(0.0, (line_h - (asc_bb[3] - asc_bb[1])) * 0.5 - asc_bb[1])
+cjk_bb = f_cjk.getbbox("\\ud55c")
+cjk_y_off = max(0.0, (line_h - (cjk_bb[3] - cjk_bb[1])) * 0.5 - cjk_bb[1])
+
+# Build rounded inner clip mask so backgrounds/cursors never bleed outside rounded corners
+mask_hi = Image.new("L", (w * ss, h * ss), 0)
+ImageDraw.Draw(mask_hi).rounded_rectangle([0, 0, w * ss - 1, h * ss - 1], radius=rad, fill=255)
+alpha_mask = mask_hi.resize((w, h), Image.LANCZOS)
+
+rendered = []
+durations = []
+
+for fr in spec["frames"]:
+    img = base.copy()
+    dr = ImageDraw.Draw(img)
+
+    # 1. Cell backgrounds
+    for r, c, span, bg_hex in fr["bgs"]:
+        x0 = pad_x + c * char_w
+        y0 = chrome_h + pad_y + r * line_h
+        dr.rectangle([x0, y0, x0 + span * char_w, y0 + line_h], fill=(*hex_rgb(bg_hex), 255))
+
+    # 2. Foreground text & box-drawing runs
+    for r, c_start, attr, is_wide, fg_hex, text in fr["spans"]:
+        fg_c = hex_rgb(fg_hex)
+        if (attr & 2) != 0:
+            fg_c = blend(fg_c, bg_rgb, 0.58)[:3]
+        fill_col = (*fg_c, 255)
+        y_top = chrome_h + pad_y + r * line_h
+        is_bold = (attr & 1) != 0
+        is_ital = (attr & 4) != 0
+        is_under = (attr & 8) != 0
+
+        if is_wide == 1:
+            x0 = pad_x + c_start * char_w
+            f_use = f_cjk_b if is_bold else f_cjk
+            gb = f_use.getbbox(text)
+            gw = gb[2] - gb[0]
+            gx = x0 + (2.0 * char_w - gw) * 0.5 - gb[0]
+            dr.text((gx, y_top + cjk_y_off), text, font=f_use, fill=fill_col)
+            if is_under:
+                uy = int(round(y_top + line_h - 2 * sc))
+                dr.line([(x0, uy), (x0 + 2.0 * char_w, uy)], fill=fill_col, width=sc)
+        else:
+            f_use = f_bold if is_bold else (f_ital if is_ital else f_reg)
+            cur_c = c_start
+            for ch in text:
+                x0 = pad_x + cur_c * char_w
+                if ch == "\\u2500":
+                    ym = int(round(y_top + line_h * 0.5))
+                    dr.line([(x0, ym), (x0 + char_w + 0.5, ym)], fill=fill_col, width=max(1, sc))
+                elif ch == "\\u2502":
+                    xm = int(round(x0 + char_w * 0.5))
+                    dr.line([(xm, y_top), (xm, y_top + line_h)], fill=fill_col, width=max(1, sc))
+                elif ch == "\\u2588":
+                    dr.rectangle([x0, y_top + sc, x0 + char_w + 0.5, y_top + line_h - sc], fill=fill_col)
+                elif ch == "\\u2591":
+                    dim_fill = blend(fg_c, bg_rgb, 0.28)
+                    dr.rectangle([x0, y_top + sc, x0 + char_w + 0.5, y_top + line_h - sc], fill=dim_fill)
+                else:
+                    dr.text((x0, y_top + text_y_off), ch, font=f_use, fill=fill_col)
+                cur_c += 1
+            if is_under:
+                uy = int(round(y_top + line_h - 2 * sc))
+                x_start = pad_x + c_start * char_w
+                dr.line([(x_start, uy), (x_start + len(text) * char_w, uy)], fill=fill_col, width=sc)
+
+    # 3. Cursor block (matching SVG opacity=0.78)
+    if fr["cv"] and 0 <= fr["cr"] < rows and 0 <= fr["cc"] < cols:
+        cx = pad_x + fr["cc"] * char_w
+        cy = chrome_h + pad_y + fr["cr"] * line_h + 2.0 * sc
+        ch_h = line_h - 4.0 * sc
+        cur_col = blend(cur_rgb, bg_rgb, 0.78)
+        dr.rectangle([cx, cy, cx + char_w, cy + ch_h], fill=cur_col)
+
+    img.putalpha(alpha_mask)
+    rendered.append(img)
+    durations.append(max(20, int(fr["dur"])))
+
+if len(rendered) == 1:
+    rendered[0].save(out_path, format="WEBP", lossless=True, method=4)
+else:
+    rendered[0].save(
+        out_path,
+        format="WEBP",
+        save_all=True,
+        append_images=rendered[1:],
+        duration=durations,
+        loop=0,
+        lossless=True,
+        method=4,
+        background=(0, 0, 0, 0),
+        disposal=2,
+    )
+"""
+    if file.writeAll(pyPath, pyScript) < 0 {
+        file.remove(specPath)
+        return false
+    }
+
+    cmd = "python3 " + webpShellQuote(pyPath) + " " + webpShellQuote(specPath) + " " + webpShellQuote(outPath) + " >/dev/null 2>&1"
+    rc = process.exec(cmd)
+    file.remove(specPath)
+    file.remove(pyPath)
+    return rc == 0 && file.exists(outPath)
+}
+
+func webpWriteFileWithTitle(frames: list<VtFrame>, theme: TermTheme, title: str, scale: int, showChrome: bool, outPath: str) -> bool {
     if len(frames) == 0 { return false }
+    if webpTryTrueTypeRender(frames, theme, title, scale, showChrome, outPath) {
+        return true
+    }
+
     tmpGif = path.join(file.tempDir(), "termrec_tmp_" + str(os.pid()) + ".gif")
     if !gifWriteFile(frames, theme, scale, showChrome, tmpGif) {
         return false
@@ -68,4 +485,8 @@ func webpWriteFile(frames: list<VtFrame>, theme: TermTheme, scale: int, showChro
     }
     file.remove(tmpGif)
     return webpWriteMinimalFallback(outPath)
+}
+
+func webpWriteFile(frames: list<VtFrame>, theme: TermTheme, scale: int, showChrome: bool, outPath: str) -> bool {
+    return webpWriteFileWithTitle(frames, theme, "", scale, showChrome, outPath)
 }

@@ -11,7 +11,7 @@ import CastRecording, castSave, castLoad, castRecordSession, castRunScripted, ca
 import SplitPaneSpec, SplitNode, splitParsePaneArg, splitNormDir, splitBuildSimple, splitParseDsl, splitParseJson, splitRecordSession from split
 import svgWriteFile from svg
 import gifWriteFile from gif
-import webpWriteFile from webp
+import webpWriteFileWithTitle from webp
 
 func cliInferFormat(outPath: str, explicitFmt: str) -> str {
     if explicitFmt != "" { return explicitFmt.toLower().trim() }
@@ -91,7 +91,7 @@ func cliExportRecordingWithFps(rec: CastRecording, theme: TermTheme, outPath: st
         return gifWriteFile(frames, theme, scale, showChrome, outPath)
     }
     if fmt == "webp" {
-        return webpWriteFile(frames, theme, scale, showChrome, outPath)
+        return webpWriteFileWithTitle(frames, theme, rec.title, scale, showChrome, outPath)
     }
     return false
 }

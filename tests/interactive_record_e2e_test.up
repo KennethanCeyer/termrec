@@ -538,7 +538,7 @@ for (actual_x, actual_t), (exp_col, exp_t) in zip(target_segs, expected_position
     assert actual_t == exp_t, f"glyph mismatch: {actual_t!r} != {exp_t!r}"
     assert abs(actual_x - exp_x) <= 0.15, f"column alignment drift for {exp_t!r}: x={actual_x} vs expected {exp_x}"
 
-# 3. Render GIF and WebP and verify frame counts and lossless pixel parity when PIL is available
+# 3. Render GIF and TrueType rounded-chrome RGBA WebP and verify frame counts and rounded alpha corners
 subprocess.run([bin_path, "render", cast_path, gif_path, "--theme", "minimal-dark", "--scale", "2"], check=True, stdout=subprocess.DEVNULL)
 subprocess.run([bin_path, "render", cast_path, webp_path, "--theme", "minimal-dark", "--scale", "2"], check=True, stdout=subprocess.DEVNULL)
 try:
@@ -547,12 +547,11 @@ try:
     wi = Image.open(webp_path)
     assert getattr(gi, "n_frames", 1) == len(groups)
     assert getattr(wi, "n_frames", 1) == len(groups)
-    gi.seek(len(groups) - 1)
     wi.seek(len(groups) - 1)
-    g_rgb = gi.convert("RGB")
-    w_rgb = wi.convert("RGB")
-    assert g_rgb.size == w_rgb.size
-    assert list(g_rgb.getdata()) == list(w_rgb.getdata()), "GIF and lossless WebP final frames differ"
+    w_rgba = wi.convert("RGBA")
+    # Rounded corner (0, 0) must be transparent while center interior is opaque
+    assert w_rgba.getpixel((0, 0))[3] == 0, f"expected transparent rounded corner, got {w_rgba.getpixel((0, 0))}"
+    assert w_rgba.getpixel((w_rgba.width // 2, w_rgba.height // 2))[3] == 255
 except ImportError:
     pass
 

@@ -17,8 +17,8 @@
 </p>
 
 <p align="center">
-  <img src="./docs/assets/hero_dark.webp#gh-dark-mode-only" alt="termrec live demo" />
-  <img src="./docs/assets/hero_light.webp#gh-light-mode-only" alt="termrec live demo" />
+  <img src="./docs/assets/hero_dark.webp#gh-dark-mode-only" width="720" alt="termrec live demo" />
+  <img src="./docs/assets/hero_light.webp#gh-light-mode-only" width="720" alt="termrec live demo" />
 </p>
 
 ## Install
@@ -81,8 +81,8 @@ Run `termrec record`, operate your terminal normally, and press `Ctrl+C` when fi
 termrec record session.webp --save-cast session.cast
 ```
 
-![Live interactive recording](./docs/assets/feat_live_dark.webp#gh-dark-mode-only)
-![Live interactive recording](./docs/assets/feat_live_light.webp#gh-light-mode-only)
+<img src="./docs/assets/feat_live_dark.webp#gh-dark-mode-only" width="720" alt="Live interactive recording" />
+<img src="./docs/assets/feat_live_light.webp#gh-light-mode-only" width="720" alt="Live interactive recording" />
 
 </details>
 
@@ -95,8 +95,8 @@ Multibyte input, live [IME](https://en.wikipedia.org/wiki/Input_method) syllable
 termrec record ime.webp --record-input --save-cast ime.cast
 ```
 
-![IME and Unicode typing](./docs/assets/feat_ime_dark.webp#gh-dark-mode-only)
-![IME and Unicode typing](./docs/assets/feat_ime_light.webp#gh-light-mode-only)
+<img src="./docs/assets/feat_ime_dark.webp#gh-dark-mode-only" width="720" alt="IME and Unicode typing" />
+<img src="./docs/assets/feat_ime_light.webp#gh-light-mode-only" width="720" alt="IME and Unicode typing" />
 
 </details>
 
@@ -110,8 +110,8 @@ termrec themes
 termrec render session.cast out.webp --theme tokyo-night
 ```
 
-![Themes and instant re-rendering](./docs/assets/feat_themes_dark.webp#gh-dark-mode-only)
-![Themes and instant re-rendering](./docs/assets/feat_themes_light.webp#gh-light-mode-only)
+<img src="./docs/assets/feat_themes_dark.webp#gh-dark-mode-only" width="720" alt="Themes and instant re-rendering" />
+<img src="./docs/assets/feat_themes_light.webp#gh-light-mode-only" width="720" alt="Themes and instant re-rendering" />
 
 </details>
 
@@ -124,8 +124,8 @@ Write one command per line in a script file (with `#` comments and `:clear` scre
 termrec record walkthrough.webp --script demo.script --cols 70 --rows 12
 ```
 
-![Scripted demos](./docs/assets/feat_script_dark.webp#gh-dark-mode-only)
-![Scripted demos](./docs/assets/feat_script_light.webp#gh-light-mode-only)
+<img src="./docs/assets/feat_script_dark.webp#gh-dark-mode-only" width="720" alt="Scripted demos" />
+<img src="./docs/assets/feat_script_light.webp#gh-light-mode-only" width="720" alt="Scripted demos" />
 
 </details>
 
@@ -166,8 +166,8 @@ Full-screen [TUI](https://en.wikipedia.org/wiki/Text-based_user_interface) apps,
 termrec record tui.webp -c "./monitor.sh"
 ```
 
-![Full-screen TUI capture](./docs/assets/feat_tui_dark.webp#gh-dark-mode-only)
-![Full-screen TUI capture](./docs/assets/feat_tui_light.webp#gh-light-mode-only)
+<img src="./docs/assets/feat_tui_dark.webp#gh-dark-mode-only" width="720" alt="Full-screen TUI capture" />
+<img src="./docs/assets/feat_tui_light.webp#gh-light-mode-only" width="720" alt="Full-screen TUI capture" />
 
 </details>
 
