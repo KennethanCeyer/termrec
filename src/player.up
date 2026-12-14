@@ -1,0 +1,439 @@
+# Native asciicast v2 (.cast) parser and stateful terminal player for termrec
+
+import json
+import TermTheme, themeByName, themeMinimalDark from theme
+import VtScreen from vt
+
+class CastHeader {
+    version: int
+    width: int
+    height: int
+    timestamp: int
+    idleTimeLimit: float
+    title: str
+    themeName: str
+    themeBg: str
+    themeFg: str
+    fontFamily: str
+    fontSize: int
+
+    func init(version: int, width: int, height: int, timestamp: int, idleTimeLimit: float, title: str, themeName: str, themeBg: str, themeFg: str, fontFamily: str, fontSize: int) {
+        this.version = version
+        this.width = width
+        this.height = height
+        this.timestamp = timestamp
+        this.idleTimeLimit = idleTimeLimit
+        this.title = title
+        this.themeName = themeName
+        this.themeBg = themeBg
+        this.themeFg = themeFg
+        this.fontFamily = fontFamily
+        this.fontSize = fontSize
+    }
+}
+
+class CastEvent {
+    time: float
+    code: str
+    data: str
+
+    func init(time: float, code: str, data: str) {
+        this.time = time
+        this.code = code
+        this.data = data
+    }
+}
+
+class CastRecording {
+    header: CastHeader
+    events: list<CastEvent>
+    duration: float
+
+    func init(header: CastHeader, events: list<CastEvent>, duration: float) {
+        this.header = header
+        this.events = events
+        this.duration = duration
+    }
+}
+
+func playerHexDigit(b: int) -> int {
+    if b >= 48 && b <= 57 { return b - 48 }
+    if b >= 65 && b <= 70 { return b - 55 }
+    if b >= 97 && b <= 102 { return b - 87 }
+    return -1
+}
+
+func playerParseHex4(s: str, off: int) -> int {
+    if off + 4 > len(s) { return -1 }
+    d0 = playerHexDigit(s.byteAt(off))
+    d1 = playerHexDigit(s.byteAt(off + 1))
+    d2 = playerHexDigit(s.byteAt(off + 2))
+    d3 = playerHexDigit(s.byteAt(off + 3))
+    if d0 < 0 || d1 < 0 || d2 < 0 || d3 < 0 { return -1 }
+    return (d0 << 12) | (d1 << 8) | (d2 << 4) | d3
+}
+
+func playerSkipWs(s: str, idx: int) -> int {
+    n = len(s)
+    i = idx
+    while i < n {
+        b = s.byteAt(i)
+        if b == 32 || b == 9 || b == 13 || b == 10 { i += 1 }
+        else { break }
+    }
+    return i
+}
+
+func playerParseJsonStringAt(s: str, startQuoteIdx: int) -> list<str> {
+    n = len(s)
+    if startQuoteIdx < 0 || startQuoteIdx >= n || s.byteAt(startQuoteIdx) != 34 {
+        return list<str>()
+    }
+    sb = StrBuf()
+    i = startQuoteIdx + 1
+    while i < n {
+        b = s.byteAt(i)
+        if b == 34 {
+            return [sb.str(), str(i + 1)]
+        }
+        if b == 92 {
+            if i + 1 >= n { return list<str>() }
+            esc = s.byteAt(i + 1)
+            if esc == 34 { sb.appendByte(byte(34)); i += 2 }
+            else if esc == 92 { sb.appendByte(byte(92)); i += 2 }
+            else if esc == 47 { sb.appendByte(byte(47)); i += 2 }
+            else if esc == 98 { sb.appendByte(byte(8)); i += 2 }
+            else if esc == 102 { sb.appendByte(byte(12)); i += 2 }
+            else if esc == 110 { sb.appendByte(byte(10)); i += 2 }
+            else if esc == 114 { sb.appendByte(byte(13)); i += 2 }
+            else if esc == 116 { sb.appendByte(byte(9)); i += 2 }
+            else if esc == 117 {
+                u1 = playerParseHex4(s, i + 2)
+                if u1 < 0 { return list<str>() }
+                i += 6
+                if u1 >= 0xD800 && u1 <= 0xDBFF && i + 6 <= n && s.byteAt(i) == 92 && s.byteAt(i + 1) == 117 {
+                    u2 = playerParseHex4(s, i + 2)
+                    if u2 >= 0xDC00 && u2 <= 0xDFFF {
+                        cp = 0x10000 + ((u1 - 0xD800) << 10) + (u2 - 0xDC00)
+                        sb.append(chr(cp))
+                        i += 6
+                        continue
+                    }
+                }
+                sb.append(chr(u1))
+            } else {
+                sb.appendByte(byte(esc))
+                i += 2
+            }
+        } else {
+            sb.appendByte(byte(b))
+            i += 1
+        }
+    }
+    return list<str>()
+}
+
+func playerParseEventTuple(line: str) -> list<str> {
+    n = len(line)
+    i = playerSkipWs(line, 0)
+    if i >= n || line.byteAt(i) != 91 { return list<str>() }
+    i = playerSkipWs(line, i + 1)
+    tStart = i
+    while i < n {
+        b = line.byteAt(i)
+        if b == 44 || b == 32 || b == 9 { break }
+        i += 1
+    }
+    if i <= tStart { return list<str>() }
+    tStr = line.readN(tStart, i - tStart).toStr()
+
+    i = playerSkipWs(line, i)
+    if i >= n || line.byteAt(i) != 44 { return list<str>() }
+    i = playerSkipWs(line, i + 1)
+
+    codeRes = playerParseJsonStringAt(line, i)
+    if len(codeRes) < 2 { return list<str>() }
+    code = codeRes[0]
+    if code != "o" && code != "i" && code != "r" { return list<str>() }
+    i = playerSkipWs(line, codeRes[1].toInt())
+    if i >= n || line.byteAt(i) != 44 { return list<str>() }
+    i = playerSkipWs(line, i + 1)
+
+    dataRes = playerParseJsonStringAt(line, i)
+    if len(dataRes) < 2 { return list<str>() }
+    return [tStr, code, dataRes[0]]
+}
+
+func playerParseResize(data: str) -> list<int> {
+    idx = data.indexOf("x")
+    if idx <= 0 { return list<int>() }
+    cols = data.readN(0, idx).toStr().trim().toInt()
+    rows = data.readN(idx + 1, len(data) - idx - 1).toStr().trim().toInt()
+    if cols <= 0 || rows <= 0 { return list<int>() }
+    return [cols, rows]
+}
+
+func playerResolveTheme(hdr: CastHeader) -> TermTheme {
+    th = themeMinimalDark()
+    if hdr.themeName != "" {
+        found = themeByName(hdr.themeName)
+        if found.isSome() { th = found.expect("theme") }
+    }
+    if hdr.themeBg != "" { th.bg = hdr.themeBg }
+    if hdr.themeFg != "" { th.fg = hdr.themeFg }
+    if hdr.fontFamily != "" { th.fontFamily = hdr.fontFamily }
+    if hdr.fontSize > 0 { th.fontSize = hdr.fontSize }
+    return th
+}
+
+func playerFormatScreen(vt: VtScreen) -> str {
+    lines = vt.plainLines()
+    end = len(lines)
+    while end > 0 && lines[end - 1] == "" {
+        end -= 1
+    }
+    sb = StrBuf()
+    for i in range(end) {
+        if i > 0 { sb.append("\n") }
+        sb.append(lines[i])
+    }
+    return sb.str()
+}
+
+func parseCast(text: str) -> CastRecording {
+    defTheme = themeMinimalDark()
+    defHdr = CastHeader(2, 80, 24, 0, 0.0, "", defTheme.name, defTheme.bg, defTheme.fg, defTheme.fontFamily, defTheme.fontSize)
+    emptyEv = list<CastEvent>()
+
+    lines = text.split("\n")
+    hdrIdx = -1
+    for i in range(len(lines)) {
+        if lines[i].trim() != "" {
+            hdrIdx = i
+            break
+        }
+    }
+    if hdrIdx < 0 {
+        return CastRecording(defHdr, emptyEv, 0.0)
+    }
+
+    hdrJson = json.parse(lines[hdrIdx].trim())
+    if !hdrJson.isValid() || hdrJson.kind() != "object" {
+        return CastRecording(defHdr, emptyEv, 0.0)
+    }
+
+    ver = 2
+    if hdrJson.has("version") { ver = hdrJson.get("version").asInt() }
+    if ver != 2 {
+        return CastRecording(defHdr, emptyEv, 0.0)
+    }
+
+    width = 80
+    height = 24
+    ts = 0
+    idleLimit = 0.0
+    title = ""
+    tName = defTheme.name
+    tBg = defTheme.bg
+    tFg = defTheme.fg
+    fFamily = defTheme.fontFamily
+    fSize = defTheme.fontSize
+
+    if hdrJson.has("width") && hdrJson.get("width").asInt() > 0 { width = hdrJson.get("width").asInt() }
+    if hdrJson.has("height") && hdrJson.get("height").asInt() > 0 { height = hdrJson.get("height").asInt() }
+    if hdrJson.has("timestamp") { ts = hdrJson.get("timestamp").asInt() }
+    if hdrJson.has("idle_time_limit") {
+        il = hdrJson.get("idle_time_limit").asFloat()
+        if il > 0.0 { idleLimit = il }
+    }
+    if hdrJson.has("title") { title = hdrJson.get("title").asStr() }
+
+    if hdrJson.has("theme") && hdrJson.get("theme").kind() == "object" {
+        th = hdrJson.get("theme")
+        if th.has("name") && th.get("name").asStr() != "" { tName = th.get("name").asStr() }
+        if th.has("bg") && th.get("bg").asStr() != "" { tBg = th.get("bg").asStr() }
+        if th.has("fg") && th.get("fg").asStr() != "" { tFg = th.get("fg").asStr() }
+        if th.has("fontFamily") && th.get("fontFamily").asStr() != "" { fFamily = th.get("fontFamily").asStr() }
+        if th.has("fontSize") && th.get("fontSize").asInt() > 0 { fSize = th.get("fontSize").asInt() }
+    }
+
+    if hdrJson.has("font") {
+        fj = hdrJson.get("font")
+        if fj.kind() == "string" && fj.asStr() != "" {
+            fFamily = fj.asStr()
+        } else if fj.kind() == "object" {
+            if fj.has("family") && fj.get("family").asStr() != "" { fFamily = fj.get("family").asStr() }
+            if fj.has("size") && fj.get("size").asInt() > 0 { fSize = fj.get("size").asInt() }
+        }
+    }
+
+    hdr = CastHeader(ver, width, height, ts, idleLimit, title, tName, tBg, tFg, fFamily, fSize)
+    events = list<CastEvent>()
+    prevRaw = 0.0
+    clampedTime = 0.0
+
+    for i in range(hdrIdx + 1, len(lines)) {
+        ln = lines[i].trim()
+        if ln == "" { continue }
+        parsed = playerParseEventTuple(ln)
+        if len(parsed) < 3 { continue }
+        rawTime = parsed[0].toFloat()
+        if rawTime < 0.0 { rawTime = 0.0 }
+        delta = rawTime - prevRaw
+        if delta < 0.0 { delta = 0.0 }
+        if idleLimit > 0.0 && delta > idleLimit {
+            delta = idleLimit
+        }
+        clampedTime += delta
+        if rawTime > prevRaw { prevRaw = rawTime }
+        events.push(CastEvent(clampedTime, parsed[1], parsed[2]))
+    }
+
+    dur = 0.0
+    if len(events) > 0 {
+        dur = events[len(events) - 1].time
+    }
+    return CastRecording(hdr, events, dur)
+}
+
+func castDuration(rec: CastRecording) -> float {
+    if rec.duration > 0.0 { return rec.duration }
+    if len(rec.events) > 0 {
+        last = rec.events[len(rec.events) - 1].time
+        if last > 0.0 { return last }
+    }
+    return 0.0
+}
+
+func castFrameAt(rec: CastRecording, timeSec: float) -> str {
+    target = timeSec
+    if target < 0.0 { target = 0.0 }
+    th = playerResolveTheme(rec.header)
+    vt = VtScreen(rec.header.width, rec.header.height, th)
+
+    for i in range(len(rec.events)) {
+        ev = rec.events[i]
+        if ev.time > target { break }
+        if ev.code == "o" {
+            vt.feed(ev.data)
+        } else if ev.code == "r" {
+            dims = playerParseResize(ev.data)
+            if len(dims) == 2 {
+                vt.resize(dims[0], dims[1])
+            }
+        }
+    }
+    return playerFormatScreen(vt)
+}
+
+class CastPlayer {
+    recording: CastRecording
+    theme: TermTheme
+    screen: VtScreen
+    currentTime: float
+    eventIndex: int
+    speed: float
+    playing: bool
+    duration: float
+
+    func init(rec: CastRecording) {
+        this.recording = rec
+        this.theme = playerResolveTheme(rec.header)
+        this.screen = VtScreen(rec.header.width, rec.header.height, this.theme)
+        this.currentTime = 0.0
+        this.eventIndex = 0
+        this.speed = 1.0
+        this.playing = false
+        this.duration = castDuration(rec)
+    }
+
+    func applyEvent(ev: CastEvent) {
+        if ev.code == "o" {
+            this.screen.feed(ev.data)
+        } else if ev.code == "r" {
+            dims = playerParseResize(ev.data)
+            if len(dims) == 2 {
+                this.screen.resize(dims[0], dims[1])
+            }
+        }
+    }
+
+    func consumeUpTo(targetSec: float) {
+        n = len(this.recording.events)
+        while this.eventIndex < n && this.recording.events[this.eventIndex].time <= targetSec {
+            this.applyEvent(this.recording.events[this.eventIndex])
+            this.eventIndex += 1
+        }
+    }
+
+    func isFinished() -> bool {
+        return this.eventIndex >= len(this.recording.events) && this.currentTime >= this.duration
+    }
+
+    func reset() {
+        this.currentTime = 0.0
+        this.eventIndex = 0
+        this.playing = false
+        this.screen = VtScreen(this.recording.header.width, this.recording.header.height, this.theme)
+    }
+
+    func play() {
+        if this.isFinished() {
+            this.reset()
+        }
+        this.playing = true
+    }
+
+    func pause() {
+        this.playing = false
+    }
+
+    func setSpeed(nextSpeed: float) {
+        if nextSpeed > 0.0 {
+            this.speed = nextSpeed
+        }
+    }
+
+    func setTheme(themeName: str) {
+        found = themeByName(themeName)
+        if found.isSome() {
+            this.theme = found.expect("theme")
+        } else {
+            this.theme = themeMinimalDark()
+        }
+        savedTime = this.currentTime
+        wasPlaying = this.playing
+        this.seek(savedTime)
+        this.playing = wasPlaying
+    }
+
+    func currentFrame() -> str {
+        return playerFormatScreen(this.screen)
+    }
+
+    func seek(timeSec: float) -> str {
+        target = timeSec
+        if target < 0.0 { target = 0.0 }
+        if target > this.duration { target = this.duration }
+        this.currentTime = target
+        this.eventIndex = 0
+        this.screen = VtScreen(this.recording.header.width, this.recording.header.height, this.theme)
+        this.consumeUpTo(target)
+        return this.currentFrame()
+    }
+
+    func step(deltaSec: float) -> str {
+        dt = deltaSec
+        if dt < 0.0 { dt = 0.0 }
+        if dt > 0.0 {
+            nextTime = this.currentTime + dt * this.speed
+            if nextTime > this.duration { nextTime = this.duration }
+            this.currentTime = nextTime
+        }
+        this.consumeUpTo(this.currentTime)
+        if this.isFinished() {
+            this.playing = false
+        }
+        return this.currentFrame()
+    }
+}

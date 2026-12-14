@@ -1,0 +1,108 @@
+# Unit tests for native asciicast v2 parser and stateful CastPlayer
+
+import CastHeader, CastEvent, CastRecording, CastPlayer, parseCast, castDuration, castFrameAt from player
+
+test "parseCast parses asciicast v2 header, theme, font, events, and idle_time_limit clamping" {
+    raw = "{\"version\":2,\"width\":64,\"height\":16,\"timestamp\":1735689600,\"idle_time_limit\":1.5,\"title\":\"demo\",\"theme\":{\"name\":\"minimal-light\",\"bg\":\"#ffffff\",\"fg\":\"#101216\",\"fontFamily\":\"Roboto Mono\",\"fontSize\":15},\"font\":{\"family\":\"Roboto Mono\",\"size\":16}}\n" +
+        "[0.5,\"o\",\"\\u001b[1;32mboot\\u001b[0m\\r\\n\"]\n" +
+        "\n" +
+        "not valid event line\n" +
+        "[0.75,\"i\",\"ls\\n\"]\n" +
+        "[10.75,\"r\",\"80x24\"]\n" +
+        "[20.75,\"o\",\"ready\\r\\n\"]\n"
+
+    rec = parseCast(raw)
+    assertEq(rec.header.version, 2)
+    assertEq(rec.header.width, 64)
+    assertEq(rec.header.height, 16)
+    assertEq(rec.header.timestamp, 1735689600)
+    assertEq(rec.header.title, "demo")
+    assertEq(rec.header.themeName, "minimal-light")
+    assertEq(rec.header.fontFamily, "Roboto Mono")
+    assertEq(rec.header.fontSize, 16)
+    assertEq(len(rec.events), 4)
+    assertEq(rec.events[0].code, "o")
+    assertEq(rec.events[1].code, "i")
+    assertEq(rec.events[2].code, "r")
+    assertEq(rec.events[3].code, "o")
+
+    # Clamped timeline: 0.5 -> 0.75 (+0.25) -> 2.25 (+1.5 cap) -> 3.75 (+1.5 cap)
+    dur = castDuration(rec)
+    assertTrue(dur > 3.74 && dur < 3.76)
+
+    # Empty input returns safe default recording
+    emptyRec = parseCast("")
+    assertEq(emptyRec.header.version, 2)
+    assertEq(len(emptyRec.events), 0)
+    assertEq(castDuration(emptyRec), 0.0)
+}
+
+test "castFrameAt replays ANSI sequences, clear screen, and resize events" {
+    raw = "{\"version\":2,\"width\":30,\"height\":6}\n" +
+        "[0.0,\"o\",\"hello world\\rHI\\r\\n\"]\n" +
+        "[1.0,\"o\",\"\\u001b[2J\\u001b[H\\u001b[1;36mclean\\u001b[0m\\r\\nline2\"]\n" +
+        "[2.0,\"r\",\"50x10\"]\n" +
+        "[2.5,\"o\",\"\\r\\nline3\"]\n"
+
+    rec = parseCast(raw)
+    f0 = castFrameAt(rec, 0.5)
+    assertEq(f0, "HIllo world")
+
+    f1 = castFrameAt(rec, 1.5)
+    assertEq(f1, "clean\nline2")
+
+    f2 = castFrameAt(rec, 3.0)
+    assertEq(f2, "clean\nline2\nline3")
+}
+
+test "CastPlayer supports step, seek, speed, theme switching, reset, and isFinished" {
+    raw = "{\"version\":2,\"width\":40,\"height\":8}\n" +
+        "[0.0,\"o\",\"step0\\r\\n\"]\n" +
+        "[1.0,\"r\",\"60x12\"]\n" +
+        "[1.5,\"o\",\"step1\\r\\n\"]\n" +
+        "[3.0,\"o\",\"step2\"]\n"
+
+    rec = parseCast(raw)
+    player = CastPlayer(rec)
+    assertFalse(player.isFinished())
+    assertEq(player.screen.cols, 40)
+    assertEq(player.screen.rows, 8)
+
+    player.play()
+    assertTrue(player.playing)
+    player.setSpeed(2.0)
+
+    # 0.5s * 2x = 1.0s -> applies step0 and resize to 60x12
+    frame1 = player.step(0.5)
+    assertEq(frame1, "step0")
+    assertEq(player.screen.cols, 60)
+    assertEq(player.screen.rows, 12)
+    assertFalse(player.isFinished())
+
+    # 1.0s * 2x = +2.0s -> 3.0s -> finished
+    frameEnd = player.step(1.0)
+    assertEq(frameEnd, "step0\nstep1\nstep2")
+    assertTrue(player.isFinished())
+    assertFalse(player.playing)
+
+    # Seek backward restores earlier dimensions and frame
+    frameMid = player.seek(0.2)
+    assertEq(frameMid, "step0")
+    assertEq(player.screen.cols, 40)
+    assertEq(player.screen.rows, 8)
+    assertFalse(player.isFinished())
+
+    # Theme switching updates active theme cleanly
+    player.setTheme("minimal-light")
+    assertEq(player.theme.name, "minimal-light")
+    assertEq(player.currentFrame(), "step0")
+
+    # Pause and reset
+    player.play()
+    player.pause()
+    assertFalse(player.playing)
+    player.reset()
+    assertEq(player.currentTime, 0.0)
+    assertEq(player.currentFrame(), "")
+    assertFalse(player.isFinished())
+}

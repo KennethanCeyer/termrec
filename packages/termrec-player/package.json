@@ -1,0 +1,48 @@
+{
+  "name": "@kennethanceyer/termrec-player",
+  "version": "0.1.0",
+  "description": "Zero-dependency asciicast v2 (.cast) parser, VT/ANSI emulator, and interactive flat monochrome terminal player for termrec",
+  "type": "module",
+  "main": "./dist/index.mjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KennethanCeyer/termrec.git",
+    "directory": "packages/termrec-player"
+  },
+  "homepage": "https://github.com/KennethanCeyer/termrec#readme",
+  "bugs": {
+    "url": "https://github.com/KennethanCeyer/termrec/issues"
+  },
+  "keywords": [
+    "termrec",
+    "asciicast",
+    "cast",
+    "terminal",
+    "player",
+    "ansi",
+    "vt100"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/player.test.mjs",
+    "prepublishOnly": "npm run build && npm test"
+  }
+}
