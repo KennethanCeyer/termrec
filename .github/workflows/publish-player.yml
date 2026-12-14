@@ -36,7 +36,11 @@ jobs:
         run: npm publish --registry=https://npm.pkg.github.com || echo "Version already published on GitHub Packages"
 
       - name: Publish to npmjs (when NPM_TOKEN is configured)
-        if: ${{ secrets.NPM_TOKEN != '' }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --registry=https://registry.npmjs.org --access public || echo "Version already published on npmjs"
+        run: |
+          if [ -n "$NODE_AUTH_TOKEN" ]; then
+            npm publish --registry=https://registry.npmjs.org --access public || echo "Version already published on npmjs"
+          else
+            echo "Skipping npmjs publish (NPM_TOKEN not configured)"
+          fi
