@@ -1,10 +1,12 @@
 <p align="center">
-  <img src="./docs/assets/logo_dark.svg#gh-dark-mode-only" width="320" alt="termrec logo" />
-  <img src="./docs/assets/logo_light.svg#gh-light-mode-only" width="320" alt="termrec logo" />
+  <img src="./docs/assets/logo_dark.svg#gh-dark-mode-only" width="76" alt="termrec icon" />
+  <img src="./docs/assets/logo_light.svg#gh-light-mode-only" width="76" alt="termrec icon" />
 </p>
 
+<h1 align="center">termrec</h1>
+
 <p align="center">
-  TUI-native terminal recorder written in <a href="https://github.com/KennethanCeyer/up">up</a>, exporting pure-CSS animated SVG, GIF89a, and animated WebP with automatic theme and font detection.
+  Record your terminal session into animated WebP, GIF, or SVG.
 </p>
 
 <p align="center">
@@ -14,20 +16,19 @@
   <a href="https://github.com/KennethanCeyer/up"><img src="https://img.shields.io/badge/built%20with-up-555555?style=flat&labelColor=222222" alt="Built with up" /></a>
 </p>
 
-`termrec` captures live interactive terminal sessions and command runs directly inside a [pseudo-terminal](https://en.wikipedia.org/wiki/Pseudoterminal) (PTY). It works over SSH, inside headless CI, in [WSL](https://github.com/microsoft/WSL), and across full-screen [TUI](https://en.wikipedia.org/wiki/Text-based_user_interface) applications that use alternate screen buffers, [24-bit color](https://en.wikipedia.org/wiki/ANSI_escape_code#24-bit), and multibyte [IME](https://en.wikipedia.org/wiki/Input_method) input.
+<p align="center">
+  <img src="./docs/assets/hero_dark.webp#gh-dark-mode-only" alt="termrec live demo" />
+  <img src="./docs/assets/hero_light.webp#gh-light-mode-only" alt="termrec live demo" />
+</p>
 
-Before rendering, `termrec` inspects your active terminal configuration to match your real background, foreground, [ANSI](https://en.wikipedia.org/wiki/ANSI_escape_code) palette, and font settings across [iTerm2](https://github.com/gnachman/iTerm2), [Windows Terminal](https://github.com/microsoft/terminal), [PuTTY](https://en.wikipedia.org/wiki/PuTTY), [upterm](https://github.com/KennethanCeyer/upterm), and live [OSC](https://en.wikipedia.org/wiki/ANSI_escape_code#OSC_(Operating_System_Command)_sequences)-capable terminals.
-
-![termrec demo](./docs/assets/demo_dark.svg#gh-dark-mode-only)
-![termrec demo](./docs/assets/demo_light.svg#gh-light-mode-only)
-
-## Installation
-
-Install `termrec` in one command with `curl` or `wget`. The installer clones `KennethanCeyer/termrec`, compiles an optimized binary with the [`up`](https://github.com/KennethanCeyer/up) compiler, and installs it to `~/.local/bin/termrec`.
+## Install
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | sh
 ```
+
+<details>
+<summary>Other install options (wget, custom path, build from source)</summary>
 
 With `wget`:
 
@@ -35,9 +36,13 @@ With `wget`:
 wget -qO- https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | sh
 ```
 
-To choose a custom install directory or pin a release tag, set `TERMREC_INSTALL_DIR` or `TERMREC_REF` (for example `curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | TERMREC_REF=v0.2.0 sh`).
+Pin a version or pick another directory:
 
-To build manually from a local clone instead:
+```bash
+curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | TERMREC_REF=v0.2.0 TERMREC_INSTALL_DIR=~/.local/bin sh
+```
+
+Build manually from a local clone with the [`up`](https://github.com/KennethanCeyer/up) compiler:
 
 ```bash
 git clone https://github.com/KennethanCeyer/termrec.git
@@ -45,70 +50,108 @@ cd termrec
 up build -O2 -o ~/.local/bin/termrec src/main.up
 ```
 
-## Live Interactive Recording
+</details>
 
-Run `termrec record` to start recording your interactive shell right away, type commands normally, and press `Ctrl+C` (or `Ctrl+D` / `exit`) to stop and save the session.
+## Quick Start
+
+Start recording your shell, run commands as usual, and press `Ctrl+C` (or `Ctrl+D` / `exit`) to save.
 
 ```bash
 termrec record
-termrec record demo.svg --title "live session"
-termrec record demo.webp --ctrl-c forward --save-cast session.cast
 ```
 
-When you omit an output filename, `termrec` writes a timestamped file (`termrec-YYYYMMDD-HHMMSS.svg`) in the current directory. Raw stdin bytes are forwarded atomically to the inner pseudo-terminal, preserving Korean Hangul, Japanese, and Chinese IME composition steps, combining marks, [ZWJ](https://en.wikipedia.org/wiki/Zero-width_joiner) emoji, arrow-key edits, and actual typing cadence. Use `--ctrl-c forward` when you want a single `Ctrl+C` to cancel a foreground command inside the shell and stop recording via `exit`, `Ctrl+D`, or double `Ctrl+C`.
-
-See the [Interactive Recording Guide](./docs/INTERACTIVE_RECORDING.md) for full details on live controls, IME behavior, resize handling, and timing flags.
-
-## Recording Single Commands and Scripts
-
-Check what theme, colors, and font `termrec` automatically detects from your current terminal, or record a single command directly into SVG, GIF, or WebP.
+Choose any format by file extension ([WebP](https://en.wikipedia.org/wiki/WebP) `.webp`, [GIF89a](https://en.wikipedia.org/wiki/GIF) `.gif`, SVG `.svg`, or [asciicast v2](https://github.com/asciinema/asciinema) `.cast`):
 
 ```bash
-termrec detect
-termrec record demo.svg -c "upped doctor"
-termrec record demo.gif -c "ls -la --color=always" --scale 2
+termrec record demo.webp
+termrec record demo.svg --save-cast session.cast
+termrec render session.cast demo_light.webp --theme minimal-light
 ```
 
-For reproducible documentation demos, write one command per line in a script file and let `termrec` animate UTF-8 typing while executing every command inside a real PTY.
+## Features
+
+Expand any section below to view the command and a live recording captured with `termrec`.
+
+<details>
+<summary>Live interactive recording (stop with Ctrl+C)</summary>
+
+Run `termrec record`, operate your terminal normally, and press `Ctrl+C` when finished. Add `--ctrl-c forward` when you need `Ctrl+C` inside the session and want to stop via `exit`, `Ctrl+D`, or double `Ctrl+C`.
 
 ```bash
-termrec record walkthrough.svg --script demo.script --cols 78 --rows 22
+termrec record session.webp --save-cast session.cast
 ```
 
-Lines beginning with `#` are ignored, and `:clear` resets the screen between sections.
+![Live interactive recording](./docs/assets/feat_live_dark.webp#gh-dark-mode-only)
+![Live interactive recording](./docs/assets/feat_live_light.webp#gh-light-mode-only)
 
-## Lossless Casts and Re-Rendering
+</details>
 
-Save a lossless [RFC 8259](https://datatracker.ietf.org/doc/html/rfc8259) [asciicast v2](https://github.com/asciinema/asciinema) `.cast` recording alongside your export so you can change themes, playback speed, frame rate, or output format later without re-running the session. Add `--record-input` to keep raw keystroke and IME input events in the archive.
+<details>
+<summary>IME and Unicode typing (Korean, Japanese, Chinese, emoji)</summary>
+
+Multibyte input, live [IME](https://en.wikipedia.org/wiki/Input_method) syllable composition, combining marks, and cursor edits are recorded directly as you type.
 
 ```bash
-termrec record demo_dark.svg --theme minimal-dark --save-cast session.cast --record-input
-termrec inspect session.cast
-termrec render session.cast demo_light.svg --theme minimal-light
-termrec render session.cast demo.webp --theme nord --scale 2
+termrec record ime.webp --record-input --save-cast ime.cast
 ```
 
-## Embedding High-Resolution Animations on GitHub
+![IME and Unicode typing](./docs/assets/feat_ime_dark.webp#gh-dark-mode-only)
+![IME and Unicode typing](./docs/assets/feat_ime_light.webp#gh-light-mode-only)
 
-For GitHub `README.md` pages, animated SVG is the sharpest and smallest option. `termrec` generates pure CSS [`@keyframes`](https://developer.mozilla.org/en-US/docs/Web/CSS/@keyframes) SVGs with zero JavaScript, so they animate inside standard Markdown image tags at any zoom level. Pair a dark and light render to match each reader's GitHub theme automatically.
+</details>
 
-```markdown
-![demo](./docs/assets/demo_dark.svg#gh-dark-mode-only)
-![demo](./docs/assets/demo_light.svg#gh-light-mode-only)
+<details>
+<summary>Automatic terminal detection and theme re-rendering</summary>
+
+`termrec` reads your active terminal colors and font automatically across [iTerm2](https://github.com/gnachman/iTerm2), [Windows Terminal](https://github.com/microsoft/terminal), [PuTTY](https://en.wikipedia.org/wiki/PuTTY), and [upterm](https://github.com/KennethanCeyer/upterm), and lets you re-render any saved `.cast` into built-in presets such as `minimal-dark`, `minimal-light`, `nord`, `dracula`, and `tokyo-night`.
+
+```bash
+termrec themes
+termrec render session.cast out.webp --theme tokyo-night
 ```
 
-When a raster format is required for social posts, issue comments, or slide decks, export with [WebP](https://en.wikipedia.org/wiki/WebP) (`.webp`) or [GIF89a](https://en.wikipedia.org/wiki/GIF) (`.gif`) and `--scale 2` for crisp HiDPI text.
+![Themes and instant re-rendering](./docs/assets/feat_themes_dark.webp#gh-dark-mode-only)
+![Themes and instant re-rendering](./docs/assets/feat_themes_light.webp#gh-light-mode-only)
 
-## Security and Limitations
+</details>
+
+<details>
+<summary>Scripted demos for docs and CI</summary>
+
+Write one command per line in a script file (with `#` comments and `:clear` screen breaks) to generate repeatable demos automatically.
+
+```bash
+termrec record walkthrough.webp --script demo.script --cols 70 --rows 12
+```
+
+![Scripted demos](./docs/assets/feat_script_dark.webp#gh-dark-mode-only)
+![Scripted demos](./docs/assets/feat_script_light.webp#gh-light-mode-only)
+
+</details>
+
+<details>
+<summary>Full-screen TUI and 24-bit color capture</summary>
+
+Full-screen [TUI](https://en.wikipedia.org/wiki/Text-based_user_interface) apps, progress bars, alternate screens, and [24-bit colors](https://en.wikipedia.org/wiki/ANSI_escape_code#24-bit) record cleanly and restore your main screen on exit.
+
+```bash
+termrec record tui.webp -c "./monitor.sh"
+```
+
+![Full-screen TUI capture](./docs/assets/feat_tui_dark.webp#gh-dark-mode-only)
+![Full-screen TUI capture](./docs/assets/feat_tui_light.webp#gh-light-mode-only)
+
+</details>
+
+## Guides
+
+- [Interactive Recording Guide](./docs/INTERACTIVE_RECORDING.md): `Ctrl+C` modes, IME details, resize tracking, and timing flags
+- [Command Reference](./docs/COMMANDS.md): all subcommands and CLI options
+- [Theme and Font Detection](./docs/THEMES.md): supported terminals and color presets
+- [Output Formats](./docs/FORMATS.md): WebP, GIF89a, SVG, and `.cast` details
 
 > [!WARNING]
-> **Review recordings before sharing.** `termrec` records every visible byte written to the pseudo-terminal (and raw stdin when `--record-input` is enabled), including environment variables, API keys, tokens, hostnames, and local file paths if they appear on screen.
-
-`termrec` does not automatically redact secrets or personal identifiers from captured output. Always inspect generated `.cast`, `.svg`, `.gif`, and `.webp` files before committing them to public repositories or sharing them externally. In addition, `termrec` is built on the experimental `up` toolchain and is provided as-is without warranty; you are responsible for managing the execution environment and verifying recorded outputs.
-
-## Further Reading
-
-See the [Interactive Recording Guide](./docs/INTERACTIVE_RECORDING.md) for live shell recording and IME details, the [Command Reference](./docs/COMMANDS.md) for all flags, the [Theme and Font Detection Guide](./docs/THEMES.md) for supported terminal interfaces, and the [Output Formats Guide](./docs/FORMATS.md) for details on SVG, GIF89a, WebP, and `.cast` files.
+> Review recordings before sharing. `termrec` captures everything printed on screen (and raw input when `--record-input` is set) without redacting secrets, tokens, or local paths.
 
 ## License
 
