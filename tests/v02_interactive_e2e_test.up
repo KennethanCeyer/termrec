@@ -1,0 +1,165 @@
+# Focused v0.2.0 unit and branch coverage tests for Hangul rasterizer, VT100 edge cases, cast codec, and CLI flags
+
+import os
+import file
+import path
+import process
+import term
+import themeMinimalDark from theme
+import VtScreen from vt
+import CastRecording, castSave, castParseJsonStringAt, castHexDigit, castExtractNonZeroChunk, castFindByte, castCountByte, castRunInteractiveLoop, castRecordSession from cast
+import RasterPalette, rasterFrame, rasterDrawHangul, rasterJongToChoseong from raster
+import cliDispatch, cliShellQuote, cliDefaultOutputPath from cli
+
+func v2Quote(s: str) -> str {
+    return "'" + s.replace("'", "'\"'\"'") + "'"
+}
+
+test "Hangul algorithmic rasterizer covers all 19 choseong, 21 jungseong, 27 jongseong, and compatibility Jamo" {
+    th = themeMinimalDark()
+    pal = RasterPalette(th)
+
+    sb1 = StrBuf()
+    for lv in range(19) {
+        vv = lv % 21
+        cp0 = 0xAC00 + lv * 588 + vv * 28
+        sb1.append(chr(cp0))
+    }
+    extraVowels = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    sb2 = StrBuf()
+    for i in range(len(extraVowels)) {
+        vv = extraVowels[i]
+        tv = (i % 27) + 1
+        sb2.append(chr(0xAC00 + (i % 19) * 588 + vv * 28))
+        sb2.append(chr(0xAC00 + ((i + 5) % 19) * 588 + vv * 28 + tv))
+    }
+    sb3 = StrBuf()
+    for tv in range(1, 28) {
+        sb3.append(chr(0xAC00 + tv))
+        assertGe(rasterJongToChoseong(tv), 0)
+    }
+    assertEq(rasterJongToChoseong(0), 0)
+
+    sb4 = StrBuf()
+    for cp in range(0x3131, 0x314F) { sb4.append(chr(cp)) }
+    sb5 = StrBuf()
+    for cp in range(0x314F, 0x3164) { sb5.append(chr(cp)) }
+    for cp in range(0x1100, 0x1113) { sb5.append(chr(cp)) }
+
+    vt = VtScreen(90, 6, th)
+    vt.feed(sb1.str() + "\r\n" + sb2.str() + "\r\n" + sb3.str() + "\r\n" + sb4.str() + "\r\n" + sb5.str())
+    fr = vt.snapshot(0)
+    rf = rasterFrame(fr, th, pal, 1, false)
+    assertGt(len(rf.pixels), 0)
+
+    pix = listFill(64, 0)
+    assertFalse(rasterDrawHangul(pix, 8, 8, 0, 0, 1, 1, 65))
+}
+
+test "VT100 v0.2.0 edge cases: wide wrap, right-edge clip, resize clip, invalid UTF-8, and reverse index scroll" {
+    th = themeMinimalDark()
+    vt = VtScreen(10, 4, th)
+
+    # Reverse Index (ESC M) at row 0 scrolls down cleanly
+    vt.feed("TOP\x1b[1;1H\x1bMNEW")
+    assertEq(vt.plainLines()[0], "NEW")
+    assertEq(vt.plainLines()[1], "TOP")
+
+    # Fill screen to trigger wrap + scroll on narrow and wide glyphs
+    vt.feed("\x1bc")
+    vt.feed("1234567890" + "1234567890" + "1234567890" + "123456789" + chr(0xD55C))
+    assertEq(vt.curRow, 3)
+
+    # Wide-char wrap at bottom row triggers scrollUp
+    vt.feed("1234567" + chr(0xAE00))
+    assertEq(vt.curRow, 3)
+
+    # DCH / ICH with n >= cols - col and right-margin wide-char clip on ICH
+    vt.feed("\x1b[1;1H12345678" + chr(0xD55C))
+    vt.feed("\x1b[1;1H\x1b[1@")
+    assertEq(vt.plainLines()[0], " 12345678")
+    vt.feed("\x1b[1;5H\x1b[20P")
+    vt.feed("\x1b[1;5H\x1b[20@")
+
+    # Resize cutting through the middle of a wide character clears the broken left half
+    vt2 = VtScreen(12, 4, th)
+    vt2.feed("123456789" + chr(0xD55C))
+    vt2.resize(10, 4)
+    assertEq(vt2.cols, 10)
+    assertEq(vt2.plainLines()[0], "123456789")
+
+    # Invalid / orphan UTF-8 sequences are skipped safely without corrupting state
+    vt3 = VtScreen(20, 4, th)
+    vt3.feed("\x80\xff\xe4A\xe4\x41\x41OK")
+    assertTrue(vt3.plainLines()[0].contains("OK"))
+
+    # Trailing incomplete UTF-8 with bad continuation byte is skipped, not buffered
+    vt4 = VtScreen(20, 4, th)
+    vt4.feed("A\xe4B")
+    assertEq(vt4.plainLines()[0], "AB")
+
+    # Combining mark when no previous glyph exists is ignored safely
+    vt5 = VtScreen(20, 4, th)
+    vt5.feed(chr(0x0301) + "Z")
+    assertEq(vt5.plainLines()[0], "Z")
+}
+
+test "cast v0.2.0 helpers, RFC 8259 edge cases, interactive loop, and CLI v0.2.0 flags" {
+    root = path.join(file.tempDir(), "termrec_v02_cli_" + str(os.pid()))
+    process.exec("rm -rf " + v2Quote(root))
+    file.mkdirAll(root)
+    th = themeMinimalDark()
+
+    # 1. Pure cast helper edge cases
+    assertEq(castHexDigit(122), -1)
+    assertEq(len(castParseJsonStringAt("abc", 0)), 0)
+    assertEq(len(castParseJsonStringAt("\"unterminated", 0)), 0)
+    escUnknown = castParseJsonStringAt("\"\\q\"", 0)
+    assertEq(len(escUnknown), 2)
+    assertEq(escUnknown[0], "q")
+
+    assertEq(castExtractNonZeroChunk("abc\x00def"), "abc")
+    assertEq(castFindByte("hello", 101), 1)
+    assertEq(castFindByte("hello", 3), -1)
+    assertEq(castCountByte("a\x03b\x03c", 3), 2)
+
+    recDur = CastRecording(40, 8, "dur", th)
+    recDur.addEvent(100, "hi")
+    recDur.addInputEvent(250, "x")
+    recDur.addResizeEvent(180, 60, 12)
+    assertEq(recDur.durationMs(), 250)
+
+    # 2. Direct in-process interactive loop check (non-TTY mode exits cleanly when child completes)
+    recLoop = CastRecording(40, 8, "loop", th)
+    h = term.ptySpawn("echo interactive-loop-ok", 40, 8)
+    assertGt(h, 0)
+    castRunInteractiveLoop(recLoop, h, 40, 8, false, 1000, "stop", true, false, false)
+    term.ptyClose(h)
+    assertGt(len(recLoop.events), 0)
+
+    # castRecordSession with negative idleCap defaults safely
+    recSess = castRecordSession("echo sess-ok", 40, 8, "sess", th, false, -1, "stop", false, false)
+    assertGt(len(recSess.events), 0)
+
+    # 3. CLI v0.2.0 flags: inspect inputs/resizes, auto output filename, --max-idle, --fps, record/export aliases
+    castPath = path.join(root, "with_meta.cast")
+    assertTrue(castSave(recDur, castPath))
+    assertEq(cliDispatch(["inspect", castPath]), 0)
+    assertEq(cliShellQuote("it's"), "'it'\\''s'")
+    autoSvg = cliDefaultOutputPath("svg")
+    assertTrue(autoSvg.startsWith("termrec-") && autoSvg.endsWith(".svg"))
+    autoFallback = cliDefaultOutputPath("invalid")
+    assertTrue(autoFallback.endsWith(".svg"))
+
+    assertEq(cliDispatch(["record", path.join(root, "bad.svg"), "--format", "invalid_fmt", "-c", "echo a", "-q"]), 1)
+
+    svgFps = path.join(root, "fps.svg")
+    assertEq(cliDispatch(["record", "-o", svgFps, "-c", "echo v02-ok", "--max-idle", "0", "--max-idle", "1.5", "--fps", "20", "--record-input", "--ctrl-c", "forward", "-q"]), 0)
+    assertTrue(file.exists(svgFps))
+
+    expSvg = path.join(root, "exported.svg")
+    assertEq(cliDispatch(["export", castPath, expSvg, "--fps", "24", "--theme", "minimal-light"]), 0)
+    assertTrue(file.exists(expSvg))
+
+    process.exec("rm -rf " + v2Quote(root))
+}

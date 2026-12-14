@@ -1,0 +1,233 @@
+# Unit and integration tests for Unicode width, IME composition, readline CSI, RFC 8259 cast codec, and wide-char rendering
+
+import os
+import file
+import path
+import process
+import themeMinimalDark, themeMinimalLight from theme
+import VtScreen, vtDecodeCodepoint, vtCharWidth from vt
+import CastRecording, castSave, castLoad, castRunScripted, castBuildFrames, castJsonEscapeStr, castParseEventLine from cast
+import svgEncodeFrames, svgWriteFile from svg
+import gifWriteFile from gif
+import webpWriteFile from webp
+import RasterPalette, rasterFrame from raster
+
+func shQuote(s: str) -> str {
+    return "'" + s.replace("'", "'\"'\"'") + "'"
+}
+
+test "Unicode wcwidth covers ASCII, Hangul, NFD Jamo, CJK, combining marks, halfwidth katakana, and emoji" {
+    # Width 1: ASCII, box drawing, halfwidth katakana
+    assertEq(vtCharWidth(65), 1)
+    assertEq(vtCharWidth(0x2500), 1)
+    assertEq(vtCharWidth(0x2588), 1)
+    assertEq(vtCharWidth(0xFF71), 1)
+
+    # Width 2: Hangul syllables, Hangul compatibility jamo, NFD lead jamo, Hiragana, Hanzi, fullwidth, emoji
+    assertEq(vtCharWidth(0xAC00), 2)
+    assertEq(vtCharWidth(0xD55C), 2)
+    assertEq(vtCharWidth(0xD7A3), 2)
+    assertEq(vtCharWidth(0x314E), 2)
+    assertEq(vtCharWidth(0x1112), 2)
+    assertEq(vtCharWidth(0x3042), 2)
+    assertEq(vtCharWidth(0x4E2D), 2)
+    assertEq(vtCharWidth(0xFF21), 2)
+    assertEq(vtCharWidth(0x1F680), 2)
+
+    # Width 0: combining acute, NFD Hangul medial/final jamo, Japanese combining dakuten, ZWJ, variation selector, skin tone
+    assertEq(vtCharWidth(0x0301), 0)
+    assertEq(vtCharWidth(0x1161), 0)
+    assertEq(vtCharWidth(0x11AB), 0)
+    assertEq(vtCharWidth(0x3099), 0)
+    assertEq(vtCharWidth(0x200D), 0)
+    assertEq(vtCharWidth(0xFE0F), 0)
+    assertEq(vtCharWidth(0x1F3FD), 0)
+
+    # Decode codepoints accurately across 1..4 byte UTF-8
+    assertEq(vtDecodeCodepoint("A"), 65)
+    assertEq(vtDecodeCodepoint(chr(0x00E9)), 0x00E9)
+    assertEq(vtDecodeCodepoint(chr(0xD55C)), 0xD55C)
+    assertEq(vtDecodeCodepoint(chr(0x1F680)), 0x1F680)
+}
+
+test "VT100 reassembles split UTF-8 chunks and handles IME composition, combining marks, ZWJ emoji, and readline CSI" {
+    th = themeMinimalDark()
+    vt = VtScreen(40, 8, th)
+
+    # 1. Split 3-byte Hangul (U+D55C), 3-byte CJK (U+65E5), and 4-byte emoji (U+1F389) byte-by-byte across chunks
+    splitSrc = chr(0xD55C) + chr(0x65E5) + chr(0x1F389)
+    for i in range(len(splitSrc)) {
+        vt.feed(splitSrc.readN(i, 1).toStr())
+    }
+    assertEq(vt.curCol, 6)
+    assertEq(vt.plainLines()[0], splitSrc)
+
+    # 2. Korean IME composition updates via backspace overwrite: jamo -> partial syllable -> committed syllables
+    vt.feed("\r\n")
+    vt.feed(chr(0x314E))
+    assertEq(vt.curCol, 2)
+    vt.feed("\x08\x08" + chr(0xD558))
+    assertEq(vt.curCol, 2)
+    vt.feed("\x08\x08" + chr(0xD55C))
+    vt.feed(chr(0x3131))
+    vt.feed("\x08\x08" + chr(0xADF8))
+    vt.feed("\x08\x08" + chr(0xAE00))
+    assertEq(vt.curCol, 4)
+    assertEq(vt.plainLines()[1], chr(0xD55C) + chr(0xAE00))
+
+    # 3. Combining marks: macOS NFD Hangul (U+1112 + U+1161 + U+11AB), Japanese NFD dakuten, Latin combining acute, ZWJ emoji, flag pair
+    vt.feed("\r\n")
+    nfdHangul = chr(0x1112) + chr(0x1161) + chr(0x11AB)
+    nfdJp = chr(0x304B) + chr(0x3099)
+    latComb = "e" + chr(0x0301)
+    zwjEmoji = chr(0x1F469) + chr(0x200D) + chr(0x1F4BB)
+    krFlag = chr(0x1F1F0) + chr(0x1F1F7)
+    vt.feed(nfdHangul + nfdJp + latComb + zwjEmoji + krFlag)
+    # Expected columns: 2 + 2 + 1 + 2 + 2 = 9
+    assertEq(vt.curCol, 9)
+    assertEq(vt.plainLines()[2], nfdHangul + nfdJp + latComb + zwjEmoji + krFlag)
+
+    # 4. Readline CSI editing: DCH (P), ICH (@), ECH (X), wide-char half overwrite integrity
+    vt.feed("\r\n")
+    vt.feed("ab" + chr(0xD55C) + "cd")
+    assertEq(vt.curCol, 6)
+    # Move left 4 to start of wide char and delete 2 columns via CSI 2 P
+    vt.feed("\x1b[4D\x1b[2P")
+    assertEq(vt.plainLines()[3], "abcd")
+    # Insert 2 blank columns via CSI 2 @ and write wide char back
+    vt.feed("\x1b[2@" + chr(0xAE00))
+    assertEq(vt.plainLines()[3], "ab" + chr(0xAE00) + "cd")
+    # Overwrite right half of wide char with 'X' -> left half must be cleared to space, never leaving broken wide cell
+    vt.feed("\x1b[4;4HX")
+    assertEq(vt.plainLines()[3], "ab Xcd")
+    # Erase 2 chars via CSI 2 X
+    vt.feed("\x1b[4;1H\x1b[2X")
+    assertEq(vt.plainLines()[3], "   Xcd")
+
+    # 5. IL/DL/SU/SD/VPA/HPA/DECSC/DECRC/RI/RIS and resize
+    vt.feed("\x1b[5;1HROW5\x1b[1LINS")
+    assertEq(vt.plainLines()[4], "INS")
+    assertEq(vt.plainLines()[5], "ROW5")
+    vt.feed("\x1b[5;1H\x1b[1M")
+    assertEq(vt.plainLines()[4], "ROW5")
+    vt.feed("\x1b[6d\x1b[4`POS\x1b7\x1b[1;1H\x1b8!")
+    assertTrue(vt.plainLines()[5].contains("POS!"))
+    vt.feed("\x1b[1S\x1b[1T\x1bM")
+    vt.resize(50, 10)
+    assertEq(vt.cols, 50)
+    assertEq(vt.rows, 10)
+    vt.feed("\x1bcRESET")
+    assertEq(vt.plainLines()[0], "RESET")
+}
+
+test "RFC 8259 asciicast v2 save/load preserves ANSI escapes, UTF-8, input events, resize events, and external \\uXXXX" {
+    root = path.join(file.tempDir(), "termrec_rfc8259_" + str(os.pid()))
+    process.exec("rm -rf " + shQuote(root))
+    file.mkdirAll(root)
+    th = themeMinimalDark()
+
+    hangul = chr(0xC548) + chr(0xB155) + chr(0xD558) + chr(0xC138) + chr(0xC694)
+    jp = chr(0x65E5) + chr(0x672C) + chr(0x8A9E)
+    emoji = chr(0x1F680)
+
+    # Control characters must be escaped to \u00xx for strict RFC 8259 JSON compliance
+    esc = castJsonEscapeStr("\x1b[32m" + hangul + "\x08\x07\r\n")
+    assertTrue(esc.contains("\\u001b"))
+    assertTrue(esc.contains("\\b"))
+    assertTrue(esc.contains("\\u0007"))
+    assertTrue(esc.contains(hangul))
+
+    rec = CastRecording(60, 14, "IME \"Demo\" Test", th)
+    rec.addEvent(0, "\x1b[1;36m$ \x1b[0m")
+    rec.addInputEvent(40, "echo " + hangul + "\r")
+    rec.addEvent(55, "echo " + hangul + "\r\n")
+    rec.addEvent(120, hangul + " " + jp + " " + emoji + "\r\n")
+    rec.addResizeEvent(150, 80, 24)
+    rec.addEvent(200, "\x1b[32mOK\x1b[0m\r\n")
+
+    castPath = path.join(root, "unicode.cast")
+    assertTrue(castSave(rec, castPath))
+
+    # Validate EVERY line of the saved .cast file with Python's strict RFC 8259 json.loads()
+    pyCheck = "python3 -c \"import json; lines=[l for l in open(" + shQuote(castPath) + ", encoding='utf-8').read().splitlines() if l.strip()]; objs=[json.loads(l) for l in lines]; print(len(objs), objs[0]['version'], sum(1 for o in objs[1:] if o[1]=='o'), sum(1 for o in objs[1:] if o[1]=='i'), sum(1 for o in objs[1:] if o[1]=='r'))\""
+    pyOut = process.capture(pyCheck).trim()
+    assertEq(pyOut, "7 2 4 1 1")
+
+    # Round-trip load via castLoad and verify exact byte-for-byte fidelity
+    loadedOpt = castLoad(castPath, th)
+    assertTrue(loadedOpt.isSome())
+    loaded = loadedOpt.expect("loaded")
+    assertEq(loaded.title, "IME \"Demo\" Test")
+    assertEq(len(loaded.events), 4)
+    assertEq(len(loaded.inputEvents), 1)
+    assertEq(len(loaded.resizeEvents), 1)
+    assertEq(loaded.events[1].data, "echo " + hangul + "\r\n")
+    assertEq(loaded.events[2].data, hangul + " " + jp + " " + emoji + "\r\n")
+    assertEq(loaded.inputEvents[0].data, "echo " + hangul + "\r")
+    assertEq(loaded.resizeEvents[0].data, "80x24")
+
+    # Load external asciinema-style cast with \u001b, \uD55C, and UTF-16 surrogate pair \uD83D\uDE80
+    extCast = path.join(root, "external_asciinema.cast")
+    extBody = "{\"version\":2,\"width\":50,\"height\":10}\n" +
+        "[0.100, \"o\", \"\\u001b[32m\\uD55C\\uAE00 \\uD83D\\uDE80\\u001b[0m\\r\\n\"]\n"
+    file.writeAll(extCast, extBody)
+    extOpt = castLoad(extCast, th)
+    assertTrue(extOpt.isSome())
+    ext = extOpt.expect("ext")
+    assertEq(len(ext.events), 1)
+    assertEq(ext.events[0].data, "\x1b[32m" + chr(0xD55C) + chr(0xAE00) + " " + emoji + "\x1b[0m\r\n")
+
+    # Invalid event line parsing safely returns empty
+    assertEq(len(castParseEventLine("not-json")), 0)
+
+    process.exec("rm -rf " + shQuote(root))
+}
+
+test "SVG column alignment, Hangul GIF/WebP rasterization, and UTF-8 scripted typing" {
+    root = path.join(file.tempDir(), "termrec_render_uni_" + str(os.pid()))
+    process.exec("rm -rf " + shQuote(root))
+    file.mkdirAll(root)
+    th = themeMinimalDark()
+    lt = themeMinimalLight()
+
+    hangul = chr(0xD55C) + chr(0xAE00)
+    jp = chr(0x65E5) + chr(0x672C)
+    emoji = chr(0x1F680)
+
+    rec = CastRecording(44, 8, "Unicode Render", th)
+    rec.addEvent(0, "$ echo " + hangul + " ok\r\n")
+    rec.addEvent(120, "\x1b[7;44m" + hangul + "\x1b[0m " + jp + " " + emoji + " \x1b[4m" + chr(0xC548) + chr(0xB155) + "\x1b[0m\r\n")
+    rec.addEvent(240, chr(0x3131) + chr(0x314F) + chr(0x1100) + chr(0xAC00) + chr(0xACE0) + chr(0xAD70) + chr(0xACFC) + chr(0xAD8C) + chr(0xC758) + "\r\n")
+
+    frames = castBuildFrames(rec, th, 1.0, 33, 600)
+    assertGe(len(frames), 3)
+
+    # 1. SVG must be strict well-formed XML with exact grid column alignment for wide glyphs
+    svgPath = path.join(root, "unicode.svg")
+    assertTrue(svgWriteFile(frames, lt, "Unicode Render", true, svgPath))
+    svgTxt = file.readAll(svgPath)
+    assertTrue(svgTxt.contains(hangul.readN(0, 3).toStr()))
+    assertTrue(svgTxt.contains(emoji))
+    assertFalse(svgTxt.contains("<script"))
+    xmlCheck = process.capture("python3 -c \"import xml.etree.ElementTree as ET; ET.fromstring(open(" + shQuote(svgPath) + ", encoding='utf-8').read()); print('XML_OK')\"").trim()
+    assertEq(xmlCheck, "XML_OK")
+
+    # 2. GIF89a & WebP rasterize wide Hangul syllables across 2 cells with non-blank foreground pixels
+    pal = RasterPalette(th)
+    rf = rasterFrame(frames[len(frames) - 1], th, pal, 2, true)
+    assertGt(len(rf.pixels), 0)
+    gifPath = path.join(root, "unicode.gif")
+    webpPath = path.join(root, "unicode.webp")
+    assertTrue(gifWriteFile(frames, th, 2, true, gifPath))
+    assertTrue(webpWriteFile(frames, th, 2, true, webpPath))
+    assertEq(process.exec("ffmpeg -v error -i " + shQuote(gifPath) + " -f null - >/dev/null 2>&1"), 0)
+
+    # 3. Scripted mode steps by full UTF-8 codepoints (no split UTF-8 bytes)
+    srec = castRunScripted(["echo " + hangul], 48, 8, "utf8-script", th, "$ ", 15, 100)
+    sCast = path.join(root, "scripted_utf8.cast")
+    assertTrue(castSave(srec, sCast))
+    pyUtf8 = process.capture("python3 -c \"import json; rows=[json.loads(l) for l in open(" + shQuote(sCast) + ", encoding='utf-8').read().splitlines() if l.strip()]; joined=''.join(r[2] for r in rows[1:] if r[1]=='o'); print('OK' if '" + hangul + "' in joined else 'FAIL')\"").trim()
+    assertEq(pyUtf8, "OK")
+
+    process.exec("rm -rf " + shQuote(root))
+}

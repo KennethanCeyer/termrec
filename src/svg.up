@@ -14,6 +14,7 @@ func svgEscapeXml(s: str) -> str {
         else if b == 62 { sb.append("&gt;") }
         else if b == 34 { sb.append("&quot;") }
         else if b == 39 { sb.append("&#39;") }
+        else if b < 32 && b != 9 && b != 10 && b != 13 { continue }
         else { sb.appendByte(byte(b)) }
     }
     return sb.str()
@@ -166,22 +167,30 @@ func svgEncodeFrames(frames: list<VtFrame>, theme: TermTheme, title: str, showCh
                     eff = svgCellEffectiveColors(fr, base + c, theme)
                     fg0 = eff[0]
                     at0 = fr.attrs[base + c] & 15
+                    cStart = c
+                    isWide0 = (c + 1 < cols && fr.glyphs[base + c + 1] == "")
                     run = StrBuf()
                     run.append(g0)
-                    cStart = c
-                    c += 1
-                    while c <= lastNonSpace {
-                        gn = fr.glyphs[base + c]
-                        if gn == "" {
-                            c += 1
-                            continue
-                        }
-                        effn = svgCellEffectiveColors(fr, base + c, theme)
-                        if effn[0] == fg0 && (fr.attrs[base + c] & 15) == at0 {
-                            run.append(gn)
-                            c += 1
-                        } else {
-                            break
+                    if isWide0 {
+                        # Emit wide glyphs at exact grid column so Hangul/CJK/Emoji and cursor stay aligned
+                        c += 2
+                    } else {
+                        c += 1
+                        while c <= lastNonSpace {
+                            gn = fr.glyphs[base + c]
+                            if gn == "" {
+                                c += 1
+                                continue
+                            }
+                            isWideN = (c + 1 < cols && fr.glyphs[base + c + 1] == "")
+                            if isWideN { break }
+                            effn = svgCellEffectiveColors(fr, base + c, theme)
+                            if effn[0] == fg0 && (fr.attrs[base + c] & 15) == at0 {
+                                run.append(gn)
+                                c += 1
+                            } else {
+                                break
+                            }
                         }
                     }
                     xPos = padX + float(cStart) * charW

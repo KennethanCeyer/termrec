@@ -1,0 +1,566 @@
+# Real POSIX PTY end-to-end tests for live `termrec record` (Ctrl+C stop, IME/Unicode, forward mode, SIGWINCH, 1:1 comparison)
+
+import os
+import file
+import path
+import process
+import term
+import themeMinimalDark from theme
+import castLoad, castBuildFrames from cast
+import cliDispatch from cli
+
+func irShellQuote(s: str) -> str {
+    return "'" + s.replace("'", "'\"'\"'") + "'"
+}
+
+test "real PTY E2E: default `termrec record` auto-generates filename, captures shell, stops cleanly on Ctrl+C, and restores TTY" {
+    iso = path.join(file.tempDir(), "termrec_pty_def_" + str(os.pid()))
+    process.exec("rm -rf " + irShellQuote(iso))
+    file.mkdirAll(iso)
+    binPath = path.join(os.cwd(), "termrec")
+    assertTrue(file.exists(binPath))
+
+    driver = path.join(iso, "drive_default.py")
+    pyCode = """import os, pty, select, subprocess, time, termios, fcntl, struct, glob, xml.etree.ElementTree as ET, sys
+
+work_dir = sys.argv[1]
+bin_path = sys.argv[2]
+
+master_fd, slave_fd = pty.openpty()
+fcntl.ioctl(slave_fd, termios.TIOCSWINSZ, struct.pack("HHHH", 16, 68, 0, 0))
+orig_attr = termios.tcgetattr(slave_fd)
+
+env = os.environ.copy()
+env["TERM"] = "xterm-256color"
+env["TERMREC_NO_OSC"] = "1"
+env["SHELL"] = "/bin/sh"
+env["PS1"] = "$ "
+env["LANG"] = "C.UTF-8"
+
+proc = subprocess.Popen(
+    [bin_path, "record", "--theme", "minimal-dark"],
+    cwd=work_dir, stdin=slave_fd, stdout=slave_fd, stderr=slave_fd,
+    env=env, preexec_fn=os.setsid, close_fds=True
+)
+
+def drain(dur=0.25):
+    end = time.time() + dur
+    out = bytearray()
+    while time.time() < end:
+        r, _, _ = select.select([master_fd], [], [], 0.02)
+        if r:
+            try:
+                d = os.read(master_fd, 4096)
+                if not d: break
+                out.extend(d)
+            except OSError:
+                break
+    return bytes(out)
+
+drain(0.45)
+for ch in "echo live-default-ok\\r":
+    os.write(master_fd, ch.encode("utf-8"))
+    drain(0.015)
+drain(0.35)
+# Stop recording with Ctrl+C
+os.write(master_fd, b"\\x03")
+drain(0.6)
+
+rc = proc.wait(timeout=8)
+after_attr = termios.tcgetattr(slave_fd)
+os.close(slave_fd)
+os.close(master_fd)
+
+assert rc == 0, f"expected rc=0, got {rc}"
+# Verify outer TTY ECHO and ICANON flags were cleanly restored
+assert (after_attr[3] & termios.ECHO) == (orig_attr[3] & termios.ECHO), "ECHO not restored"
+assert (after_attr[3] & termios.ICANON) == (orig_attr[3] & termios.ICANON), "ICANON not restored"
+
+svgs = sorted(glob.glob(os.path.join(work_dir, "termrec-*.svg")))
+assert len(svgs) == 1, f"expected 1 auto-generated svg, found {svgs}"
+svg_txt = open(svgs[0], encoding="utf-8").read()
+ET.fromstring(svg_txt)
+assert "<script" not in svg_txt
+assert "live-default-ok" in svg_txt
+print("DEFAULT_PTY_OK")
+"""
+    file.writeAll(driver, pyCode)
+    out = process.capture("python3 " + irShellQuote(driver) + " " + irShellQuote(iso) + " " + irShellQuote(binPath)).trim()
+    assertEq(out, "DEFAULT_PTY_OK")
+    process.exec("rm -rf " + irShellQuote(iso))
+}
+
+test "real PTY E2E: Korean/Japanese/Chinese IME composition, arrow edits, 1:1 live vs recorded comparison, and SVG/GIF/WebP export" {
+    iso = path.join(file.tempDir(), "termrec_pty_ime_" + str(os.pid()))
+    process.exec("rm -rf " + irShellQuote(iso))
+    file.mkdirAll(iso)
+    binPath = path.join(os.cwd(), "termrec")
+    assertTrue(file.exists(binPath))
+
+    svgPath = path.join(iso, "ime_session.svg")
+    castPath = path.join(iso, "ime_session.cast")
+    gifPath = path.join(iso, "ime_session.gif")
+    webpPath = path.join(iso, "ime_session.webp")
+
+    driver = path.join(iso, "drive_ime.py")
+    pyCode = """import os, pty, select, subprocess, time, termios, fcntl, struct, json, re, xml.etree.ElementTree as ET, sys
+
+bin_path, svg_path, cast_path = sys.argv[1], sys.argv[2], sys.argv[3]
+
+master_fd, slave_fd = pty.openpty()
+fcntl.ioctl(slave_fd, termios.TIOCSWINSZ, struct.pack("HHHH", 16, 72, 0, 0))
+
+env = os.environ.copy()
+env["TERM"] = "xterm-256color"
+env["TERMREC_NO_OSC"] = "1"
+env["SHELL"] = "/bin/bash"
+env["LANG"] = "C.UTF-8"
+env["LC_ALL"] = "C.UTF-8"
+
+proc = subprocess.Popen(
+    [
+        bin_path, "record", svg_path,
+        "--cmd", "bash --norc --noprofile -i",
+        "--save-cast", cast_path,
+        "--record-input",
+        "--cols", "72", "--rows", "16",
+        "--theme", "minimal-dark",
+        "--title", "IME E2E",
+        "--fps", "30"
+    ],
+    stdin=slave_fd, stdout=slave_fd, stderr=slave_fd,
+    env=env, preexec_fn=os.setsid, close_fds=True
+)
+os.close(slave_fd)
+
+live_bytes = bytearray()
+
+def drain(dur=0.2):
+    end = time.time() + dur
+    while time.time() < end:
+        r, _, _ = select.select([master_fd], [], [], 0.015)
+        if r:
+            try:
+                d = os.read(master_fd, 4096)
+                if not d: break
+                live_bytes.extend(d)
+            except OSError:
+                break
+
+def send(seq, delay=0.03):
+    os.write(master_fd, seq.encode("utf-8"))
+    drain(delay)
+
+drain(0.5)
+# Set clean deterministic prompt
+send("PS1='$ '; clear\\r", 0.05)
+drain(0.35)
+
+# 1. ASCII typing with backspace correction + left-arrow mid-line insertion
+send("echo abef", 0.04)
+send("\\x1b[D\\x1b[D", 0.04)  # move left 2 before 'ef'
+send("cd\\r", 0.04)
+drain(0.3)
+
+# 2. Korean Hangul IME syllable composition (jamo -> syllable -> backspace overwrite -> committed Hangul)
+# + Japanese Kanji + Chinese + Emoji + combining Latin accent
+hangul_h = "\\u314e"
+hangul_ha = "\\ud558"
+hangul_han = "\\ud55c"
+hangul_g = "\\u3131"
+hangul_geu = "\\uadf8"
+hangul_geul = "\\uae00"
+jp_word = "\\u65e5\\u672c\\u8a9e"
+zh_word = "\\u4e2d\\u6587"
+emoji_rocket = "\\U0001f680"
+comb_e = "e\\u0301"
+
+send("printf '%s\\n' '", 0.03)
+for step in [hangul_h, "\\x7f", hangul_ha, "\\x7f", hangul_han, hangul_g, "\\x7f", hangul_geu, "\\x7f", hangul_geul]:
+    send(step, 0.04)
+send(" " + jp_word + " " + zh_word + " " + emoji_rocket + " " + comb_e + "'\\r", 0.04)
+drain(0.35)
+
+# 3. ANSI 24-bit color output
+send("printf '\\033[1;38;2;96;165;250mCOLOR_OK\\033[0m\\n'\\r", 0.04)
+drain(0.35)
+
+# Stop recording via Ctrl+C
+os.write(master_fd, b"\\x03")
+drain(0.6)
+
+rc = proc.wait(timeout=8)
+os.close(master_fd)
+
+assert rc == 0, f"expected rc=0, got {rc}"
+
+# Validate strict RFC 8259 .cast file
+with open(cast_path, encoding="utf-8") as f:
+    rows = [json.loads(line) for line in f if line.strip()]
+hdr = rows[0]
+assert hdr["version"] == 2 and hdr["width"] == 72 and hdr["height"] == 16
+o_evs = [r for r in rows[1:] if r[1] == "o"]
+i_evs = [r for r in rows[1:] if r[1] == "i"]
+assert len(o_evs) >= 15, f"too few output events: {len(o_evs)}"
+assert len(i_evs) >= 15, f"too few input events: {len(i_evs)}"
+
+# Verify monotonic timestamps across all merged events
+ts_list = [r[0] for r in rows[1:]]
+assert ts_list == sorted(ts_list), "cast timestamps are not monotonic"
+
+# Verify live outer PTY stream contains exact same recorded output content
+live_str = live_bytes.decode("utf-8", errors="replace")
+rec_o_str = "".join(r[2] for r in o_evs)
+expected_phrase = hangul_han + hangul_geul + " " + jp_word + " " + zh_word + " " + emoji_rocket + " " + comb_e
+for needle in ["abcdef", expected_phrase, "COLOR_OK"]:
+    assert needle in live_str, f"missing in live terminal: {needle!r}"
+    assert needle in rec_o_str, f"missing in recorded cast: {needle!r}"
+
+# Validate SVG XML, frames, and final frame text matches expected lines
+svg_txt = open(svg_path, encoding="utf-8").read()
+root = ET.fromstring(svg_txt)
+assert "<script" not in svg_txt
+groups = [g for g in root if g.tag.endswith("}g") and g.attrib.get("id", "").startswith("f")]
+assert len(groups) >= 8, f"expected animated multi-frame SVG, got {len(groups)} frames"
+
+# Check final SVG frame text lines
+last_g = groups[-1]
+y_map = {}
+for el in last_g:
+    if el.tag.endswith("}text"):
+        y = el.attrib.get("y")
+        x = float(el.attrib.get("x", "0"))
+        y_map.setdefault(y, []).append((x, el.text or ""))
+svg_lines = ["".join(t for _, t in sorted(y_map[y], key=lambda p: p[0])) for y in sorted(y_map, key=lambda v: float(v))]
+svg_joined = "\\n".join(svg_lines)
+assert "abcdef" in svg_joined, f"abcdef missing in final SVG frame: {svg_lines}"
+assert expected_phrase in svg_joined, f"Unicode phrase missing in final SVG frame: {svg_lines}"
+assert "COLOR_OK" in svg_joined, f"COLOR_OK missing in final SVG frame: {svg_lines}"
+# Also confirm earlier IME pre-edit state (hangul_ha) appeared in an intermediate SVG frame (real typing captured!)
+all_svg_text = "".join(el.text or "" for g in groups for el in g if el.tag.endswith("}text"))
+assert hangul_ha in all_svg_text, "intermediate IME composition syllable not captured in SVG frames"
+
+print("IME_PTY_E2E_OK")
+"""
+    file.writeAll(driver, pyCode)
+    out = process.capture("python3 " + irShellQuote(driver) + " " + irShellQuote(binPath) + " " + irShellQuote(svgPath) + " " + irShellQuote(castPath)).trim()
+    assertEq(out, "IME_PTY_E2E_OK")
+
+    # Verify termrec's own VT replay on the recorded .cast matches every expected line
+    th = themeMinimalDark()
+    recOpt = castLoad(castPath, th)
+    assertTrue(recOpt.isSome())
+    rec = recOpt.expect("cast")
+    assertGe(len(rec.events), 15)
+    assertGe(len(rec.inputEvents), 15)
+    frames = castBuildFrames(rec, th, 1.0, 33, 1000)
+    assertGe(len(frames), 8)
+
+    # Re-render the captured interactive IME .cast to GIF89a and WebP and validate media decoders
+    assertEq(process.exec(irShellQuote(binPath) + " render " + irShellQuote(castPath) + " " + irShellQuote(gifPath) + " --theme minimal-dark --scale 2 >/dev/null"), 0)
+    assertEq(process.exec(irShellQuote(binPath) + " render " + irShellQuote(castPath) + " " + irShellQuote(webpPath) + " --theme minimal-light --scale 1 >/dev/null"), 0)
+    assertTrue(file.exists(gifPath))
+    assertTrue(file.exists(webpPath))
+    assertEq(process.exec("ffmpeg -v error -i " + irShellQuote(gifPath) + " -f null - >/dev/null 2>&1"), 0)
+    chkWebp = process.capture("python3 -c \"d=open(" + irShellQuote(webpPath) + ",'rb').read(); print(d[:4]==b'RIFF' and d[8:12]==b'WEBP' and b'ANIM' in d and b'ANMF' in d)\"").trim()
+    assertEq(chkWebp, "True")
+
+    # Inspect reports output + input counts cleanly
+    insp = process.capture(irShellQuote(binPath) + " inspect " + irShellQuote(castPath) + " --no-color")
+    assertTrue(insp.contains("72x16"))
+    assertTrue(insp.contains("inputs"))
+
+    process.exec("rm -rf " + irShellQuote(iso))
+}
+
+test "real PTY E2E: --ctrl-c forward mode (single interrupts child, double stops) and live SIGWINCH resize" {
+    iso = path.join(file.tempDir(), "termrec_pty_ctrlc_" + str(os.pid()))
+    process.exec("rm -rf " + irShellQuote(iso))
+    file.mkdirAll(iso)
+    binPath = path.join(os.cwd(), "termrec")
+    assertTrue(file.exists(binPath))
+
+    driver = path.join(iso, "drive_ctrlc_resize.py")
+    pyCode = """import os, pty, select, subprocess, time, termios, fcntl, struct, signal, json, sys
+
+iso, bin_path = sys.argv[1], sys.argv[2]
+
+def run_pty(cmd_args, rows=14, cols=64):
+    mfd, sfd = pty.openpty()
+    fcntl.ioctl(sfd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+    env = os.environ.copy()
+    env["TERM"] = "xterm-256color"
+    env["TERMREC_NO_OSC"] = "1"
+    env["SHELL"] = "/bin/sh"
+    env["PS1"] = "$ "
+    env["LANG"] = "C.UTF-8"
+    p = subprocess.Popen(cmd_args, stdin=sfd, stdout=sfd, stderr=sfd, env=env, preexec_fn=os.setsid, close_fds=True)
+    return p, mfd, sfd
+
+def drain(mfd, dur=0.25):
+    end = time.time() + dur
+    buf = bytearray()
+    while time.time() < end:
+        r, _, _ = select.select([mfd], [], [], 0.02)
+        if r:
+            try:
+                d = os.read(mfd, 4096)
+                if not d: break
+                buf.extend(d)
+            except OSError:
+                break
+    return bytes(buf)
+
+def wait_for(mfd, needle, timeout=3.0):
+    end = time.time() + timeout
+    buf = bytearray()
+    while time.time() < end:
+        r, _, _ = select.select([mfd], [], [], 0.02)
+        if r:
+            try:
+                d = os.read(mfd, 4096)
+                if not d: break
+                buf.extend(d)
+                if needle in buf:
+                    return bytes(buf)
+            except OSError:
+                break
+    return bytes(buf)
+
+# Scenario 1: --ctrl-c forward lets single Ctrl+C cancel `sleep 30`, then continue and exit cleanly
+c1 = os.path.join(iso, "fwd_exit.cast")
+p1, m1, s1 = run_pty([bin_path, "record", c1, "--ctrl-c", "forward", "--record-input", "--cols", "64", "--rows", "14"])
+os.close(s1)
+wait_for(m1, b"$ ", 4.0)
+os.write(m1, b"printf 'GO_%s\\n' 'NOW'; sleep 30\\r")
+wait_for(m1, b"GO_NOW", 4.0)
+time.sleep(0.15)
+os.write(m1, b"\\x03")  # single Ctrl+C forwarded to sleep 30
+wait_for(m1, b"$ ", 4.0)
+os.write(m1, b"printf 'survived-%s\\n' 'ctrl-c'\\r")
+wait_for(m1, b"survived-ctrl-c", 4.0)
+os.write(m1, b"exit\\r")
+drain(m1, 0.5)
+rc1 = p1.wait(timeout=8)
+os.close(m1)
+assert rc1 == 0, f"scenario 1 rc={rc1}"
+rows1 = [json.loads(l) for l in open(c1, encoding="utf-8") if l.strip()]
+joined1 = "".join(r[2] for r in rows1[1:] if r[1] == "o")
+assert "survived-ctrl-c" in joined1, f"missing survived-ctrl-c in {joined1!r}"
+
+# Scenario 2: --ctrl-c forward stops cleanly on double Ctrl+C within 600ms
+c2 = os.path.join(iso, "fwd_double.cast")
+p2, m2, s2 = run_pty([bin_path, "record", c2, "--ctrl-c", "forward", "--cols", "64", "--rows", "14"])
+os.close(s2)
+wait_for(m2, b"$ ", 4.0)
+os.write(m2, b"printf 'before-%s\\n' 'double-cc'\\r")
+wait_for(m2, b"before-double-cc", 4.0)
+os.write(m2, b"\\x03")
+time.sleep(0.1)
+os.write(m2, b"\\x03")
+drain(m2, 0.5)
+rc2 = p2.wait(timeout=8)
+os.close(m2)
+assert rc2 == 0, f"scenario 2 rc={rc2}"
+rows2 = [json.loads(l) for l in open(c2, encoding="utf-8") if l.strip()]
+joined2 = "".join(r[2] for r in rows2[1:] if r[1] == "o")
+assert "before-double-cc" in joined2, f"missing before-double-cc in {joined2!r}"
+
+# Scenario 3: live SIGWINCH terminal resize propagation (60x14 -> 84x20)
+c3 = os.path.join(iso, "resize.cast")
+p3, m3, s3 = run_pty([bin_path, "record", c3, "--theme", "minimal-dark"], rows=14, cols=60)
+wait_for(m3, b"$ ", 4.0)
+fcntl.ioctl(s3, termios.TIOCSWINSZ, struct.pack("HHHH", 20, 84, 0, 0))
+os.kill(p3.pid, signal.SIGWINCH)
+drain(m3, 0.25)
+os.write(m3, b"stty size\\r")
+wait_for(m3, b"20 84", 4.0)
+os.write(m3, b"\\x03")
+drain(m3, 0.5)
+rc3 = p3.wait(timeout=8)
+os.close(s3)
+os.close(m3)
+assert rc3 == 0, f"scenario 3 rc={rc3}"
+rows3 = [json.loads(l) for l in open(c3, encoding="utf-8") if l.strip()]
+r_evs = [r for r in rows3[1:] if r[1] == "r"]
+o_str3 = "".join(r[2] for r in rows3[1:] if r[1] == "o")
+assert any(r[2] == "84x20" for r in r_evs), f"missing 84x20 resize event: {r_evs}"
+assert "20 84" in o_str3, f"child stty size did not reflect 20 84: {o_str3!r}"
+
+print("CTRLC_RESIZE_OK")
+"""
+    file.writeAll(driver, pyCode)
+    out = process.capture("python3 " + irShellQuote(driver) + " " + irShellQuote(iso) + " " + irShellQuote(binPath)).trim()
+    assertEq(out, "CTRLC_RESIZE_OK")
+
+    # CLI flag validation and non-TTY guard checks
+    term.setColor(false)
+    assertEq(cliDispatch(["record", "-o", path.join(iso, "flags.cast"), "-c", "echo ok", "--max-idle", "0", "--fps", "20", "--ctrl-c", "stop", "-q"]), 0)
+    assertTrue(file.exists(path.join(iso, "flags.cast")))
+    assertEq(cliDispatch(["record", path.join(iso, "bad.svg"), "--ctrl-c", "invalid"]), 1)
+    assertEq(cliDispatch(["record", "--format", "invalid"]), 1)
+    assertEq(cliDispatch(["record", path.join(iso, "non_tty.svg"), "-q"]), 1)
+    term.resetColor()
+
+    process.exec("rm -rf " + irShellQuote(iso))
+}
+
+test "real PTY comparison: 100% live outer PTY vs recorded cast byte parity, SVG grid geometry, and lossless GIF/WebP parity" {
+    iso = path.join(file.tempDir(), "termrec_pty_cmp_" + str(os.pid()))
+    process.exec("rm -rf " + irShellQuote(iso))
+    file.mkdirAll(iso)
+    binPath = path.join(os.cwd(), "termrec")
+    assertTrue(file.exists(binPath))
+
+    driver = path.join(iso, "drive_compare.py")
+    pyCode = """import os, pty, select, subprocess, time, termios, fcntl, struct, json, xml.etree.ElementTree as ET, sys
+
+iso, bin_path = sys.argv[1], sys.argv[2]
+svg_path = os.path.join(iso, "cmp.svg")
+cast_path = os.path.join(iso, "cmp.cast")
+gif_path = os.path.join(iso, "cmp.gif")
+webp_path = os.path.join(iso, "cmp.webp")
+
+COLS, ROWS = 70, 14
+mfd, sfd = pty.openpty()
+fcntl.ioctl(sfd, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
+
+env = os.environ.copy()
+env["TERM"] = "xterm-256color"
+env["TERMREC_NO_OSC"] = "1"
+env["LANG"] = "C.UTF-8"
+env["LC_ALL"] = "C.UTF-8"
+
+proc = subprocess.Popen(
+    [
+        bin_path, "record", svg_path,
+        "--cmd", "bash --norc --noprofile -i",
+        "--save-cast", cast_path,
+        "--record-input",
+        "--cols", str(COLS), "--rows", str(ROWS),
+        "--theme", "minimal-dark",
+        "--no-color"
+    ],
+    stdin=sfd, stdout=sfd, stderr=sfd,
+    env=env, preexec_fn=os.setsid, close_fds=True
+)
+os.close(sfd)
+
+outer_raw = bytearray()
+def drain(dur=0.2):
+    end = time.time() + dur
+    while time.time() < end:
+        r, _, _ = select.select([mfd], [], [], 0.015)
+        if r:
+            try:
+                d = os.read(mfd, 4096)
+                if not d: break
+                outer_raw.extend(d)
+            except OSError:
+                break
+
+def send(s, delay=0.035):
+    os.write(mfd, s.encode("utf-8"))
+    drain(delay)
+
+drain(0.45)
+send("PS1='$ '; clear\\r", 0.05)
+drain(0.35)
+
+# Type Hangul NFC + macOS NFD Hangul + Japanese + Emoji + combining Latin
+nfc_ko = "\\ud55c\\uae00"
+nfd_ko = "\\u1112\\u1161\\u11ab"
+jp = "\\u65e5\\u672c"
+em = "\\U0001f680"
+comb = "e\\u0301"
+
+send("printf '%s\\n' '" + nfc_ko + " " + nfd_ko + " " + jp + " " + em + " " + comb + "'\\r", 0.04)
+drain(0.35)
+os.write(mfd, b"\\x03")
+drain(0.55)
+rc = proc.wait(timeout=8)
+os.close(mfd)
+assert rc == 0, f"record rc={rc}"
+
+# 1. Exact byte-stream parity between outer live PTY (minus termrec ok summary) and recorded cast output
+with open(cast_path, encoding="utf-8") as f:
+    rows = [json.loads(l) for l in f if l.strip()]
+cast_o = "".join(r[2] for r in rows[1:] if r[1] == "o").encode("utf-8")
+outer_b = bytes(outer_raw)
+marker = b"ok   recorded "
+idx = outer_b.rfind(marker)
+assert idx > 0, f"missing summary marker in outer output: {outer_b[-200:]!r}"
+outer_session = outer_b[:idx]
+# Normalize outer PTY ONLCR double-CR (\\r\\r\\n -> \\r\\n) and final stop newline
+def norm_pty(b):
+    return b.replace(b"\\r\\r\\n", b"\\r\\n").replace(b"\\r\\n", b"\\n").rstrip(b"\\r\\n")
+assert norm_pty(outer_session) == norm_pty(cast_o), f"LIVE VS CAST MISMATCH!\\nOUTER={norm_pty(outer_session)!r}\\nCAST ={norm_pty(cast_o)!r}"
+
+# 2. Verify SVG exact grid column alignment on the output line:
+#    col 0: U+D55C (2), col 2: U+AE00 (2), col 4: ' ' (1), col 5: NFD (2), col 7: ' ' (1), col 8: U+65E5 (2), col 10: U+672C (2), col 12: ' ' (1), col 13: U+1F680 (2), col 15: ' ' (1), col 16: 'e'+U+0301 (1)
+svg_txt = open(svg_path, encoding="utf-8").read()
+root = ET.fromstring(svg_txt)
+groups = [g for g in root if g.tag.endswith("}g") and g.attrib.get("id", "").startswith("f")]
+last_g = groups[-1]
+pad_x = 22.0
+char_w = 14.0 * 0.602
+
+y_rows = {}
+for el in last_g:
+    if el.tag.endswith("}text"):
+        y_rows.setdefault(el.attrib["y"], []).append((float(el.attrib["x"]), el.text or ""))
+
+target_segs = None
+for y in sorted(y_rows, key=lambda v: float(v)):
+    segs = sorted(y_rows[y], key=lambda t: t[0])
+    joined = "".join(t for _, t in segs)
+    if joined == (nfc_ko + " " + nfd_ko + " " + jp + " " + em + " " + comb):
+        target_segs = segs
+        break
+assert target_segs is not None, f"output line not found in final SVG frame: {y_rows}"
+
+# Expected column starts for each wide glyph and ASCII run
+expected_positions = [
+    (0, "\\ud55c"),
+    (2, "\\uae00"),
+    (4, " "),
+    (5, nfd_ko),
+    (7, " "),
+    (8, "\\u65e5"),
+    (10, "\\u672c"),
+    (12, " "),
+    (13, em),
+    (15, " " + comb),
+]
+assert len(target_segs) == len(expected_positions), f"segment mismatch: {target_segs}"
+for (actual_x, actual_t), (exp_col, exp_t) in zip(target_segs, expected_positions):
+    exp_x = round(pad_x + exp_col * char_w, 1)
+    assert actual_t == exp_t, f"glyph mismatch: {actual_t!r} != {exp_t!r}"
+    assert abs(actual_x - exp_x) <= 0.15, f"column alignment drift for {exp_t!r}: x={actual_x} vs expected {exp_x}"
+
+# 3. Render GIF and WebP and verify frame counts and lossless pixel parity when PIL is available
+subprocess.run([bin_path, "render", cast_path, gif_path, "--theme", "minimal-dark", "--scale", "2"], check=True, stdout=subprocess.DEVNULL)
+subprocess.run([bin_path, "render", cast_path, webp_path, "--theme", "minimal-dark", "--scale", "2"], check=True, stdout=subprocess.DEVNULL)
+try:
+    from PIL import Image
+    gi = Image.open(gif_path)
+    wi = Image.open(webp_path)
+    assert getattr(gi, "n_frames", 1) == len(groups)
+    assert getattr(wi, "n_frames", 1) == len(groups)
+    gi.seek(len(groups) - 1)
+    wi.seek(len(groups) - 1)
+    g_rgb = gi.convert("RGB")
+    w_rgb = wi.convert("RGB")
+    assert g_rgb.size == w_rgb.size
+    assert list(g_rgb.getdata()) == list(w_rgb.getdata()), "GIF and lossless WebP final frames differ"
+except ImportError:
+    pass
+
+print("COMPARE_100_PCT_OK")
+"""
+    file.writeAll(driver, pyCode)
+    out = process.capture("python3 " + irShellQuote(driver) + " " + irShellQuote(iso) + " " + irShellQuote(binPath)).trim()
+    assertEq(out, "COMPARE_100_PCT_OK")
+
+    process.exec("rm -rf " + irShellQuote(iso))
+}

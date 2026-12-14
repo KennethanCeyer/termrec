@@ -1,6 +1,6 @@
 # Output Formats
 
-`termrec` replays recorded terminal streams through an internal VT100/xterm screen buffer supporting 16-color, 256-color, 24-bit RGB, UTF-8 box-drawing glyphs, and alternate screen buffers (`?1049h`/`?1049l`), then encodes deduplicated keyframes into your chosen format.
+`termrec` replays recorded terminal streams through an internal VT100/xterm screen buffer supporting 16-color, 256-color, 24-bit RGB, Unicode wide characters (Hangul, CJK, emoji), combining grapheme clusters, readline CSI line editing, and alternate screen buffers (`?1049h`/`?1049l`), then encodes deduplicated keyframes into your chosen format.
 
 | Format | Extension | Resolution | GitHub README | Best Use Case |
 | --- | --- | --- | --- | --- |
@@ -11,8 +11,12 @@
 
 ## Animated SVG Details
 
-Animated SVG files use pure CSS `@keyframes` step intervals with zero `<script>` tags, keeping them compatible with GitHub's image sanitizer and modern browsers. Adjacent cells sharing the same style are merged into single `<text>` spans so multi-second demos stay compact.
+Animated SVG files use pure CSS `@keyframes` step intervals with zero `<script>` tags, keeping them compatible with GitHub's image sanitizer and modern browsers. Adjacent ASCII cells sharing the same style are merged into compact `<text>` runs, while double-width Unicode glyphs are placed at exact column coordinates so mixed ASCII, Hangul, CJK, emoji, and cursor blocks stay aligned.
 
 ## GIF89a and WebP Details
 
-GIF89a encoding runs purely in `up` using a built-in 8x16 monospace bitmap font, a 256-color theme-seeded palette, Netscape infinite looping, and a variable-width LZW compressor. Animated WebP builds HiDPI frames and encodes lossless `VP8X`/`ANIM`/`ANMF` WebP containers via `ffmpeg` (`libwebp_anim`) when present, with a valid RIFF/WEBP fallback when `ffmpeg` is not installed.
+GIF89a encoding runs purely in `up` using a built-in 8x16 monospace bitmap font, built-in 2-cell Hangul syllable and Jamo synthesis, a 256-color theme-seeded palette, Netscape infinite looping, and a variable-width LZW compressor. Animated WebP builds HiDPI frames and encodes lossless `VP8X`/`ANIM`/`ANMF` WebP containers via `ffmpeg` (`libwebp_anim`) when present, with a valid RIFF/WEBP fallback when `ffmpeg` is not installed.
+
+## Asciicast v2 Details
+
+Saved `.cast` files follow strict RFC 8259 JSON line encoding, escaping control characters below `0x20` as `\u00xx` while keeping UTF-8 text intact. Recordings store output (`"o"`), optional raw input (`"i"` with `--record-input`), and live resize (`"r"`) events in chronological order, and `termrec render` can load both `termrec`-recorded casts and external asciinema `.cast` files containing `\uXXXX` or surrogate-pair escapes.

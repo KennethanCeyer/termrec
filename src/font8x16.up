@@ -26,7 +26,12 @@ func fontGlyphHex(glyph: str) -> str {
     if glyph == "░" { return "aa55aa55aa55aa55aa55aa55aa55aa55" }
     if glyph == "·" { return "00000000000000181800000000000000" }
     if glyph == "›" { return "000000000030180c1830000000000000" }
-    if len(glyph) > 1 { return "0000003c4242424242423c0000000000" }
+    if len(glyph) > 1 {
+        b0 = glyph.byteAt(0)
+        if b0 < 32 || b0 >= 127 {
+            return "0000003c4242424242423c0000000000"
+        }
+    }
 
     c = glyph.byteAt(0)
     match c {

@@ -1,7 +1,7 @@
 # Software HiDPI pixel rasterizer and 256-color palette quantizer for GIF89a and WebP
 
 import TermTheme, parseHexRgb from theme
-import VtFrame from vt
+import VtFrame, vtDecodeCodepoint, vtUtf8Len from vt
 import fontGlyphHex, fontHexByte from font8x16
 
 class RasterPalette {
@@ -102,6 +102,360 @@ func rasterFillRect(pix: list<int>, w: int, h: int, x0: int, y0: int, rw: int, r
     }
 }
 
+func rasterDrawConsonant(pix: list<int>, w: int, h: int, px: int, py: int, bw: int, bh: int, sc: int, idx: int, c: int) {
+    # Draw Korean Jamo consonant (0..18: standard choseong indices) cleanly inside (px, py, bw, bh)
+    t = sc
+    if bw < 3 || bh < 3 { return }
+    x0 = px
+    y0 = py
+    x1 = px + bw - t
+    y1 = py + bh - t
+    xm = px + (bw - t) // 2
+    ym = py + (bh - t) // 2
+
+    if c == 0 {
+        # Giyeok
+        rasterFillRect(pix, w, h, x0, y0, bw, t, idx)
+        rasterFillRect(pix, w, h, x1, y0, t, bh, idx)
+    } else if c == 1 {
+        # Ssang-giyeok
+        hw = max(t * 2, bw // 2)
+        rasterFillRect(pix, w, h, x0, y0, hw, t, idx)
+        rasterFillRect(pix, w, h, x0 + hw - t, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x0 + hw, y0, bw - hw, t, idx)
+        rasterFillRect(pix, w, h, x1, y0, t, bh, idx)
+    } else if c == 2 {
+        # Nieun
+        rasterFillRect(pix, w, h, x0, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x0, y1, bw, t, idx)
+    } else if c == 3 {
+        # Digeut
+        rasterFillRect(pix, w, h, x0, y0, bw, t, idx)
+        rasterFillRect(pix, w, h, x0, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x0, y1, bw, t, idx)
+    } else if c == 4 {
+        # Ssang-digeut
+        hw = max(t * 2, bw // 2)
+        rasterFillRect(pix, w, h, x0, y0, bw, t, idx)
+        rasterFillRect(pix, w, h, x0, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x0 + hw, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x0, y1, bw, t, idx)
+    } else if c == 5 {
+        # Rieul
+        rasterFillRect(pix, w, h, x0, y0, bw, t, idx)
+        rasterFillRect(pix, w, h, x1, y0, t, ym - y0 + t, idx)
+        rasterFillRect(pix, w, h, x0, ym, bw, t, idx)
+        rasterFillRect(pix, w, h, x0, ym, t, y1 - ym + t, idx)
+        rasterFillRect(pix, w, h, x0, y1, bw, t, idx)
+    } else if c == 6 {
+        # Mieum
+        rasterFillRect(pix, w, h, x0, y0, bw, t, idx)
+        rasterFillRect(pix, w, h, x0, y1, bw, t, idx)
+        rasterFillRect(pix, w, h, x0, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x1, y0, t, bh, idx)
+    } else if c == 7 {
+        # Bieup
+        rasterFillRect(pix, w, h, x0, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x1, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x0, ym, bw, t, idx)
+        rasterFillRect(pix, w, h, x0, y1, bw, t, idx)
+    } else if c == 8 {
+        # Ssang-bieup
+        rasterFillRect(pix, w, h, x0, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, xm, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x1, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x0, ym, bw, t, idx)
+        rasterFillRect(pix, w, h, x0, y1, bw, t, idx)
+    } else if c == 9 {
+        # Siot
+        rasterFillRect(pix, w, h, xm, y0, t, ym - y0 + t, idx)
+        rasterFillRect(pix, w, h, x0, ym, xm - x0 + t, t, idx)
+        rasterFillRect(pix, w, h, x0, ym, t, y1 - ym + t, idx)
+        rasterFillRect(pix, w, h, xm, ym, x1 - xm + t, t, idx)
+        rasterFillRect(pix, w, h, x1, ym, t, y1 - ym + t, idx)
+    } else if c == 10 {
+        # Ssang-siot
+        rasterFillRect(pix, w, h, x0 + t, y0, t, ym - y0 + t, idx)
+        rasterFillRect(pix, w, h, x0, ym, t, y1 - ym + t, idx)
+        rasterFillRect(pix, w, h, xm, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x1 - t, y0, t, ym - y0 + t, idx)
+        rasterFillRect(pix, w, h, x1, ym, t, y1 - ym + t, idx)
+    } else if c == 11 {
+        # Ieung (open circle/rounded box)
+        rasterFillRect(pix, w, h, x0 + t, y0, max(t, bw - t * 2), t, idx)
+        rasterFillRect(pix, w, h, x0 + t, y1, max(t, bw - t * 2), t, idx)
+        rasterFillRect(pix, w, h, x0, y0 + t, t, max(t, bh - t * 2), idx)
+        rasterFillRect(pix, w, h, x1, y0 + t, t, max(t, bh - t * 2), idx)
+    } else if c == 12 {
+        # Jieut
+        rasterFillRect(pix, w, h, x0, y0, bw, t, idx)
+        rasterFillRect(pix, w, h, xm, y0, t, ym - y0 + t, idx)
+        rasterFillRect(pix, w, h, x0, ym, bw, t, idx)
+        rasterFillRect(pix, w, h, x0, ym, t, y1 - ym + t, idx)
+        rasterFillRect(pix, w, h, x1, ym, t, y1 - ym + t, idx)
+    } else if c == 13 {
+        # Ssang-jieut
+        rasterFillRect(pix, w, h, x0, y0, bw, t, idx)
+        rasterFillRect(pix, w, h, xm, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x0, ym, bw, t, idx)
+        rasterFillRect(pix, w, h, x0, ym, t, y1 - ym + t, idx)
+        rasterFillRect(pix, w, h, x1, ym, t, y1 - ym + t, idx)
+    } else if c == 14 {
+        # Chieut
+        rasterFillRect(pix, w, h, xm, y0, t, t, idx)
+        rasterFillRect(pix, w, h, x0, y0 + t, bw, t, idx)
+        rasterFillRect(pix, w, h, xm, y0 + t, t, ym - y0, idx)
+        rasterFillRect(pix, w, h, x0, ym + t, bw, t, idx)
+        rasterFillRect(pix, w, h, x0, ym + t, t, max(t, y1 - ym), idx)
+        rasterFillRect(pix, w, h, x1, ym + t, t, max(t, y1 - ym), idx)
+    } else if c == 15 {
+        # Kieuk
+        rasterFillRect(pix, w, h, x0, y0, bw, t, idx)
+        rasterFillRect(pix, w, h, x0, ym, bw, t, idx)
+        rasterFillRect(pix, w, h, x1, y0, t, bh, idx)
+    } else if c == 16 {
+        # Tieut
+        rasterFillRect(pix, w, h, x0, y0, bw, t, idx)
+        rasterFillRect(pix, w, h, x0, ym, bw, t, idx)
+        rasterFillRect(pix, w, h, x0, y1, bw, t, idx)
+        rasterFillRect(pix, w, h, x0, y0, t, bh, idx)
+    } else if c == 17 {
+        # Pieup
+        rasterFillRect(pix, w, h, x0, y0, bw, t, idx)
+        rasterFillRect(pix, w, h, x0, y1, bw, t, idx)
+        rasterFillRect(pix, w, h, x0 + t, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, max(x0 + t, x1 - t), y0, t, bh, idx)
+    } else if c == 18 {
+        # Hieut
+        rasterFillRect(pix, w, h, xm, y0, t, t, idx)
+        rasterFillRect(pix, w, h, x0, y0 + t * 2, bw, t, idx)
+        oy = y0 + t * 3
+        oh = max(t * 2, y1 - oy + t)
+        rasterFillRect(pix, w, h, x0 + t, oy, max(t, bw - t * 2), t, idx)
+        rasterFillRect(pix, w, h, x0 + t, y1, max(t, bw - t * 2), t, idx)
+        rasterFillRect(pix, w, h, x0 + t, oy, t, oh, idx)
+        rasterFillRect(pix, w, h, max(x0 + t, x1 - t), oy, t, oh, idx)
+    }
+}
+
+func rasterDrawVowel(pix: list<int>, w: int, h: int, px: int, py: int, bw: int, bh: int, sc: int, idx: int, v: int) {
+    # Draw Korean Jamo vowel (0..20) cleanly inside (px, py, bw, bh)
+    t = sc
+    x0 = px
+    y0 = py
+    x1 = px + bw - t
+    y1 = py + bh - t
+    xm = px + (bw - t) // 2
+    ym = py + (bh - t) // 2
+
+    if v == 0 {
+        # a
+        rasterFillRect(pix, w, h, x0 + t, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x0 + t, ym, max(t, bw - t), t, idx)
+    } else if v == 1 {
+        # ae
+        rasterFillRect(pix, w, h, x0, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x1, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x0, ym, bw, t, idx)
+    } else if v == 2 {
+        # ya
+        rasterFillRect(pix, w, h, x0 + t, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x0 + t, ym - t, max(t, bw - t), t, idx)
+        rasterFillRect(pix, w, h, x0 + t, ym + t, max(t, bw - t), t, idx)
+    } else if v == 3 {
+        # yae
+        rasterFillRect(pix, w, h, x0, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x1, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x0, ym - t, bw, t, idx)
+        rasterFillRect(pix, w, h, x0, ym + t, bw, t, idx)
+    } else if v == 4 {
+        # eo
+        rasterFillRect(pix, w, h, x1 - t, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x0, ym, max(t, bw - t), t, idx)
+    } else if v == 5 {
+        # e
+        rasterFillRect(pix, w, h, x0 + t, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x1, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x0, ym, max(t * 2, bw // 2), t, idx)
+    } else if v == 6 {
+        # yeo
+        rasterFillRect(pix, w, h, x1 - t, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x0, ym - t, max(t, bw - t), t, idx)
+        rasterFillRect(pix, w, h, x0, ym + t, max(t, bw - t), t, idx)
+    } else if v == 7 {
+        # ye
+        rasterFillRect(pix, w, h, x0 + t, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x1, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, x0, ym - t, max(t * 2, bw // 2), t, idx)
+        rasterFillRect(pix, w, h, x0, ym + t, max(t * 2, bw // 2), t, idx)
+    } else if v == 8 {
+        # o
+        rasterFillRect(pix, w, h, xm, y0, t, max(t, y1 - y0), idx)
+        rasterFillRect(pix, w, h, x0, y1, bw, t, idx)
+    } else if v == 12 {
+        # yo
+        rasterFillRect(pix, w, h, xm - t, y0, t, max(t, y1 - y0), idx)
+        rasterFillRect(pix, w, h, xm + t, y0, t, max(t, y1 - y0), idx)
+        rasterFillRect(pix, w, h, x0, y1, bw, t, idx)
+    } else if v == 13 {
+        # u
+        rasterFillRect(pix, w, h, x0, y0, bw, t, idx)
+        rasterFillRect(pix, w, h, xm, y0, t, bh, idx)
+    } else if v == 17 {
+        # yu
+        rasterFillRect(pix, w, h, x0, y0, bw, t, idx)
+        rasterFillRect(pix, w, h, xm - t, y0, t, bh, idx)
+        rasterFillRect(pix, w, h, xm + t, y0, t, bh, idx)
+    } else if v == 18 {
+        # eu
+        rasterFillRect(pix, w, h, x0, ym, bw, t, idx)
+    } else if v == 20 {
+        # i
+        rasterFillRect(pix, w, h, xm, y0, t, bh, idx)
+    } else {
+        # Compound vowels (wa, wae, oe, wo, we, wi, ui): draw horizontal + vertical components
+        if v == 9 || v == 10 || v == 11 {
+            rasterFillRect(pix, w, h, x0, y1 - t, bw - t * 2, t, idx)
+            rasterFillRect(pix, w, h, x0 + (bw // 3), y1 - t * 3, t, t * 2, idx)
+            rasterFillRect(pix, w, h, x1 - t, y0, t, bh, idx)
+            if v == 9 || v == 10 { rasterFillRect(pix, w, h, x1 - t, ym, t * 2, t, idx) }
+            if v == 10 { rasterFillRect(pix, w, h, x1, y0, t, bh, idx) }
+        } else if v == 14 || v == 15 || v == 16 {
+            rasterFillRect(pix, w, h, x0, ym + t, bw - t * 2, t, idx)
+            rasterFillRect(pix, w, h, x0 + (bw // 3), ym + t, t, max(t * 2, y1 - ym - t), idx)
+            rasterFillRect(pix, w, h, x1 - t, y0, t, bh, idx)
+            if v == 14 || v == 15 { rasterFillRect(pix, w, h, x1 - t * 2, ym, t * 2, t, idx) }
+            if v == 15 { rasterFillRect(pix, w, h, x1, y0, t, bh, idx) }
+        } else {
+            # ui (19)
+            rasterFillRect(pix, w, h, x0, y1 - t, bw - t * 2, t, idx)
+            rasterFillRect(pix, w, h, x1 - t, y0, t, bh, idx)
+        }
+    }
+}
+
+func rasterComposeNfdHangul(g: str) -> int {
+    # Compose macOS NFD Hangul Jamo cluster (L + V [+ T]) into NFC syllable U+AC00..U+D7A3 for rasterization
+    n = len(g)
+    if n < 6 { return vtDecodeCodepoint(g) }
+    lLen = vtUtf8Len(g.byteAt(0))
+    if lLen < 1 || lLen >= n { return vtDecodeCodepoint(g) }
+    cpL = vtDecodeCodepoint(g.readN(0, lLen).toStr())
+    if cpL < 0x1100 || cpL > 0x1112 { return cpL }
+    vLen = vtUtf8Len(g.byteAt(lLen))
+    if vLen < 1 || lLen + vLen > n { return cpL }
+    cpV = vtDecodeCodepoint(g.readN(lLen, vLen).toStr())
+    if cpV < 0x1161 || cpV > 0x1175 { return cpL }
+    tIdx = 0
+    offT = lLen + vLen
+    if offT < n {
+        tLen = vtUtf8Len(g.byteAt(offT))
+        if tLen >= 1 && offT + tLen <= n {
+            cpT = vtDecodeCodepoint(g.readN(offT, tLen).toStr())
+            if cpT >= 0x11A8 && cpT <= 0x11C2 {
+                tIdx = cpT - 0x11A7
+            }
+        }
+    }
+    return 0xAC00 + (cpL - 0x1100) * 588 + (cpV - 0x1161) * 28 + tIdx
+}
+
+func rasterJongToChoseong(t: int) -> int {
+    # Map Jongseong index 1..27 to primary consonant index 0..18
+    if t == 1 || t == 3 { return 0 }
+    if t == 2 { return 1 }
+    if t == 4 || t == 5 || t == 6 { return 2 }
+    if t == 7 { return 3 }
+    if t >= 8 && t <= 15 { return 5 }
+    if t == 16 { return 6 }
+    if t == 17 || t == 18 { return 7 }
+    if t == 19 { return 9 }
+    if t == 20 { return 10 }
+    if t == 21 { return 11 }
+    if t == 22 { return 12 }
+    if t == 23 { return 14 }
+    if t == 24 { return 15 }
+    if t == 25 { return 16 }
+    if t == 26 { return 17 }
+    if t == 27 { return 18 }
+    return 0
+}
+
+func rasterDrawHangul(pix: list<int>, w: int, h: int, px0: int, py0: int, sc: int, fIdx: int, cp: int) -> bool {
+    # Renders all 11,172 Hangul Syllables (U+AC00..U+D7A3) and Compatibility Jamo (U+3131..U+3163)
+    if cp >= 0xAC00 && cp <= 0xD7A3 {
+        s = cp - 0xAC00
+        lv = s // 588
+        vv = (s % 588) // 28
+        tv = s % 28
+        isHoriz = vv == 8 || vv == 12 || vv == 13 || vv == 17 || vv == 18
+        isMixed = vv == 9 || vv == 10 || vv == 11 || vv == 14 || vv == 15 || vv == 16 || vv == 19
+        if isHoriz {
+            if tv == 0 {
+                rasterDrawConsonant(pix, w, h, px0 + 3 * sc, py0 + 2 * sc, 10 * sc, 6 * sc, sc, fIdx, lv)
+                rasterDrawVowel(pix, w, h, px0 + 1 * sc, py0 + 9 * sc, 14 * sc, 5 * sc, sc, fIdx, vv)
+            } else {
+                rasterDrawConsonant(pix, w, h, px0 + 3 * sc, py0 + 1 * sc, 10 * sc, 5 * sc, sc, fIdx, lv)
+                rasterDrawVowel(pix, w, h, px0 + 1 * sc, py0 + 7 * sc, 14 * sc, 3 * sc, sc, fIdx, vv)
+                rasterDrawConsonant(pix, w, h, px0 + 3 * sc, py0 + 11 * sc, 10 * sc, 4 * sc, sc, fIdx, rasterJongToChoseong(tv))
+            }
+        } else if isMixed {
+            if tv == 0 {
+                rasterDrawConsonant(pix, w, h, px0 + 1 * sc, py0 + 2 * sc, 7 * sc, 6 * sc, sc, fIdx, lv)
+                rasterDrawVowel(pix, w, h, px0 + 1 * sc, py0 + 2 * sc, 14 * sc, 12 * sc, sc, fIdx, vv)
+            } else {
+                rasterDrawConsonant(pix, w, h, px0 + 1 * sc, py0 + 1 * sc, 7 * sc, 5 * sc, sc, fIdx, lv)
+                rasterDrawVowel(pix, w, h, px0 + 1 * sc, py0 + 1 * sc, 14 * sc, 9 * sc, sc, fIdx, vv)
+                rasterDrawConsonant(pix, w, h, px0 + 3 * sc, py0 + 11 * sc, 10 * sc, 4 * sc, sc, fIdx, rasterJongToChoseong(tv))
+            }
+        } else {
+            if tv == 0 {
+                rasterDrawConsonant(pix, w, h, px0 + 1 * sc, py0 + 3 * sc, 7 * sc, 9 * sc, sc, fIdx, lv)
+                rasterDrawVowel(pix, w, h, px0 + 9 * sc, py0 + 2 * sc, 6 * sc, 12 * sc, sc, fIdx, vv)
+            } else {
+                rasterDrawConsonant(pix, w, h, px0 + 1 * sc, py0 + 1 * sc, 7 * sc, 8 * sc, sc, fIdx, lv)
+                rasterDrawVowel(pix, w, h, px0 + 9 * sc, py0 + 1 * sc, 6 * sc, 8 * sc, sc, fIdx, vv)
+                rasterDrawConsonant(pix, w, h, px0 + 3 * sc, py0 + 10 * sc, 10 * sc, 5 * sc, sc, fIdx, rasterJongToChoseong(tv))
+            }
+        }
+        return true
+    }
+    if cp >= 0x314F && cp <= 0x3163 {
+        rasterDrawVowel(pix, w, h, px0 + 3 * sc, py0 + 2 * sc, 10 * sc, 12 * sc, sc, fIdx, cp - 0x314F)
+        return true
+    }
+    if cp >= 0x1100 && cp <= 0x1112 {
+        rasterDrawConsonant(pix, w, h, px0 + 3 * sc, py0 + 3 * sc, 10 * sc, 10 * sc, sc, fIdx, cp - 0x1100)
+        return true
+    }
+    if cp >= 0x3131 && cp <= 0x314E {
+        # Map Hangul Compatibility Jamo consonants to choseong index
+        cj = 0
+        if cp == 0x3131 { cj = 0 }
+        else if cp == 0x3132 { cj = 1 }
+        else if cp == 0x3134 { cj = 2 }
+        else if cp == 0x3137 { cj = 3 }
+        else if cp == 0x3138 { cj = 4 }
+        else if cp == 0x3139 { cj = 5 }
+        else if cp == 0x3141 { cj = 6 }
+        else if cp == 0x3142 { cj = 7 }
+        else if cp == 0x3143 { cj = 8 }
+        else if cp == 0x3145 { cj = 9 }
+        else if cp == 0x3146 { cj = 10 }
+        else if cp == 0x3147 { cj = 11 }
+        else if cp == 0x3148 { cj = 12 }
+        else if cp == 0x3149 { cj = 13 }
+        else if cp == 0x314A { cj = 14 }
+        else if cp == 0x314B { cj = 15 }
+        else if cp == 0x314C { cj = 16 }
+        else if cp == 0x314D { cj = 17 }
+        else if cp == 0x314E { cj = 18 }
+        rasterDrawConsonant(pix, w, h, px0 + 3 * sc, py0 + 3 * sc, 10 * sc, 10 * sc, sc, fIdx, cj)
+        return true
+    }
+    return false
+}
+
 func rasterFrame(fr: VtFrame, theme: TermTheme, pal: RasterPalette, scale: int, showChrome: bool) -> RasterFrame {
     sc = clamp(scale, 1, 2)
     cellW = 8 * sc
@@ -146,6 +500,9 @@ func rasterFrame(fr: VtFrame, theme: TermTheme, pal: RasterPalette, scale: int, 
             idx = base + c
             g = fr.glyphs[idx]
             if g == "" { continue }
+            isWide = (c + 1 < fr.cols && fr.glyphs[idx + 1] == "")
+            drawW = cellW
+            if isWide { drawW = cellW * 2 }
             px0 = padX + c * cellW
             at = fr.attrs[idx]
             fgHex = fr.fgs[idx]
@@ -159,7 +516,7 @@ func rasterFrame(fr: VtFrame, theme: TermTheme, pal: RasterPalette, scale: int, 
             }
 
             if bgHex != "" {
-                rasterFillRect(pix, w, h, px0, py0, cellW, cellH, pal.nearest(bgHex))
+                rasterFillRect(pix, w, h, px0, py0, drawW, cellH, pal.nearest(bgHex))
             }
 
             if g != " " {
@@ -167,23 +524,40 @@ func rasterFrame(fr: VtFrame, theme: TermTheme, pal: RasterPalette, scale: int, 
                 if (at & 2) != 0 && fgHex == theme.fg {
                     fIdx = pal.nearest(theme.palette[8])
                 }
-                hexRows = fontGlyphHex(g)
-                isBold = (at & 1) != 0
-                for gy in range(16) {
-                    bits = fontHexByte(hexRows, gy)
-                    if bits == 0 { continue }
-                    for gx in range(8) {
-                        mask = 1 << (7 - gx)
-                        if (bits & mask) != 0 {
-                            rasterFillRect(pix, w, h, px0 + gx * sc, py0 + gy * sc, sc, sc, fIdx)
-                            if isBold && gx + 1 < 8 {
-                                rasterFillRect(pix, w, h, px0 + (gx + 1) * sc, py0 + gy * sc, sc, sc, fIdx)
+                cp = rasterComposeNfdHangul(g)
+                drewWide = false
+                if isWide {
+                    drewWide = rasterDrawHangul(pix, w, h, px0, py0, sc, fIdx, cp)
+                    if !drewWide {
+                        # Crisp 2-cell wide Unicode box indicator for CJK/Emoji in zero-dep bitmap mode
+                        rasterFillRect(pix, w, h, px0 + 2 * sc, py0 + 2 * sc, 12 * sc, sc, fIdx)
+                        rasterFillRect(pix, w, h, px0 + 2 * sc, py0 + 13 * sc, 12 * sc, sc, fIdx)
+                        rasterFillRect(pix, w, h, px0 + 2 * sc, py0 + 2 * sc, sc, 12 * sc, fIdx)
+                        rasterFillRect(pix, w, h, px0 + 13 * sc, py0 + 2 * sc, sc, 12 * sc, fIdx)
+                        rasterFillRect(pix, w, h, px0 + 5 * sc, py0 + 6 * sc, 6 * sc, sc, fIdx)
+                        rasterFillRect(pix, w, h, px0 + 5 * sc, py0 + 9 * sc, 6 * sc, sc, fIdx)
+                        drewWide = true
+                    }
+                }
+                if !drewWide {
+                    hexRows = fontGlyphHex(g)
+                    isBold = (at & 1) != 0
+                    for gy in range(16) {
+                        bits = fontHexByte(hexRows, gy)
+                        if bits == 0 { continue }
+                        for gx in range(8) {
+                            mask = 1 << (7 - gx)
+                            if (bits & mask) != 0 {
+                                rasterFillRect(pix, w, h, px0 + gx * sc, py0 + gy * sc, sc, sc, fIdx)
+                                if isBold && gx + 1 < 8 {
+                                    rasterFillRect(pix, w, h, px0 + (gx + 1) * sc, py0 + gy * sc, sc, sc, fIdx)
+                                }
                             }
                         }
                     }
                 }
                 if (at & 8) != 0 {
-                    rasterFillRect(pix, w, h, px0, py0 + 14 * sc, cellW, sc, fIdx)
+                    rasterFillRect(pix, w, h, px0, py0 + 14 * sc, drawW, sc, fIdx)
                 }
             }
         }

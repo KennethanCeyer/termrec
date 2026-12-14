@@ -7,7 +7,7 @@
   TUI-native terminal recorder written in up, exporting pure-CSS animated SVG, GIF89a, and animated WebP with automatic theme and font detection.
 </p>
 
-`termrec` captures any TUI or command-line session directly inside a pseudo-terminal. It works over SSH, inside headless CI, in WSL, and across full-screen TUI applications that use alternate screen buffers and 24-bit color.
+`termrec` captures live interactive terminal sessions and command runs directly inside a pseudo-terminal. It works over SSH, inside headless CI, in WSL, and across full-screen TUI applications that use alternate screen buffers, 24-bit color, and multibyte IME input.
 
 Before rendering, `termrec` inspects your active terminal configuration to match your real background, foreground, ANSI palette, and font settings across iTerm2, Windows Terminal, PuTTY, upterm, and live OSC-capable terminals.
 
@@ -28,7 +28,7 @@ With `wget`:
 wget -qO- https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | sh
 ```
 
-To choose a custom install directory or pin a release tag, set `TERMREC_INSTALL_DIR` or `TERMREC_REF` (for example `curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | TERMREC_REF=v0.1.0 sh`).
+To choose a custom install directory or pin a release tag, set `TERMREC_INSTALL_DIR` or `TERMREC_REF` (for example `curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | TERMREC_REF=v0.2.0 sh`).
 
 To build manually from a local clone instead:
 
@@ -38,41 +38,48 @@ cd termrec
 up build -O2 -o ~/.local/bin/termrec src/main.up
 ```
 
-## Getting Started
+## Live Interactive Recording
 
-Check what theme, colors, and font `termrec` automatically detects from your current terminal.
+Run `termrec record` to start recording your interactive shell right away, type commands normally, and press `Ctrl+C` (or `Ctrl+D` / `exit`) to stop and save the session.
+
+```bash
+termrec record
+termrec record demo.svg --title "live session"
+termrec record demo.webp --ctrl-c forward --save-cast session.cast
+```
+
+When you omit an output filename, `termrec` writes a timestamped file (`termrec-YYYYMMDD-HHMMSS.svg`) in the current directory. Raw stdin bytes are forwarded atomically to the inner pseudo-terminal, preserving Korean Hangul, Japanese, and Chinese IME composition steps, combining marks, ZWJ emoji, arrow-key edits, and actual typing cadence. Use `--ctrl-c forward` when you want a single `Ctrl+C` to cancel a foreground command inside the shell and stop recording via `exit`, `Ctrl+D`, or double `Ctrl+C`.
+
+See the [Interactive Recording Guide](./docs/INTERACTIVE_RECORDING.md) for full details on live controls, IME behavior, resize handling, and timing flags.
+
+## Recording Single Commands and Scripts
+
+Check what theme, colors, and font `termrec` automatically detects from your current terminal, or record a single command directly into SVG, GIF, or WebP.
 
 ```bash
 termrec detect
+termrec record demo.svg -c "upped doctor"
+termrec record demo.gif -c "ls -la --color=always" --scale 2
 ```
 
-Record a single command or an interactive shell directly into an animated SVG, GIF, or WebP file. The output format is inferred from the file extension.
+For reproducible documentation demos, write one command per line in a script file and let `termrec` animate UTF-8 typing while executing every command inside a real PTY.
 
 ```bash
-termrec rec demo.svg -c "upped doctor"
-termrec rec demo.gif -c "ls -la --color=always" --scale 2
-termrec rec demo.webp --title "shell session"
-```
-
-When you omit `-c`, `termrec` launches your default shell inside a PTY and finishes recording as soon as you type `exit`.
-
-## Recording Lossless Casts and Re-Rendering
-
-Save a lossless asciicast v2 `.cast` recording alongside your export so you can change themes, playback speed, or output format later without re-running the session.
-
-```bash
-termrec rec demo_dark.svg -c "upped ls" --theme minimal-dark --save-cast session.cast
-termrec render session.cast demo_light.svg --theme minimal-light
-termrec render session.cast demo.webp --theme nord --scale 2
-```
-
-For reproducible documentation demos, write one command per line in a script file and let `termrec` animate typing while running every command inside a real PTY.
-
-```bash
-termrec rec walkthrough.svg --script demo.script --cols 78 --rows 22
+termrec record walkthrough.svg --script demo.script --cols 78 --rows 22
 ```
 
 Lines beginning with `#` are ignored, and `:clear` resets the screen between sections.
+
+## Lossless Casts and Re-Rendering
+
+Save a lossless RFC 8259 asciicast v2 `.cast` recording alongside your export so you can change themes, playback speed, frame rate, or output format later without re-running the session. Add `--record-input` to keep raw keystroke and IME input events in the archive.
+
+```bash
+termrec record demo_dark.svg --theme minimal-dark --save-cast session.cast --record-input
+termrec inspect session.cast
+termrec render session.cast demo_light.svg --theme minimal-light
+termrec render session.cast demo.webp --theme nord --scale 2
+```
 
 ## Embedding High-Resolution Animations on GitHub
 
@@ -88,13 +95,13 @@ When a raster format is required for social posts, issue comments, or slide deck
 ## Security and Limitations
 
 > [!WARNING]
-> **Review recordings before sharing.** `termrec` records every visible byte written to the pseudo-terminal, including environment variables, API keys, tokens, hostnames, and local file paths if they appear on screen.
+> **Review recordings before sharing.** `termrec` records every visible byte written to the pseudo-terminal (and raw stdin when `--record-input` is enabled), including environment variables, API keys, tokens, hostnames, and local file paths if they appear on screen.
 
 `termrec` does not automatically redact secrets or personal identifiers from captured output. Always inspect generated `.cast`, `.svg`, `.gif`, and `.webp` files before committing them to public repositories or sharing them externally. In addition, `termrec` is built on the experimental `up` toolchain and is provided as-is without warranty; you are responsible for managing the execution environment and verifying recorded outputs.
 
 ## Further Reading
 
-See the [Command Reference](./docs/COMMANDS.md) for all flags, the [Theme and Font Detection Guide](./docs/THEMES.md) for supported terminal interfaces, and the [Output Formats Guide](./docs/FORMATS.md) for details on SVG, GIF89a, WebP, and `.cast` files.
+See the [Interactive Recording Guide](./docs/INTERACTIVE_RECORDING.md) for live shell recording and IME details, the [Command Reference](./docs/COMMANDS.md) for all flags, the [Theme and Font Detection Guide](./docs/THEMES.md) for supported terminal interfaces, and the [Output Formats Guide](./docs/FORMATS.md) for details on SVG, GIF89a, WebP, and `.cast` files.
 
 ## License
 
