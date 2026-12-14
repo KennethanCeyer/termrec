@@ -7,6 +7,13 @@
   TUI-native terminal recorder written in <a href="https://github.com/KennethanCeyer/up">up</a>, exporting pure-CSS animated SVG, GIF89a, and animated WebP with automatic theme and font detection.
 </p>
 
+<p align="center">
+  <a href="https://github.com/KennethanCeyer/termrec/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/KennethanCeyer/termrec/ci.yml?branch=main&style=flat&label=CI&labelColor=222222" alt="CI" /></a>
+  <a href="https://github.com/KennethanCeyer/termrec/releases"><img src="https://img.shields.io/github/v/release/KennethanCeyer/termrec?style=flat&label=release&labelColor=222222&color=555555" alt="Release" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/KennethanCeyer/termrec?style=flat&label=license&labelColor=222222&color=555555" alt="License" /></a>
+  <a href="https://github.com/KennethanCeyer/up"><img src="https://img.shields.io/badge/built%20with-up-555555?style=flat&labelColor=222222" alt="Built with up" /></a>
+</p>
+
 `termrec` captures live interactive terminal sessions and command runs directly inside a [pseudo-terminal](https://en.wikipedia.org/wiki/Pseudoterminal) (PTY). It works over SSH, inside headless CI, in [WSL](https://github.com/microsoft/WSL), and across full-screen [TUI](https://en.wikipedia.org/wiki/Text-based_user_interface) applications that use alternate screen buffers, [24-bit color](https://en.wikipedia.org/wiki/ANSI_escape_code#24-bit), and multibyte [IME](https://en.wikipedia.org/wiki/Input_method) input.
 
 Before rendering, `termrec` inspects your active terminal configuration to match your real background, foreground, [ANSI](https://en.wikipedia.org/wiki/ANSI_escape_code) palette, and font settings across [iTerm2](https://github.com/gnachman/iTerm2), [Windows Terminal](https://github.com/microsoft/terminal), [PuTTY](https://en.wikipedia.org/wiki/PuTTY), [upterm](https://github.com/KennethanCeyer/upterm), and live [OSC](https://en.wikipedia.org/wiki/ANSI_escape_code#OSC_(Operating_System_Command)_sequences)-capable terminals.
