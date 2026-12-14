@@ -130,6 +130,34 @@ termrec record walkthrough.webp --script demo.script --cols 70 --rows 12
 </details>
 
 <details>
+<summary>Split-view recording (horizontal, vertical, and compound layouts)</summary>
+
+Record multiple terminals concurrently in one synchronized canvas with automatic Unicode box-drawing borders and junctions (`│`, `─`, `├`, `┤`, `┬`, `┴`, `┼`). Use `--split h` (side-by-side), `--split v` (top/bottom), or `--layout` for arbitrary nested splits via DSL expressions or JSON files.
+
+```bash
+# Horizontal split (left | right)
+termrec rec split.svg --split h \
+  --pane "Host A::upcom host --chat" \
+  --pane "Client B::upcom join <CODE>"
+
+# Vertical split (top / bottom)
+termrec rec stacked.svg --split v \
+  --pane "Server::./server" \
+  --pane "Client::curl http://127.0.0.1:8080/health"
+
+# Compound nested split (left pane + right column split top/bottom)
+termrec rec compound.svg --layout "h:0.45(0,v:0.5(1,2))" \
+  --pane "Host A::./host.sh" \
+  --pane "Agent B::./agent.sh" \
+  --pane "Monitor::./monitor.sh" \
+  --save-cast compound.cast
+```
+
+Saving `--save-cast` produces a standard theme-adaptive `.cast` recording so `termrec render` can re-export the split view in any light or dark preset or format.
+
+</details>
+
+<details>
 <summary>Full-screen TUI and 24-bit color capture</summary>
 
 Full-screen [TUI](https://en.wikipedia.org/wiki/Text-based_user_interface) apps, progress bars, alternate screens, and [24-bit colors](https://en.wikipedia.org/wiki/ANSI_escape_code#24-bit) record cleanly and restore your main screen on exit.

@@ -8,6 +8,7 @@ import io
 import term
 import TermTheme, themeDetect, themeByName, themeBuiltinNames from theme
 import CastRecording, castSave, castLoad, castRecordSession, castRunScripted, castBuildFrames from cast
+import SplitPaneSpec, SplitNode, splitParsePaneArg, splitNormDir, splitBuildSimple, splitParseDsl, splitParseJson, splitRecordSession from split
 import svgWriteFile from svg
 import gifWriteFile from gif
 import webpWriteFile from webp
@@ -127,6 +128,9 @@ func cliPrintHelp() {
     print("  " + term.yellow("--format <svg|gif|webp|cast>") + " explicit output format override")
     print("  " + term.yellow("--script <file>") + "          record scripted commands line-by-line in a PTY")
     print("  " + term.yellow("--prompt <text>") + "          prompt string for scripted mode")
+    print("  " + term.yellow("--split <h|v>") + "            record multiple panes side-by-side (h) or stacked (v)")
+    print("  " + term.yellow("--layout <expr|file.json>") + " compound split DSL (e.g. h(0,v(1,2))) or JSON layout spec")
+    print("  " + term.yellow("--pane <[title::]cmd>") + "    add a pane command (repeatable with --split or --layout)")
     print("  " + term.yellow("--no-chrome") + "              omit window header bar")
     print("  " + term.yellow("--save-cast <path>") + "       also save lossless .cast alongside exported media")
     print("  " + term.yellow("-q, --quiet") + "              suppress live stdout passthrough during recording")
@@ -207,12 +211,19 @@ func cliCmdRecord(args: list<str>) -> int {
     maxIdleMs = 2000
     recordInput = false
     minFrameMs = 33
+    splitDir = ""
+    layoutArg = ""
+    panes = list<SplitPaneSpec>()
+    cmds = list<str>()
 
     i = 1
     while i < len(args) {
         a = args[i]
         if (a == "-o" || a == "--output") && i + 1 < len(args) { outPath = args[i + 1]; i += 2 }
-        else if (a == "-c" || a == "--cmd") && i + 1 < len(args) { cmd = args[i + 1]; i += 2 }
+        else if (a == "-c" || a == "--cmd") && i + 1 < len(args) { cmd = args[i + 1]; cmds.push(args[i + 1]); i += 2 }
+        else if a == "--split" && i + 1 < len(args) { splitDir = args[i + 1]; i += 2 }
+        else if a == "--layout" && i + 1 < len(args) { layoutArg = args[i + 1]; i += 2 }
+        else if a == "--pane" && i + 1 < len(args) { panes.push(splitParsePaneArg(args[i + 1])); i += 2 }
         else if a == "--script" && i + 1 < len(args) { scriptPath = args[i + 1]; i += 2 }
         else if a == "--prompt" && i + 1 < len(args) { promptS = args[i + 1]; i += 2 }
         else if a == "--theme" && i + 1 < len(args) { themeArg = args[i + 1]; i += 2 }
@@ -268,7 +279,51 @@ func cliCmdRecord(args: list<str>) -> int {
     th = cliResolveTheme(themeArg, fontOv, fontSz)
     rec = CastRecording(cols, rows, title, th)
 
-    if scriptPath != "" {
+    isSplit = splitDir != "" || layoutArg != "" || len(panes) >= 2
+    if isSplit {
+        # Allow repeated `-c` flags as anonymous panes when `--pane` was not supplied
+        if len(panes) == 0 && len(cmds) > 0 {
+            for ci in range(len(cmds)) {
+                panes.push(SplitPaneSpec("", cmds[ci]))
+            }
+        }
+        nodes = list<SplitNode>()
+        if layoutArg != "" {
+            if layoutArg.trim().startsWith("{") {
+                nodes = splitParseJson(layoutArg, panes)
+            } else if file.exists(layoutArg) {
+                nodes = splitParseJson(file.readAll(layoutArg), panes)
+            } else {
+                nodes = splitParseDsl(layoutArg)
+            }
+            if len(nodes) == 0 {
+                print(term.red("err") + "  invalid --layout specification: " + layoutArg)
+                return 1
+            }
+        } else {
+            ndir = splitNormDir(splitDir)
+            if splitDir != "" && ndir == "" {
+                print(term.red("err") + "  invalid --split direction: " + splitDir + " (expected h or v)")
+                return 1
+            }
+            if ndir == "" { ndir = "h" }
+            if len(panes) < 2 {
+                print(term.red("err") + "  split recording requires at least 2 --pane (or -c) commands")
+                return 1
+            }
+            nodes = splitBuildSimple(ndir, len(panes))
+        }
+        if !explicitSize {
+            if splitNormDir(splitDir) == "v" && layoutArg == "" {
+                cols = 80
+                rows = 28
+            } else {
+                cols = 104
+                rows = 24
+            }
+        }
+        rec = splitRecordSession(nodes, panes, cols, rows, title, th, maxIdleMs)
+    } else if scriptPath != "" {
         if !file.exists(scriptPath) {
             print(term.red("err") + "  script file not found: " + scriptPath)
             return 1

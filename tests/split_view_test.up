@@ -1,0 +1,184 @@
+##! Unit and E2E tests for horizontal, vertical, and compound nested split-view recording and rendering.
+
+import file
+import path
+import time
+import theme
+import vt
+import cast
+import svg
+import split
+import cli
+
+test "split parsers handle horizontal, vertical, N-way, compound DSL, ratios, and JSON layouts" {
+    # Pane arg parsing
+    p1 = splitParsePaneArg("Host A::upcom host --chat")
+    assertEq(p1.title, "Host A")
+    assertEq(p1.cmd, "upcom host --chat")
+    p2 = splitParsePaneArg("echo http://127.0.0.1:8080")
+    assertEq(p2.title, "")
+    assertEq(p2.cmd, "echo http://127.0.0.1:8080")
+
+    # Direction normalization
+    assertEq(splitNormDir("h"), "h")
+    assertEq(splitNormDir("horizontal"), "h")
+    assertEq(splitNormDir("v"), "v")
+    assertEq(splitNormDir("vertical"), "v")
+    assertEq(splitNormDir("diag"), "")
+
+    # Simple 2-way and 3-way builds
+    n2 = splitBuildSimple("h", 2)
+    assertEq(len(n2), 3)
+    assertEq(n2[len(n2) - 1].kind, "h")
+
+    n3 = splitBuildSimple("v", 3)
+    assertEq(len(n3), 5)
+    assertEq(n3[len(n3) - 1].kind, "v")
+
+    # Compound DSL expressions
+    d1 = splitParseDsl("h(0,v(1,2))")
+    assertEq(len(d1), 5)
+    assertEq(d1[len(d1) - 1].kind, "h")
+
+    d2 = splitParseDsl("v:0.6(h:0.4(0,1),2)")
+    assertEq(len(d2), 5)
+    assertEq(d2[len(d2) - 1].kind, "v")
+
+    d3 = splitParseDsl("h(0,1,2)")
+    assertEq(len(d3), 5)
+
+    # Invalid DSL rejected cleanly
+    assertEq(len(splitParseDsl("")), 0)
+    assertEq(len(splitParseDsl("h(0)")), 0)
+    assertEq(len(splitParseDsl("x(0,1)")), 0)
+    assertEq(len(splitParseDsl("h:(")), 0)
+    assertEq(len(splitParseDsl("h(0,1) trailing")), 0)
+
+    # Compound JSON layout with 3 panes
+    rawJson = "{\"split\":\"h\",\"ratio\":0.45,\"children\":[{\"title\":\"Host A\",\"cmd\":\"echo A\"},{\"split\":\"v\",\"ratio\":0.5,\"children\":[{\"title\":\"Agent B\",\"cmd\":\"echo B\"},{\"title\":\"Logs\",\"cmd\":\"echo C\"}]}]}"
+    jPanes = list<SplitPaneSpec>()
+    jNodes = splitParseJson(rawJson, jPanes)
+    assertEq(len(jPanes), 3)
+    assertEq(jPanes[0].title, "Host A")
+    assertEq(jPanes[2].title, "Logs")
+    assertEq(len(jNodes), 5)
+
+    badPanes = list<SplitPaneSpec>()
+    assertEq(len(splitParseJson("{\"split\":\"h\",\"children\":[{\"cmd\":\"echo 1\"}]}", badPanes)), 0)
+    assertEq(len(splitParseJson("{\"title\":\"no-cmd\"}", badPanes)), 0)
+}
+
+test "split layout geometry computes exact borders and T/cross junctions for horizontal, vertical, and compound trees" {
+    panes = [
+        SplitPaneSpec("Host A", "echo A"),
+        SplitPaneSpec("Client B", "echo B"),
+        SplitPaneSpec("Monitor", "echo C"),
+        SplitPaneSpec("Status", "echo D")
+    ]
+
+    # 1. Horizontal split (left | right)
+    lh = splitComputeLayout(splitBuildSimple("h", 2), panes, 81, 20)
+    assertEq(len(lh.rects), 2)
+    assertEq(lh.rects[0].x, 0)
+    assertEq(lh.rects[0].w, 40)
+    assertEq(lh.rects[1].x, 41)
+    assertEq(lh.rects[1].w, 40)
+    assertTrue(lh.rects[0].hasHeader)
+    assertEq(lh.rects[0].innerH, 19)
+    assertEq(lh.borderGlyph(40, 0), "│")
+    assertEq(lh.borderGlyph(40, 10), "│")
+
+    # 2. Vertical split (top / bottom)
+    lv = splitComputeLayout(splitBuildSimple("v", 2), panes, 80, 21)
+    assertEq(len(lv.rects), 2)
+    assertEq(lv.rects[0].y, 0)
+    assertEq(lv.rects[0].h, 10)
+    assertEq(lv.rects[1].y, 11)
+    assertEq(lv.rects[1].h, 10)
+    assertEq(lv.borderGlyph(0, 10), "─")
+    assertEq(lv.borderGlyph(40, 10), "─")
+
+    # 3. Compound split h(0, v(1, 2)) produces left T-junction `├`
+    lc = splitComputeLayout(splitParseDsl("h(0,v(1,2))"), panes, 81, 21)
+    assertEq(len(lc.rects), 3)
+    assertEq(lc.borderGlyph(40, 10), "├")
+
+    # 4. Compound split v(h(0, 1), 2) produces bottom T-junction `┴`
+    lc2 = splitComputeLayout(splitParseDsl("v(h(0,1),2)"), panes, 81, 21)
+    assertEq(len(lc2.rects), 3)
+    assertEq(lc2.borderGlyph(40, 10), "┴")
+
+    # 5. 2x2 quad split v(h(0, 1), h(2, 3)) produces center cross junction `┼`
+    lq = splitComputeLayout(splitParseDsl("v(h(0,1),h(2,3))"), panes, 81, 21)
+    assertEq(len(lq.rects), 4)
+    assertEq(lq.borderGlyph(40, 10), "┼")
+}
+
+test "live concurrent multi-PTY split recording exports theme-adaptive cast and SVG across h, v, and compound layouts" {
+    base = "/tmp/termrec_split_e2e_" + str(time.nowMs())
+    file.mkdirAll(base)
+
+    # 1. Horizontal split via CLI (--split h --pane ... --save-cast ...)
+    hDark = path.join(base, "h_dark.svg")
+    hCast = path.join(base, "h.cast")
+    hLight = path.join(base, "h_light.svg")
+    rc1 = cliDispatch([
+        "rec", hDark,
+        "--split", "h",
+        "--pane", "Host A::printf '\\033[36mhost-ready\\033[0m\\n'",
+        "--pane", "Client B::printf '\\033[32mclient-joined\\033[0m\\n'",
+        "--cols", "72", "--rows", "12",
+        "--theme", "minimal-dark",
+        "--save-cast", hCast
+    ])
+    assertEq(rc1, 0)
+    assertTrue(file.exists(hDark))
+    assertTrue(file.exists(hCast))
+    svgDark = file.readAll(hDark)
+    assertTrue(svgDark.contains("Host A"))
+    assertTrue(svgDark.contains("Client B"))
+    assertTrue(svgDark.contains("host-ready"))
+    assertTrue(svgDark.contains("client-joined"))
+    assertTrue(svgDark.contains("│"))
+
+    # Re-render saved split cast in minimal-light and verify theme switches cleanly
+    rcRender = cliDispatch(["render", hCast, hLight, "--theme", "minimal-light"])
+    assertEq(rcRender, 0)
+    svgLight = file.readAll(hLight)
+    assertTrue(svgLight.contains("#ffffff"))
+    assertTrue(svgLight.contains("host-ready"))
+
+    # 2. Compound 3-pane split via --layout DSL h(0,v(1,2))
+    cSvg = path.join(base, "compound.svg")
+    rc2 = cliDispatch([
+        "rec", cSvg,
+        "--layout", "h(0,v(1,2))",
+        "--pane", "Main::echo PANE_ZERO",
+        "--pane", "TopRight::echo PANE_ONE",
+        "--pane", "BotRight::echo PANE_TWO",
+        "--cols", "74", "--rows", "14",
+        "--theme", "minimal-dark"
+    ])
+    assertEq(rc2, 0)
+    cOut = file.readAll(cSvg)
+    assertTrue(cOut.contains("PANE_ZERO"))
+    assertTrue(cOut.contains("PANE_ONE"))
+    assertTrue(cOut.contains("PANE_TWO"))
+    assertTrue(cOut.contains("├"))
+
+    # 3. Vertical split via JSON layout file
+    jFile = path.join(base, "layout.json")
+    file.writeAll(jFile, "{\"split\":\"v\",\"ratio\":0.5,\"children\":[{\"title\":\"Top\",\"cmd\":\"echo TOP_OK\"},{\"title\":\"Bottom\",\"cmd\":\"echo BOT_OK\"}]}")
+    vSvg = path.join(base, "vert.svg")
+    rc3 = cliDispatch(["rec", vSvg, "--layout", jFile, "--cols", "60", "--rows", "12", "--theme", "minimal-dark"])
+    assertEq(rc3, 0)
+    vOut = file.readAll(vSvg)
+    assertTrue(vOut.contains("TOP_OK"))
+    assertTrue(vOut.contains("BOT_OK"))
+    assertTrue(vOut.contains("─"))
+
+    # 4. Invalid CLI split options return exit code 1 cleanly
+    assertEq(cliDispatch(["rec", path.join(base, "bad1.svg"), "--split", "diag", "--pane", "echo a", "--pane", "echo b"]), 1)
+    assertEq(cliDispatch(["rec", path.join(base, "bad2.svg"), "--split", "h", "--pane", "echo only-one"]), 1)
+    assertEq(cliDispatch(["rec", path.join(base, "bad3.svg"), "--layout", "invalid("]), 1)
+}

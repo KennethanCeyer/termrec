@@ -28,6 +28,9 @@ When `termrec record` is called without an output path, it saves to `termrec-YYY
 | `--fps <n>` | `30` | Target keyframe cadence from `5` to `60` |
 | `--script <file>` | none | Record commands line-by-line from a script file inside a real PTY |
 | `--prompt <text>` | `$ ` | Prompt prefix used in scripted mode |
+| `--split <h\|v>` | none | Record multiple panes side-by-side (`h`) or stacked (`v`) in concurrent PTYs |
+| `--layout <expr\|file.json>` | none | Compound split layout expression (such as `h(0,v(1,2))` or `h:0.4(0,v:0.6(1,2))`) or JSON layout file |
+| `--pane <[title::]cmd>` | none | Repeatable pane specification with optional header title (`Title::command`) |
 | `--theme <name\|auto>` | `auto` | Theme preset or automatic terminal detection |
 | `--cols <n> --rows <n>` | current TTY or `80x24` | Virtual terminal dimensions (locks size and disables `SIGWINCH` resize tracking) |
 | `--font <face>` | detected | Override monospace font family |

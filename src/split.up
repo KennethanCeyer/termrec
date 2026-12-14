@@ -1,0 +1,783 @@
+##! Multi-pane split-view layout engine and concurrent PTY recorder supporting horizontal, vertical, and nested compound splits.
+
+import file
+import json
+import time
+import term
+import signal
+import TermTheme, parseHexRgb from theme
+import VtScreen, vtDecodeCodepoint, vtCharWidth from vt
+import CastRecording, CastClock from cast
+
+## Specification for one leaf terminal pane inside a split layout.
+class SplitPaneSpec {
+    title: str
+    cmd: str
+
+    ## Creates a leaf pane specification with an optional header title and shell command.
+    ## @param title Optional pane header label (empty string omits the header row).
+    ## @param cmd Shell command executed inside the pane PTY.
+    func init(title: str, cmd: str) {
+        this.title = title
+        this.cmd = cmd
+    }
+}
+
+## One node in a recursive binary split tree (`"leaf"`, `"h"`, or `"v"`).
+class SplitNode {
+    kind: str
+    ratio: float
+    leftIdx: int
+    rightIdx: int
+    paneIdx: int
+
+    ## Creates a split tree node.
+    ## @param kind Node kind: `"leaf"`, `"h"` (left/right), or `"v"` (top/bottom).
+    ## @param ratio Split fraction for the first child (`0.15..0.85`).
+    ## @param leftIdx Index of left/top child node, or `-1` for leaves.
+    ## @param rightIdx Index of right/bottom child node, or `-1` for leaves.
+    ## @param paneIdx Leaf pane index into `panes`, or `-1` for internal nodes.
+    func init(kind: str, ratio: float, leftIdx: int, rightIdx: int, paneIdx: int) {
+        this.kind = kind
+        this.ratio = ratio
+        this.leftIdx = leftIdx
+        this.rightIdx = rightIdx
+        this.paneIdx = paneIdx
+    }
+}
+
+## Resolved terminal grid rectangle assigned to one leaf pane.
+class SplitRect {
+    paneIdx: int
+    x: int
+    y: int
+    w: int
+    h: int
+    hasHeader: bool
+    innerY: int
+    innerH: int
+
+    ## Creates a resolved pane rectangle with optional title header row.
+    ## @param paneIdx Index into the pane specification list.
+    ## @param x Left column offset inside the master canvas.
+    ## @param y Top row offset inside the master canvas.
+    ## @param w Total pane width in columns.
+    ## @param h Total pane height in rows.
+    ## @param hasHeader True when row `y` is reserved for a pane title header.
+    func init(paneIdx: int, x: int, y: int, w: int, h: int, hasHeader: bool) {
+        this.paneIdx = paneIdx
+        this.x = x
+        this.y = y
+        this.w = w
+        this.h = h
+        this.hasHeader = hasHeader && h >= 3
+        if this.hasHeader {
+            this.innerY = y + 1
+            this.innerH = h - 1
+        } else {
+            this.innerY = y
+            this.innerH = h
+        }
+    }
+}
+
+## Resolved split layout containing all leaf rectangles and the box-drawing border grid.
+class SplitLayout {
+    cols: int
+    rows: int
+    rects: list<SplitRect>
+    borderMask: list<int>
+
+    ## Creates an empty split layout for a master terminal canvas.
+    ## @param cols Total canvas width in columns.
+    ## @param rows Total canvas height in rows.
+    func init(cols: int, rows: int) {
+        this.cols = cols
+        this.rows = rows
+        this.rects = list<SplitRect>()
+        this.borderMask = listFill(cols * rows, 0)
+    }
+
+    ## Marks directional connectivity bits (`1=up, 2=down, 4=left, 8=right`) on a border cell.
+    ## @param col Column index.
+    ## @param row Row index.
+    ## @param bits Connectivity bitmask to OR into the cell.
+    func markBorder(col: int, row: int, bits: int) {
+        if col < 0 || col >= this.cols || row < 0 || row >= this.rows { return }
+        idx = row * this.cols + col
+        this.borderMask[idx] = this.borderMask[idx] | bits
+    }
+
+    ## Resolves the Unicode box-drawing glyph for one border cell, or `""` if not a border.
+    ## @param col Column index.
+    ## @param row Row index.
+    ## @returns Single box-drawing glyph or `""`.
+    func borderGlyph(col: int, row: int) -> str {
+        if col < 0 || col >= this.cols || row < 0 || row >= this.rows { return "" }
+        m = this.borderMask[row * this.cols + col]
+        if m == 0 { return "" }
+        hasUp = (m & 1) != 0
+        hasDn = (m & 2) != 0
+        hasLt = (m & 4) != 0
+        hasRt = (m & 8) != 0
+        if hasUp && hasDn && hasLt && hasRt { return "┼" }
+        if hasDn && hasLt && hasRt { return "┬" }
+        if hasUp && hasLt && hasRt { return "┴" }
+        if hasUp && hasDn && hasRt { return "├" }
+        if hasUp && hasDn && hasLt { return "┤" }
+        if hasDn && hasRt { return "┌" }
+        if hasDn && hasLt { return "┐" }
+        if hasUp && hasRt { return "└" }
+        if hasUp && hasLt { return "┘" }
+        if hasUp || hasDn { return "│" }
+        return "─"
+    }
+}
+
+## Parses one `--pane` argument of the form `"Title::cmd"` or bare `"cmd"`.
+## @param raw Raw CLI `--pane` argument string.
+## @returns Parsed SplitPaneSpec.
+func splitParsePaneArg(raw: str) -> SplitPaneSpec {
+    sep = raw.indexOf("::")
+    if sep >= 0 {
+        t = raw.readN(0, sep).toStr().trim()
+        c = raw.readN(sep + 2, len(raw) - sep - 2).toStr().trim()
+        return SplitPaneSpec(t, c)
+    }
+    return SplitPaneSpec("", raw.trim())
+}
+
+## Normalizes a split direction token (`"h"`/`"horizontal"` -> `"h"`, `"v"`/`"vertical"` -> `"v"`).
+## @param dir Raw direction string.
+## @returns `"h"`, `"v"`, or `""` if invalid.
+func splitNormDir(dir: str) -> str {
+    lo = dir.toLower().trim()
+    if lo == "h" || lo == "horizontal" || lo == "row" || lo == "lr" { return "h" }
+    if lo == "v" || lo == "vertical" || lo == "col" || lo == "tb" { return "v" }
+    return ""
+}
+
+## Builds a balanced N-way horizontal or vertical split tree across `paneCount` leaves.
+## @param dir Normalized direction (`"h"` or `"v"`).
+## @param paneCount Number of panes (`>= 1`).
+## @returns Flat node array with root at the final element.
+func splitBuildSimple(dir: str, paneCount: int) -> list<SplitNode> {
+    nodes = list<SplitNode>()
+    if paneCount <= 0 { return nodes }
+    d = splitNormDir(dir)
+    if d == "" { d = "h" }
+    return splitBuildChain(nodes, d, 0, paneCount)
+}
+
+## Recursively chains equal-ratio splits for pane indices `[startIdx, startIdx + count)`.
+## @param nodes Mutable node array.
+## @param dir Normalized split direction (`"h"` or `"v"`).
+## @param startIdx First pane index.
+## @param count Number of panes in this subtree.
+## @returns Updated node array with subtree root at the final element.
+func splitBuildChain(nodes: list<SplitNode>, dir: str, startIdx: int, count: int) -> list<SplitNode> {
+    if count <= 1 {
+        nodes.push(SplitNode("leaf", 0.5, -1, -1, startIdx))
+        return nodes
+    }
+    nodes.push(SplitNode("leaf", 0.5, -1, -1, startIdx))
+    leftIdx = len(nodes) - 1
+    nodes = splitBuildChain(nodes, dir, startIdx + 1, count - 1)
+    rightIdx = len(nodes) - 1
+    ratio = 1.0 / float(count)
+    nodes.push(SplitNode(dir, ratio, leftIdx, rightIdx, -1))
+    return nodes
+}
+
+## Stateful recursive-descent cursor for compound split layout DSL expressions.
+class SplitDslParser {
+    src: str
+    pos: int
+    ok: bool
+    nodes: list<SplitNode>
+
+    ## Creates a DSL parser over a layout expression such as `"h(0,v(1,2))"`.
+    ## @param expr Compound layout expression.
+    func init(expr: str) {
+        this.src = expr
+        this.pos = 0
+        this.ok = true
+        this.nodes = list<SplitNode>()
+    }
+
+    ## Advances past ASCII whitespace.
+    func skipWs() {
+        n = len(this.src)
+        while this.pos < n {
+            b = this.src.byteAt(this.pos)
+            if b == 32 || b == 9 || b == 10 || b == 13 {
+                this.pos += 1
+            } else {
+                break
+            }
+        }
+    }
+
+    ## Parses one node (leaf index or nested `h(...)` / `v(...)` split) and returns its node index.
+    ## @returns Index in `this.nodes`, or `-1` on syntax error.
+    func parseNode() -> int {
+        this.skipWs()
+        n = len(this.src)
+        if this.pos >= n {
+            this.ok = false
+            return -1
+        }
+        b = this.src.byteAt(this.pos)
+        if b >= 48 && b <= 57 {
+            start = this.pos
+            while this.pos < n {
+                d = this.src.byteAt(this.pos)
+                if d >= 48 && d <= 57 { this.pos += 1 }
+                else { break }
+            }
+            pIdx = this.src.readN(start, this.pos - start).toStr().toInt()
+            this.nodes.push(SplitNode("leaf", 0.5, -1, -1, pIdx))
+            return len(this.nodes) - 1
+        }
+
+        # Read split direction identifier (`h`, `v`, `horizontal`, `vertical`)
+        idStart = this.pos
+        while this.pos < n {
+            c = this.src.byteAt(this.pos)
+            if (c >= 65 && c <= 90) || (c >= 97 && c <= 122) { this.pos += 1 }
+            else { break }
+        }
+        dir = splitNormDir(this.src.readN(idStart, this.pos - idStart).toStr())
+        if dir == "" {
+            this.ok = false
+            return -1
+        }
+
+        # Optional `:ratio` specifier such as `h:0.4(0,1)`
+        ratio = 0.5
+        hasRatio = false
+        this.skipWs()
+        if this.pos < n && this.src.byteAt(this.pos) == 58 {
+            this.pos += 1
+            this.skipWs()
+            rStart = this.pos
+            while this.pos < n {
+                rc = this.src.byteAt(this.pos)
+                if (rc >= 48 && rc <= 57) || rc == 46 { this.pos += 1 }
+                else { break }
+            }
+            if this.pos == rStart {
+                this.ok = false
+                return -1
+            }
+            ratio = this.src.readN(rStart, this.pos - rStart).toStr().toFloat()
+            if ratio < 0.15 { ratio = 0.15 }
+            if ratio > 0.85 { ratio = 0.85 }
+            hasRatio = true
+            this.skipWs()
+        }
+
+        if this.pos >= n || this.src.byteAt(this.pos) != 40 {
+            this.ok = false
+            return -1
+        }
+        this.pos += 1
+
+        childIdxs = list<int>()
+        while true {
+            ci = this.parseNode()
+            if !this.ok || ci < 0 { return -1 }
+            childIdxs.push(ci)
+            this.skipWs()
+            if this.pos < n && this.src.byteAt(this.pos) == 44 {
+                this.pos += 1
+                continue
+            }
+            if this.pos < n && this.src.byteAt(this.pos) == 41 {
+                this.pos += 1
+                break
+            }
+            this.ok = false
+            return -1
+        }
+
+        if len(childIdxs) < 2 {
+            this.ok = false
+            return -1
+        }
+        if len(childIdxs) == 2 {
+            rUse = ratio
+            if !hasRatio { rUse = 0.5 }
+            this.nodes.push(SplitNode(dir, rUse, childIdxs[0], childIdxs[1], -1))
+            return len(this.nodes) - 1
+        }
+        # Chain 3+ children with proportional ratios from right to left
+        k = len(childIdxs) - 1
+        curRight = childIdxs[k]
+        rightCount = 1
+        while k > 0 {
+            k -= 1
+            leftNode = childIdxs[k]
+            rProp = 1.0 / float(rightCount + 1)
+            if k == 0 && hasRatio { rProp = ratio }
+            this.nodes.push(SplitNode(dir, rProp, leftNode, curRight, -1))
+            curRight = len(this.nodes) - 1
+            rightCount += 1
+        }
+        return curRight
+    }
+}
+
+## Parses a compound split layout DSL expression such as `"h(0,v(1,2))"` or `"v:0.6(h(0,1),2)"`.
+## @param expr Layout expression string.
+## @returns Flat SplitNode tree with root at the final element, or empty list on parse error.
+func splitParseDsl(expr: str) -> list<SplitNode> {
+    p = SplitDslParser(expr)
+    root = p.parseNode()
+    p.skipWs()
+    if !p.ok || root < 0 || p.pos != len(p.src) {
+        return list<SplitNode>()
+    }
+    return p.nodes
+}
+
+## Recursively converts a parsed JSON layout object into SplitNode entries and SplitPaneSpec leaves.
+## @param obj Parsed JSON node (`{split, ratio?, children}` or `{cmd, title?}`).
+## @param nodes Output node array.
+## @param panes Output leaf pane list.
+## @returns Root node index in `nodes`, or `-1` on invalid schema.
+func splitParseJsonNode(obj: Json, nodes: list<SplitNode>, panes: list<SplitPaneSpec>) -> int {
+    if !obj.isValid() || obj.kind() != "object" { return -1 }
+    if obj.has("split") {
+        dir = splitNormDir(obj.get("split").asStr())
+        if dir == "" || !obj.has("children") { return -1 }
+        ch = obj.get("children")
+        if ch.kind() != "array" || ch.len() < 2 { return -1 }
+        ratio = 0.5
+        hasRatio = false
+        if obj.has("ratio") {
+            ratio = obj.get("ratio").asFloat()
+            if ratio < 0.15 { ratio = 0.15 }
+            if ratio > 0.85 { ratio = 0.85 }
+            hasRatio = true
+        }
+        childIdxs = list<int>()
+        for i in range(ch.len()) {
+            ci = splitParseJsonNode(ch.at(i), nodes, panes)
+            if ci < 0 { return -1 }
+            childIdxs.push(ci)
+        }
+        if len(childIdxs) == 2 {
+            rUse = ratio
+            if !hasRatio { rUse = 0.5 }
+            nodes.push(SplitNode(dir, rUse, childIdxs[0], childIdxs[1], -1))
+            return len(nodes) - 1
+        }
+        k = len(childIdxs) - 1
+        curRight = childIdxs[k]
+        rightCount = 1
+        while k > 0 {
+            k -= 1
+            rProp = 1.0 / float(rightCount + 1)
+            if k == 0 && hasRatio { rProp = ratio }
+            nodes.push(SplitNode(dir, rProp, childIdxs[k], curRight, -1))
+            curRight = len(nodes) - 1
+            rightCount += 1
+        }
+        return curRight
+    }
+    title = ""
+    cmd = ""
+    if obj.has("title") { title = obj.get("title").asStr() }
+    if obj.has("cmd") { cmd = obj.get("cmd").asStr() }
+    if cmd == "" { return -1 }
+    pIdx = len(panes)
+    panes.push(SplitPaneSpec(title, cmd))
+    nodes.push(SplitNode("leaf", 0.5, -1, -1, pIdx))
+    return len(nodes) - 1
+}
+
+## Parses a JSON layout specification string into a SplitNode tree and populates `outPanes`.
+## @param rawJson JSON text describing nested horizontal/vertical splits and leaf panes.
+## @param outPanes Output list populated with each leaf pane's title and command.
+## @returns Flat SplitNode tree with root at the final element, or empty list on error.
+func splitParseJson(rawJson: str, outPanes: list<SplitPaneSpec>) -> list<SplitNode> {
+    root = json.parse(rawJson)
+    nodes = list<SplitNode>()
+    if splitParseJsonNode(root, nodes, outPanes) < 0 {
+        return list<SplitNode>()
+    }
+    return nodes
+}
+
+## Recursively lays out a SplitNode subtree into `layout`, recording leaf rects and border connectivity.
+## @param nodes Flat SplitNode tree.
+## @param nodeIdx Current node index.
+## @param panes Leaf pane specifications.
+## @param x Left column of this region.
+## @param y Top row of this region.
+## @param w Width of this region in columns.
+## @param h Height of this region in rows.
+## @param layout Target SplitLayout accumulator.
+func splitLayoutSubtree(nodes: list<SplitNode>, nodeIdx: int, panes: list<SplitPaneSpec>, x: int, y: int, w: int, h: int, layout: SplitLayout) {
+    if nodeIdx < 0 || nodeIdx >= len(nodes) { return }
+    nd = nodes[nodeIdx]
+    if nd.kind == "leaf" {
+        hasHdr = nd.paneIdx >= 0 && nd.paneIdx < len(panes) && panes[nd.paneIdx].title != ""
+        layout.rects.push(SplitRect(nd.paneIdx, x, y, w, h, hasHdr))
+        return
+    }
+    if nd.kind == "h" {
+        avail = w - 1
+        if avail < 8 { avail = 8 }
+        leftW = int(float(avail) * nd.ratio + 0.5)
+        leftW = clamp(leftW, 4, avail - 4)
+        rightW = w - leftW - 1
+        divX = x + leftW
+        for r in range(y, y + h) {
+            bits = 0
+            if r > y { bits = bits | 1 }
+            if r + 1 < y + h { bits = bits | 2 }
+            if r == y && y > 0 { bits = bits | 1 }
+            if r + 1 == y + h && y + h < layout.rows { bits = bits | 2 }
+            if bits == 0 { bits = 3 }
+            layout.markBorder(divX, r, bits)
+        }
+        # Connect vertical divider ends into adjacent horizontal dividers if present
+        if y > 0 && layout.borderMask[(y - 1) * layout.cols + divX] != 0 {
+            layout.markBorder(divX, y - 1, 2)
+        }
+        if y + h < layout.rows && layout.borderMask[(y + h) * layout.cols + divX] != 0 {
+            layout.markBorder(divX, y + h, 1)
+        }
+        splitLayoutSubtree(nodes, nd.leftIdx, panes, x, y, leftW, h, layout)
+        splitLayoutSubtree(nodes, nd.rightIdx, panes, divX + 1, y, rightW, h, layout)
+        return
+    }
+    # Vertical split (`"v"`): top / bottom
+    availH = h - 1
+    if availH < 4 { availH = 4 }
+    topH = int(float(availH) * nd.ratio + 0.5)
+    topH = clamp(topH, 2, availH - 2)
+    botH = h - topH - 1
+    divY = y + topH
+    for c in range(x, x + w) {
+        bits = 0
+        if c > x { bits = bits | 4 }
+        if c + 1 < x + w { bits = bits | 8 }
+        if c == x && x > 0 { bits = bits | 4 }
+        if c + 1 == x + w && x + w < layout.cols { bits = bits | 8 }
+        if bits == 0 { bits = 12 }
+        layout.markBorder(c, divY, bits)
+    }
+    # Connect horizontal divider ends into adjacent vertical dividers if present
+    if x > 0 && layout.borderMask[divY * layout.cols + (x - 1)] != 0 {
+        layout.markBorder(x - 1, divY, 8)
+    }
+    if x + w < layout.cols && layout.borderMask[divY * layout.cols + (x + w)] != 0 {
+        layout.markBorder(x + w, divY, 4)
+    }
+    splitLayoutSubtree(nodes, nd.leftIdx, panes, x, y, w, topH, layout)
+    splitLayoutSubtree(nodes, nd.rightIdx, panes, x, divY + 1, w, botH, layout)
+}
+
+## Computes resolved pane rectangles and box-drawing divider masks for a split tree.
+## @param nodes Flat SplitNode tree with root at the final element.
+## @param panes Leaf pane specifications.
+## @param cols Total canvas width in columns.
+## @param rows Total canvas height in rows.
+## @returns Resolved SplitLayout.
+func splitComputeLayout(nodes: list<SplitNode>, panes: list<SplitPaneSpec>, cols: int, rows: int) -> SplitLayout {
+    layout = SplitLayout(cols, rows)
+    if len(nodes) == 0 { return layout }
+    splitLayoutSubtree(nodes, len(nodes) - 1, panes, 0, 0, cols, rows, layout)
+    return layout
+}
+
+## Matches a hex color against the active theme's 16-color ANSI palette and returns its index (`0..15`), or `-1`.
+## @param hex Hex color string from a `VtScreen` cell.
+## @param theme Theme used when emulating the pane.
+## @returns ANSI palette index `0..15` or `-1`.
+func splitPaletteIndex(hex: str, theme: TermTheme) -> int {
+    if hex == "" { return -1 }
+    n = len(theme.palette)
+    if n > 16 { n = 16 }
+    for i in range(n) {
+        if theme.palette[i] == hex { return i }
+    }
+    return -1
+}
+
+## Encodes cell foreground, background, and text attributes into a theme-adaptive ANSI SGR sequence.
+## @param fg Cell foreground hex string (empty for theme default).
+## @param bg Cell background hex string (empty for theme default).
+## @param attr Cell attribute bitmask (`1=bold, 2=dim, 4=italic, 8=underline, 16=inverse`).
+## @param theme Theme used during pane emulation.
+## @returns Complete `\x1b[...m` SGR sequence starting from reset `0`.
+func splitCellSgr(fg: str, bg: str, attr: int, theme: TermTheme) -> str {
+    sb = StrBuf()
+    sb.append("\x1b[0")
+    if (attr & 1) != 0 { sb.append(";1") }
+    if (attr & 2) != 0 { sb.append(";2") }
+    if (attr & 4) != 0 { sb.append(";3") }
+    if (attr & 8) != 0 { sb.append(";4") }
+    if (attr & 16) != 0 { sb.append(";7") }
+    if fg != "" {
+        pi = splitPaletteIndex(fg, theme)
+        if pi >= 0 && pi < 8 {
+            sb.append(";" + str(30 + pi))
+        } else if pi >= 8 && pi < 16 {
+            sb.append(";" + str(90 + (pi - 8)))
+        } else {
+            rgb = parseHexRgb(fg)
+            sb.append(";38;2;" + str(rgb[0]) + ";" + str(rgb[1]) + ";" + str(rgb[2]))
+        }
+    }
+    if bg != "" {
+        bi = splitPaletteIndex(bg, theme)
+        if bi >= 0 && bi < 8 {
+            sb.append(";" + str(40 + bi))
+        } else if bi >= 8 && bi < 16 {
+            sb.append(";" + str(100 + (bi - 8)))
+        } else {
+            brgb = parseHexRgb(bg)
+            sb.append(";48;2;" + str(brgb[0]) + ";" + str(brgb[1]) + ";" + str(brgb[2]))
+        }
+    }
+    sb.append("m")
+    return sb.str()
+}
+
+## Renders one composite row (`0..layout.rows-1`) across all panes, titles, and box-drawing dividers as an ANSI string.
+## @param layout Resolved SplitLayout geometry.
+## @param panes Leaf pane specifications.
+## @param screens Live VtScreen per leaf pane (aligned with `layout.rects`).
+## @param theme Theme used to map ANSI palette colors back to portable SGR codes.
+## @param row Master canvas row index.
+## @returns Theme-adaptive ANSI string for `row`.
+func splitRenderRowAnsi(layout: SplitLayout, panes: list<SplitPaneSpec>, screens: list<VtScreen>, theme: TermTheme, row: int) -> str {
+    cols = layout.cols
+    glyphs = listFill(cols, " ")
+    fgs = listFill(cols, "")
+    bgs = listFill(cols, "")
+    attrs = listFill(cols, 0)
+
+    # 1. Stamp pane headers and live VT cell slices
+    for ri in range(len(layout.rects)) {
+        rc = layout.rects[ri]
+        if row < rc.y || row >= rc.y + rc.h { continue }
+        if rc.hasHeader && row == rc.y {
+            title = ""
+            if rc.paneIdx >= 0 && rc.paneIdx < len(panes) {
+                title = panes[rc.paneIdx].title
+            }
+            label = " " + title + " "
+            # Fill header line with subtle rule and bold label
+            for c in range(rc.w) {
+                glyphs[rc.x + c] = "─"
+                attrs[rc.x + c] = 2
+            }
+            colOff = 1
+            li = 0
+            labelLen = len(label)
+            while li < labelLen && colOff < rc.w - 1 {
+                b = label.byteAt(li)
+                ulen = 1
+                if b >= 240 { ulen = 4 }
+                else if b >= 224 { ulen = 3 }
+                else if b >= 194 { ulen = 2 }
+                if li + ulen > labelLen { ulen = 1 }
+                g = label.readN(li, ulen).toStr()
+                cw = vtCharWidth(vtDecodeCodepoint(g))
+                if cw <= 0 { cw = 1 }
+                if colOff + cw > rc.w - 1 { break }
+                glyphs[rc.x + colOff] = g
+                attrs[rc.x + colOff] = 1
+                if cw == 2 {
+                    glyphs[rc.x + colOff + 1] = ""
+                    attrs[rc.x + colOff + 1] = 1
+                }
+                colOff += cw
+                li += ulen
+            }
+            continue
+        }
+        if ri < len(screens) {
+            vt = screens[ri]
+            localR = row - rc.innerY
+            if localR >= 0 && localR < vt.rows {
+                srcBase = localR * vt.cols
+                copyW = rc.w
+                if vt.cols < copyW { copyW = vt.cols }
+                for c in range(copyW) {
+                    dstIdx = rc.x + c
+                    srcIdx = srcBase + c
+                    glyphs[dstIdx] = vt.glyphs[srcIdx]
+                    fgs[dstIdx] = vt.fgs[srcIdx]
+                    bgs[dstIdx] = vt.bgs[srcIdx]
+                    attrs[dstIdx] = vt.attrs[srcIdx]
+                }
+            }
+        }
+    }
+
+    # 2. Stamp box-drawing split borders on top
+    for c in range(cols) {
+        bgGlyph = layout.borderGlyph(c, row)
+        if bgGlyph != "" {
+            glyphs[c] = bgGlyph
+            fgs[c] = ""
+            bgs[c] = ""
+            attrs[c] = 2
+        }
+    }
+
+    # 3. Emit run-length-styled ANSI row string
+    sb = StrBuf()
+    curSgr = ""
+    for c in range(cols) {
+        g = glyphs[c]
+        if g == "" { continue }
+        sgr = splitCellSgr(fgs[c], bgs[c], attrs[c], theme)
+        if sgr != curSgr {
+            sb.append(sgr)
+            curSgr = sgr
+        }
+        sb.append(g)
+    }
+    sb.append("\x1b[0m")
+    return sb.str()
+}
+
+## Emits an incremental ANSI screen update for any composite rows that changed since `prevRows`.
+## @param rec Target CastRecording.
+## @param tsMs Timestamp in milliseconds.
+## @param layout Resolved SplitLayout.
+## @param panes Leaf pane specifications.
+## @param screens Live VtScreen per pane.
+## @param theme Active TermTheme.
+## @param prevRows Previous row ANSI strings (updated in place).
+## @param forceAll True on the initial frame to draw every row and hide the cursor.
+func splitEmitCompositeDiff(rec: CastRecording, tsMs: int, layout: SplitLayout, panes: list<SplitPaneSpec>, screens: list<VtScreen>, theme: TermTheme, prevRows: list<str>, forceAll: bool) {
+    sb = StrBuf()
+    if forceAll {
+        sb.append("\x1b[?25l\x1b[2J")
+    }
+    changed = forceAll
+    for r in range(layout.rows) {
+        rowAnsi = splitRenderRowAnsi(layout, panes, screens, theme, r)
+        if forceAll || rowAnsi != prevRows[r] {
+            sb.append("\x1b[" + str(r + 1) + ";1H" + rowAnsi)
+            prevRows[r] = rowAnsi
+            changed = true
+        }
+    }
+    if changed {
+        rec.addEvent(tsMs, sb.str())
+    }
+}
+
+## Records all leaf panes of a horizontal, vertical, or compound split tree concurrently inside real POSIX PTYs.
+## @param nodes Flat SplitNode tree with root at the final element.
+## @param panes Leaf pane specifications.
+## @param cols Total canvas width in columns.
+## @param rows Total canvas height in rows.
+## @param title Optional window title bar label.
+## @param theme Active TermTheme.
+## @param maxIdleMs Maximum idle gap cap in milliseconds (`<= 0` uses 2000ms).
+## @returns Composite CastRecording ready for SVG, GIF, WebP, or lossless `.cast` export.
+func splitRecordSession(nodes: list<SplitNode>, panes: list<SplitPaneSpec>, cols: int, rows: int, title: str, theme: TermTheme, maxIdleMs: int) -> CastRecording {
+    rec = CastRecording(cols, rows, title, theme)
+    layout = splitComputeLayout(nodes, panes, cols, rows)
+    nPanes = len(layout.rects)
+    if nPanes == 0 { return rec }
+
+    screens = list<VtScreen>()
+    handles = list<int>()
+    alive = list<bool>()
+
+    for i in range(nPanes) {
+        rc = layout.rects[i]
+        screens.push(VtScreen(rc.w, rc.innerH, theme))
+        cmd = ""
+        if rc.paneIdx >= 0 && rc.paneIdx < len(panes) {
+            cmd = panes[rc.paneIdx].cmd
+        }
+        h = 0
+        if cmd != "" {
+            h = term.ptySpawn(cmd, rc.w, rc.innerH)
+        }
+        handles.push(h)
+        alive.push(h > 0)
+    }
+
+    sigInt = signal.SIGINT()
+    sigTerm = signal.SIGTERM()
+    sigHup = signal.SIGHUP()
+    signal.watch(sigInt)
+    signal.watch(sigTerm)
+    signal.watch(sigHup)
+    signal.clear(sigInt)
+    signal.clear(sigTerm)
+    signal.clear(sigHup)
+
+    idleCap = maxIdleMs
+    if idleCap < 0 { idleCap = 2000 }
+    clock = CastClock(idleCap)
+    prevRows = listFill(rows, "")
+
+    # Emit initial frame with pane borders and headers immediately at t=0
+    splitEmitCompositeDiff(rec, 0, layout, panes, screens, theme, prevRows, true)
+
+    while true {
+        if signal.received(sigInt) || signal.received(sigTerm) || signal.received(sigHup) {
+            signal.clear(sigInt)
+            signal.clear(sigTerm)
+            signal.clear(sigHup)
+            rec.stoppedBySignal = true
+            break
+        }
+
+        anyOutput = false
+        anyAlive = false
+        for i in range(nPanes) {
+            h = handles[i]
+            if h <= 0 || !alive[i] { continue }
+            chunk = term.ptyRead(h, 4)
+            if len(chunk) > 0 {
+                screens[i].feed(chunk)
+                anyOutput = true
+                # Drain any immediately buffered bytes for snappy burst capture
+                for d in range(8) {
+                    more = term.ptyRead(h, 0)
+                    if len(more) == 0 { break }
+                    screens[i].feed(more)
+                }
+            }
+            if !term.ptyAlive(h) {
+                for d in range(12) {
+                    tail = term.ptyRead(h, 10)
+                    if len(tail) == 0 { break }
+                    screens[i].feed(tail)
+                    anyOutput = true
+                }
+                alive[i] = false
+            } else {
+                anyAlive = true
+            }
+        }
+
+        if anyOutput {
+            splitEmitCompositeDiff(rec, clock.advance(), layout, panes, screens, theme, prevRows, false)
+        }
+        if !anyAlive { break }
+        if !anyOutput { time.sleepMs(6) }
+    }
+
+    for i in range(nPanes) {
+        if handles[i] > 0 {
+            term.ptyClose(handles[i])
+        }
+    }
+    return rec
+}
