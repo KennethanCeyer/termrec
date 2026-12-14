@@ -4,19 +4,19 @@
 </p>
 
 <p align="center">
-  TUI-native terminal recorder written in up, exporting pure-CSS animated SVG, GIF89a, and animated WebP with automatic theme and font detection.
+  TUI-native terminal recorder written in <a href="https://github.com/KennethanCeyer/up">up</a>, exporting pure-CSS animated SVG, GIF89a, and animated WebP with automatic theme and font detection.
 </p>
 
-`termrec` captures live interactive terminal sessions and command runs directly inside a pseudo-terminal. It works over SSH, inside headless CI, in WSL, and across full-screen TUI applications that use alternate screen buffers, 24-bit color, and multibyte IME input.
+`termrec` captures live interactive terminal sessions and command runs directly inside a [pseudo-terminal](https://en.wikipedia.org/wiki/Pseudoterminal) (PTY). It works over SSH, inside headless CI, in [WSL](https://github.com/microsoft/WSL), and across full-screen [TUI](https://en.wikipedia.org/wiki/Text-based_user_interface) applications that use alternate screen buffers, [24-bit color](https://en.wikipedia.org/wiki/ANSI_escape_code#24-bit), and multibyte [IME](https://en.wikipedia.org/wiki/Input_method) input.
 
-Before rendering, `termrec` inspects your active terminal configuration to match your real background, foreground, ANSI palette, and font settings across iTerm2, Windows Terminal, PuTTY, upterm, and live OSC-capable terminals.
+Before rendering, `termrec` inspects your active terminal configuration to match your real background, foreground, [ANSI](https://en.wikipedia.org/wiki/ANSI_escape_code) palette, and font settings across [iTerm2](https://github.com/gnachman/iTerm2), [Windows Terminal](https://github.com/microsoft/terminal), [PuTTY](https://en.wikipedia.org/wiki/PuTTY), [upterm](https://github.com/KennethanCeyer/upterm), and live [OSC](https://en.wikipedia.org/wiki/ANSI_escape_code#OSC_(Operating_System_Command)_sequences)-capable terminals.
 
 ![termrec demo](./docs/assets/demo_dark.svg#gh-dark-mode-only)
 ![termrec demo](./docs/assets/demo_light.svg#gh-light-mode-only)
 
 ## Installation
 
-Install `termrec` in one command with `curl` or `wget`. The installer clones `KennethanCeyer/termrec`, compiles an optimized binary with the `up` compiler, and installs it to `~/.local/bin/termrec`.
+Install `termrec` in one command with `curl` or `wget`. The installer clones `KennethanCeyer/termrec`, compiles an optimized binary with the [`up`](https://github.com/KennethanCeyer/up) compiler, and installs it to `~/.local/bin/termrec`.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | sh
@@ -48,7 +48,7 @@ termrec record demo.svg --title "live session"
 termrec record demo.webp --ctrl-c forward --save-cast session.cast
 ```
 
-When you omit an output filename, `termrec` writes a timestamped file (`termrec-YYYYMMDD-HHMMSS.svg`) in the current directory. Raw stdin bytes are forwarded atomically to the inner pseudo-terminal, preserving Korean Hangul, Japanese, and Chinese IME composition steps, combining marks, ZWJ emoji, arrow-key edits, and actual typing cadence. Use `--ctrl-c forward` when you want a single `Ctrl+C` to cancel a foreground command inside the shell and stop recording via `exit`, `Ctrl+D`, or double `Ctrl+C`.
+When you omit an output filename, `termrec` writes a timestamped file (`termrec-YYYYMMDD-HHMMSS.svg`) in the current directory. Raw stdin bytes are forwarded atomically to the inner pseudo-terminal, preserving Korean Hangul, Japanese, and Chinese IME composition steps, combining marks, [ZWJ](https://en.wikipedia.org/wiki/Zero-width_joiner) emoji, arrow-key edits, and actual typing cadence. Use `--ctrl-c forward` when you want a single `Ctrl+C` to cancel a foreground command inside the shell and stop recording via `exit`, `Ctrl+D`, or double `Ctrl+C`.
 
 See the [Interactive Recording Guide](./docs/INTERACTIVE_RECORDING.md) for full details on live controls, IME behavior, resize handling, and timing flags.
 
@@ -72,7 +72,7 @@ Lines beginning with `#` are ignored, and `:clear` resets the screen between sec
 
 ## Lossless Casts and Re-Rendering
 
-Save a lossless RFC 8259 asciicast v2 `.cast` recording alongside your export so you can change themes, playback speed, frame rate, or output format later without re-running the session. Add `--record-input` to keep raw keystroke and IME input events in the archive.
+Save a lossless [RFC 8259](https://datatracker.ietf.org/doc/html/rfc8259) [asciicast v2](https://github.com/asciinema/asciinema) `.cast` recording alongside your export so you can change themes, playback speed, frame rate, or output format later without re-running the session. Add `--record-input` to keep raw keystroke and IME input events in the archive.
 
 ```bash
 termrec record demo_dark.svg --theme minimal-dark --save-cast session.cast --record-input
@@ -83,14 +83,14 @@ termrec render session.cast demo.webp --theme nord --scale 2
 
 ## Embedding High-Resolution Animations on GitHub
 
-For GitHub `README.md` pages, animated SVG is the sharpest and smallest option. `termrec` generates pure CSS `@keyframes` SVGs with zero JavaScript, so they animate inside standard Markdown image tags at any zoom level. Pair a dark and light render to match each reader's GitHub theme automatically.
+For GitHub `README.md` pages, animated SVG is the sharpest and smallest option. `termrec` generates pure CSS [`@keyframes`](https://developer.mozilla.org/en-US/docs/Web/CSS/@keyframes) SVGs with zero JavaScript, so they animate inside standard Markdown image tags at any zoom level. Pair a dark and light render to match each reader's GitHub theme automatically.
 
 ```markdown
 ![demo](./docs/assets/demo_dark.svg#gh-dark-mode-only)
 ![demo](./docs/assets/demo_light.svg#gh-light-mode-only)
 ```
 
-When a raster format is required for social posts, issue comments, or slide decks, export with `.webp` or `.gif` and `--scale 2` for crisp HiDPI text.
+When a raster format is required for social posts, issue comments, or slide decks, export with [WebP](https://en.wikipedia.org/wiki/WebP) (`.webp`) or [GIF89a](https://en.wikipedia.org/wiki/GIF) (`.gif`) and `--scale 2` for crisp HiDPI text.
 
 ## Security and Limitations
 
