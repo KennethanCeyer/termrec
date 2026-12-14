@@ -1,0 +1,337 @@
+import { useState } from 'react'
+import { AsciiHeroCanvas } from '../components/AsciiHeroCanvas.upx'
+import { CodeBlock } from '../components/CodeBlock.upx'
+
+const INSTALL_CMD = "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | sh"
+
+const SHOWCASE_MODES = [
+    {
+        id: "svg",
+        label: "Pure-CSS SVG",
+        darkSrc: "/assets/demo_dark.svg",
+        lightSrc: "/assets/demo_light.svg",
+        alt: "Pure-CSS animated SVG terminal recording",
+        meta: "Vector @keyframes, zero JS, GitHub README native",
+        cmd: "termrec record demo.svg --theme minimal-dark --save-cast demo.cast"
+    },
+    {
+        id: "webp",
+        label: "HiDPI WebP",
+        darkSrc: "/assets/hero_dark.webp",
+        lightSrc: "/assets/hero_light.webp",
+        alt: "Lossless 2x HiDPI animated WebP terminal recording",
+        meta: "2x supersampled RGBA, lossless VP8X/ANIM container",
+        cmd: "termrec record hero.webp --scale 2 --theme minimal-dark"
+    },
+    {
+        id: "split",
+        label: "Split-View",
+        darkSrc: "/assets/feat_split_dark.webp",
+        lightSrc: "/assets/feat_split_light.webp",
+        alt: "Synchronized multi-pane split-view terminal recording",
+        meta: "Concurrent PTY panes with compound --layout DSL",
+        cmd: "termrec rec split.webp --layout \"h:0.46(0,v:0.5(1,2))\" --pane \"Server::./api\" --pane \"Client::./client\""
+    }
+]
+
+const FORMAT_ROWS = [
+    {
+        format: "Animated SVG",
+        ext: ".svg",
+        resolution: "Infinite vector",
+        github: "Native <img> (zero JS)",
+        size: "Compact for CLI workflows",
+        useCase: "Docs, READMEs, adaptive light/dark demos"
+    },
+    {
+        format: "Animated WebP",
+        ext: ".webp",
+        resolution: "HiDPI 1x / 2x lossless",
+        github: "Native <img>",
+        size: "Smaller than GIF",
+        useCase: "Full-screen TUIs, split panes, high-DPI clips"
+    },
+    {
+        format: "Animated GIF89a",
+        ext: ".gif",
+        resolution: "HiDPI 1x / 2x raster",
+        github: "Native <img>",
+        size: "256-color LZW",
+        useCase: "Legacy viewers, chat apps, universal fallback"
+    },
+    {
+        format: "Asciicast v2",
+        ext: ".cast",
+        resolution: "Lossless event stream",
+        github: "Source archive",
+        size: "Minimal JSON lines",
+        useCase: "Re-rendering themes, speeds, and formats"
+    }
+]
+
+const WORKFLOWS = [
+    {
+        icon: "ri-terminal-box-line",
+        title: "Live PTY & Full-Screen TUI",
+        text: "Captures interactive shells, alternate screen buffers, 24-bit RGB colors, and progress bars cleanly while restoring terminal state on exit."
+    },
+    {
+        icon: "ri-palette-line",
+        title: "Automatic Theme & Font Detection",
+        text: "Reads active colors and fonts from iTerm2, Windows Terminal, PuTTY, and upterm, plus live OSC 10/11/12 queries across WezTerm, Alacritty, and Kitty."
+    },
+    {
+        icon: "ri-translate-2",
+        title: "IME & Wide Unicode Fidelity",
+        text: "Forwards atomic UTF-8 bursts and pre-edit updates so Korean Hangul, CJK, combining marks, and double-column cursor edits align across every frame."
+    },
+    {
+        icon: "ri-layout-masonry-line",
+        title: "Concurrent Split-View Panes",
+        text: "Record side-by-side (--split h), stacked (--split v), or arbitrarily nested (--layout) multi-terminal sessions onto one synchronized canvas."
+    },
+    {
+        icon: "ri-code-s-slash-line",
+        title: "Scripted Docs & CI Demos",
+        text: "Run deterministic --script files with configurable typing speed, step pauses, and heredocs to regenerate up-to-date README clips in CI."
+    },
+    {
+        icon: "ri-repeat-line",
+        title: "Record Once, Render Everywhere",
+        text: "Pair any recording with --save-cast to archive RFC 8259 asciicast v2 events, then export matched minimal-dark and minimal-light assets frame for frame."
+    }
+]
+
+const DUAL_SNIPPET = `# Record once to a lossless .cast archive
+termrec record demo_dark.svg --theme minimal-dark --save-cast demo.cast
+
+# Re-render the identical light variant without re-recording
+termrec render demo.cast demo_light.svg --theme minimal-light`
+
+export func HomePage({ navigate, theme }) {
+    const [copiedInstall, setCopiedInstall] = useState(false)
+    const [activeMode, setActiveMode] = useState("svg")
+    const [previewOverride, setPreviewOverride] = useState("auto")
+
+    const copyInstall = () => {
+        if typeof navigator !== "undefined" && navigator.clipboard {
+            navigator.clipboard.writeText(INSTALL_CMD).catch(() => {})
+        }
+        setCopiedInstall(true)
+        setTimeout(() => setCopiedInstall(false), 1600)
+    }
+
+    const go = (e, path) => {
+        e.preventDefault()
+        navigate(path)
+    }
+
+    let currentMode = SHOWCASE_MODES[0]
+    for (let i = 0; i < SHOWCASE_MODES.length; i = i + 1) {
+        if SHOWCASE_MODES[i].id === activeMode {
+            currentMode = SHOWCASE_MODES[i]
+            break
+        }
+    }
+
+    const resolvedPreviewTheme = previewOverride === "auto" ? theme : previewOverride
+    const isDarkPreview = resolvedPreviewTheme === "dark"
+    const activeSrc = isDarkPreview ? currentMode.darkSrc : currentMode.lightSrc
+    const stageClass = isDarkPreview
+        ? "showcase-stage is-preview-dark"
+        : "showcase-stage is-preview-light"
+
+    return <div>
+        <section className="hero-wrap">
+            <AsciiHeroCanvas theme={theme} />
+            <div className="container">
+                <div className="hero-grid">
+                    <div>
+                        <p className="section-eyebrow">TUI-Native Terminal Recorder</p>
+                        <h1 className="hero-title">Crisp terminal recordings.<br />Zero browser bloat.</h1>
+                        <p className="hero-desc">
+                            Record live shells, full-screen TUIs, and split-view workflows into animated WebP, GIF89a, pure-CSS SVG, or lossless asciicast v2 .cast files with automatic theme and font detection across iTerm2, Windows Terminal, WezTerm, Alacritty, Kitty, PuTTY, and upterm.
+                        </p>
+                        <div className="btn-row">
+                            <a href="/install" className="btn-primary" onClick={(e) => go(e, "/install")}>
+                                <i className="ri-download-line" aria-hidden="true" />
+                                <span>Install termrec</span>
+                            </a>
+                            <a href="/playground" className="btn-secondary" onClick={(e) => go(e, "/playground")}>
+                                <i className="ri-sliders-line" aria-hidden="true" />
+                                <span>Command Studio</span>
+                            </a>
+                            <a href="/docs" className="btn-secondary" onClick={(e) => go(e, "/docs")}>
+                                <i className="ri-book-open-line" aria-hidden="true" />
+                                <span>Read Docs</span>
+                            </a>
+                        </div>
+                        <div className="install-bar">
+                            <code className="install-cmd">{INSTALL_CMD}</code>
+                            <button type="button" className="code-action-btn" onClick={copyInstall} aria-label="Copy install command">
+                                <i className={copiedInstall ? "ri-check-line" : "ri-file-copy-line"} aria-hidden="true" />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="showcase-frame">
+                        <div className="showcase-toolbar">
+                            <div className="showcase-tabs" role="tablist" aria-label="Recording format showcase">
+                                {SHOWCASE_MODES.map((m) => <button
+                                    key={m.id}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeMode === m.id}
+                                    className={activeMode === m.id ? "showcase-tab is-active" : "showcase-tab"}
+                                    onClick={() => setActiveMode(m.id)}
+                                >
+                                    {m.label}
+                                </button>)}
+                            </div>
+                            <div className="showcase-tabs" aria-label="Preview canvas theme">
+                                <button
+                                    type="button"
+                                    className={previewOverride === "auto" ? "showcase-tab is-active" : "showcase-tab"}
+                                    onClick={() => setPreviewOverride("auto")}
+                                >
+                                    Auto
+                                </button>
+                                <button
+                                    type="button"
+                                    className={previewOverride === "dark" ? "showcase-tab is-active" : "showcase-tab"}
+                                    onClick={() => setPreviewOverride("dark")}
+                                >
+                                    Dark
+                                </button>
+                                <button
+                                    type="button"
+                                    className={previewOverride === "light" ? "showcase-tab is-active" : "showcase-tab"}
+                                    onClick={() => setPreviewOverride("light")}
+                                >
+                                    Light
+                                </button>
+                            </div>
+                        </div>
+                        <div className={stageClass}>
+                            <img
+                                key={activeSrc}
+                                src={activeSrc}
+                                alt={currentMode.alt}
+                                className="showcase-img"
+                                width="701"
+                                height="406"
+                            />
+                        </div>
+                        <div className="showcase-caption">
+                            <span>{currentMode.meta}</span>
+                            <span>{isDarkPreview ? "minimal-dark" : "minimal-light"}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section className="container">
+            <div className="metric-strip">
+                <div className="metric-item">
+                    <span className="metric-value tnum">4 Formats</span>
+                    <span className="metric-label">SVG, WebP, GIF89a, asciicast v2</span>
+                </div>
+                <div className="metric-item">
+                    <span className="metric-value tnum">0 JS</span>
+                    <span className="metric-label">Pure-CSS @keyframes animated SVG</span>
+                </div>
+                <div className="metric-item">
+                    <span className="metric-value tnum">5 Presets</span>
+                    <span className="metric-label">Plus live OSC & terminal config detection</span>
+                </div>
+                <div className="metric-item">
+                    <span className="metric-value tnum">11,172</span>
+                    <span className="metric-label">Synthesized Hangul syllables in GIF89a</span>
+                </div>
+            </div>
+        </section>
+
+        <section className="section">
+            <div className="container">
+                <p className="section-eyebrow">Output Formats</p>
+                <h2 className="section-title">One VT100 replay engine, four native outputs</h2>
+                <p className="section-lead">
+                    Choose the output format by file extension or --format flag. Every target shares the same VT100/xterm screen buffer, 24-bit color parser, and frame deduplication pass.
+                </p>
+                <div style={{ overflowX: "auto" }}>
+                    <table className="docs-table">
+                        <thead>
+                            <tr>
+                                <th>Format</th>
+                                <th>Extension</th>
+                                <th>Resolution</th>
+                                <th>GitHub README</th>
+                                <th>Size Profile</th>
+                                <th>Best Use Case</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {FORMAT_ROWS.map((row) => <tr key={row.ext}>
+                                <td><strong>{row.format}</strong></td>
+                                <td><code>{row.ext}</code></td>
+                                <td>{row.resolution}</td>
+                                <td>{row.github}</td>
+                                <td>{row.size}</td>
+                                <td>{row.useCase}</td>
+                            </tr>)}
+                        </tbody>
+                    </table>
+                </div>
+                <div className="btn-row" style={{ marginTop: "20px" }}>
+                    <a href="/playground" className="btn-primary" onClick={(e) => go(e, "/playground")}>
+                        <i className="ri-sliders-line" aria-hidden="true" />
+                        <span>Build a Recording Command</span>
+                    </a>
+                    <a href="/docs/output-formats" className="btn-secondary" onClick={(e) => go(e, "/docs/output-formats")}>
+                        <span>Format Specification</span>
+                        <i className="ri-arrow-right-line" aria-hidden="true" />
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <section className="section section-muted">
+            <div className="container">
+                <p className="section-eyebrow">Workflow Highlights</p>
+                <h2 className="section-title">Built for real terminal engineering</h2>
+                <p className="section-lead">
+                    Designed to record everyday interactive sessions, multi-pane networking demos, and automated documentation pipelines without screen capture recorders or headless browsers.
+                </p>
+                <div className="feature-grid">
+                    {WORKFLOWS.map((item) => <div key={item.title} className="feature-item">
+                        <i className={item.icon + " feature-icon"} aria-hidden="true" />
+                        <h3 className="feature-title">{item.title}</h3>
+                        <p className="feature-text">{item.text}</p>
+                    </div>)}
+                </div>
+            </div>
+        </section>
+
+        <section className="section">
+            <div className="container">
+                <p className="section-eyebrow">Dual-Theme README Workflow</p>
+                <h2 className="section-title">Synchronized Dark and Light recordings from one session</h2>
+                <p className="section-lead">
+                    Capture a session once with --save-cast, then re-render both minimal-dark and minimal-light outputs so your GitHub README adapts seamlessly to every reader's theme.
+                </p>
+                <CodeBlock title="shell" lang="bash" code={DUAL_SNIPPET} />
+                <div className="btn-row" style={{ marginTop: "24px" }}>
+                    <a href="/docs/github-readme" className="btn-secondary" onClick={(e) => go(e, "/docs/github-readme")}>
+                        <span>GitHub README Guide</span>
+                        <i className="ri-arrow-right-line" aria-hidden="true" />
+                    </a>
+                    <a href="/docs/cli-reference" className="btn-secondary" onClick={(e) => go(e, "/docs/cli-reference")}>
+                        <span>CLI Reference</span>
+                        <i className="ri-arrow-right-line" aria-hidden="true" />
+                    </a>
+                </div>
+            </div>
+        </section>
+    </div>
+}

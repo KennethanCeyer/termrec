@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://termrec.uplang.dev/sitemap.xml

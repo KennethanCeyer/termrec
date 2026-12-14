@@ -1,0 +1,279 @@
+export const DOC_GROUPS = ["Recording", "Configuration", "Reference", "Guides"]
+
+export const DOC_CHAPTERS = [
+    {
+        slug: "interactive-recording",
+        group: "Recording",
+        title: "Interactive Recording & TUI Capture",
+        description: "Capture live shells, full-screen TUI applications, IME typing, split-view layouts, and scripted demos through a real pseudo-terminal.",
+        sections: [
+            {
+                id: "live-pty",
+                heading: "Live PTY Session Capture",
+                body: "Running termrec record launches your default shell inside a pseudo-terminal, mirrors your live session in real time, and restores terminal attributes automatically when you stop. Omitting an output path saves a timestamped SVG file in the current directory.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "# Save to an auto-timestamped SVG (termrec-YYYYMMDD-HHMMSS.svg)\ntermrec record\n\n# Record directly to WebP and archive a lossless .cast\ntermrec record demo.webp --save-cast session.cast --cols 80 --rows 24\n\n# Record a full-screen TUI application\ntermrec record tui.webp -c \"./monitor.sh\""
+            },
+            {
+                id: "ctrl-c-modes",
+                heading: "Stopping and Ctrl+C Control",
+                body: "By default (--ctrl-c stop), pressing Ctrl+C drains remaining PTY output, exits cleanly, and writes the animation. Switch to --ctrl-c forward whenever you want single Ctrl+C presses sent to foreground processes inside the recording; in forward mode, end the session with exit, Ctrl+D, or double Ctrl+C within 600 ms.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "# Forward single Ctrl+C to child commands (dev servers, tail -f)\ntermrec record server.svg --ctrl-c forward --save-cast server.cast"
+            },
+            {
+                id: "ime-unicode",
+                heading: "IME, Wide Unicode, and Alternate Screens",
+                body: "Stdin bytes pass atomically to the inner PTY so multibyte UTF-8 bursts, bracketed paste payloads, and Korean, Japanese, or Chinese IME pre-edit sequences record without dropped bytes. The internal VT100/xterm emulator handles 24-bit RGB, alternate screen buffers (?1049h/?1049l), readline line-editing CSI commands, combining marks, and double-column wide glyphs.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "# Capture raw stdin keystroke and IME events in the .cast archive\ntermrec record ime.webp --record-input --save-cast ime.cast --max-idle 1.5"
+            },
+            {
+                id: "scripted-split",
+                heading: "Scripted Demos and Split-View Layouts",
+                body: "Drive repeatable documentation recordings with --script files (supporting comments, :clear screen breaks, and heredoc blocks) or synchronize multiple concurrent PTY panes with --split h, --split v, or nested --layout expressions.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "# Repeatable scripted demo with controlled typing speed\ntermrec record walkthrough.svg --script demo.script --typing-speed 22 --step-pause 700\n\n# Compound split-view (left pane + right column split vertically)\ntermrec rec compound.webp --layout \"h:0.46(0,v:0.5(1,2))\" \\\n  --pane \"Server::./api-server --port 8080\" \\\n  --pane \"Client::./client.sh\" \\\n  --pane \"Monitor::./monitor.sh\" \\\n  --save-cast compound.cast"
+            }
+        ]
+    },
+    {
+        slug: "output-formats",
+        group: "Recording",
+        title: "Output Formats (SVG, WebP, GIF89a, Cast)",
+        description: "Choose between pure-CSS vector SVG, lossless HiDPI WebP, standalone GIF89a, and RFC 8259 asciicast v2 archives by file extension or --format.",
+        sections: [
+            {
+                id: "format-matrix",
+                heading: "Format Comparison",
+                body: "Every visual output is rendered from the same deduplicated VT100 screen-buffer keyframes. Pick the file extension that fits your hosting surface, or save a .cast archive alongside your first render to re-export later without re-recording.",
+                table: {
+                    headers: ["Format", "Extension", "Resolution", "GitHub README", "Best Use Case"],
+                    rows: [
+                        ["Animated SVG", ".svg", "Infinite vector", "Native <img>, zero JS", "Crisp dark/light docs and READMEs"],
+                        ["Animated WebP", ".webp", "HiDPI 1x / 2x lossless", "Native <img>", "High-DPI raster clips smaller than GIF"],
+                        ["Animated GIF89a", ".gif", "HiDPI 1x / 2x raster", "Native <img>", "Legacy viewers and chat platforms"],
+                        ["Asciicast v2", ".cast", "Lossless text stream", "Source archive", "Re-rendering across themes and speeds"]
+                    ]
+                }
+            },
+            {
+                id: "animated-svg",
+                heading: "Pure-CSS Animated SVG",
+                body: "SVG exports animate frames exclusively with CSS @keyframes step intervals and contain zero <script> tags, passing GitHub's image sanitizer and rendering sharply on any display density. Adjacent ASCII cells with identical styles merge into compact <text> runs while wide glyphs anchor to exact column offsets.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "termrec record demo.svg --cols 80 --rows 24 --fps 24 --theme minimal-dark"
+            },
+            {
+                id: "webp-gif",
+                heading: "Animated WebP and GIF89a",
+                body: "Animated WebP renders 2x supersampled RGBA frames with anti-aliased TrueType monospace fonts, CJK/Hangul fallbacks, geometric Unicode box-drawing borders, and rounded window chrome (rx=10) inside lossless VP8X/ANIM/ANMF containers. GIF89a runs completely in native up code with an embedded 8x16 bitmap font, 11,172 synthesized Hangul syllables, a 256-color theme-seeded palette, and variable-width LZW compression.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "# Lossless 2x HiDPI animated WebP\ntermrec render session.cast demo.webp --scale 2 --theme minimal-dark\n\n# Standalone GIF89a fallback\ntermrec render session.cast demo.gif --scale 2 --speed 1.25 --theme dracula"
+            },
+            {
+                id: "asciicast-v2",
+                heading: "RFC 8259 Asciicast v2 (.cast)",
+                body: "Saved .cast files record chronological output (\"o\"), optional stdin input (\"i\" with --record-input), and live window resize (\"r\") events using strict RFC 8259 JSON line encoding. termrec render can also load external asciinema .cast files.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "termrec inspect session.cast\ntermrec render session.cast light.svg --theme minimal-light --speed 1.5"
+            }
+        ]
+    },
+    {
+        slug: "theme-detection",
+        group: "Configuration",
+        title: "Automatic Theme & Font Detection",
+        description: "Match your active terminal colors and font automatically across upterm, iTerm2, Windows Terminal, PuTTY, and OSC-capable terminals like WezTerm, Alacritty, and Kitty.",
+        sections: [
+            {
+                id: "detection-priority",
+                heading: "Terminal Detection Priority",
+                body: "With --theme auto (the default), termrec inspects terminal configuration files and runtime OSC queries in priority order so recordings reflect what you see on screen. Run termrec detect at any time to verify the resolved palette and font.",
+                table: {
+                    headers: ["Terminal / Source", "Discovery Mechanism", "Extracted Fields"],
+                    rows: [
+                        ["upterm", "TERMREC_UPTERM_CONFIG, ~/.config/upterm/config.json", "Background, foreground, cursor, 16-color palette, font, size"],
+                        ["iTerm2", "TERMREC_ITERM_PROFILE, DynamicProfiles/*.json", "Background, foreground, cursor, ANSI 0..15 RGB, Normal Font"],
+                        ["Windows Terminal", "TERMREC_WT_SETTINGS, WT_PROFILE_ID, LocalState/settings.json", "Active colorScheme, schemes[], profile overrides, font.face/size"],
+                        ["PuTTY", "TERMREC_PUTTY_SESSION, ~/.putty/sessions/Default%20Settings", "Colour0..Colour21, Font, FontHeight"],
+                        ["WezTerm / Alacritty / Kitty / Ghostty", "Live TTY OSC 10 (fg), OSC 11 (bg), OSC 12 (cursor)", "Exact runtime RGB colors when attached to an interactive TTY"],
+                        ["Fallback", "COLORFGBG environment variable", "Light or dark polarity selection"]
+                    ]
+                }
+            },
+            {
+                id: "builtin-presets",
+                heading: "Built-In Theme Presets",
+                body: "Override auto-detection on record or render with --theme <name>. Built-in presets ensure reproducible documentation output across machines and CI runners.",
+                table: {
+                    headers: ["Preset", "Background / Foreground", "Recommended Use"],
+                    rows: [
+                        ["minimal-dark", "#000000 / #ffffff", "Dark mode docs, README dark variant"],
+                        ["minimal-light", "#ffffff / #101216", "Light mode docs, README light variant"],
+                        ["nord", "#2e3440 / #d8dee9", "Cool low-contrast slate palette"],
+                        ["dracula", "#282a36 / #f8f8f2", "High-contrast dark syntax palette"],
+                        ["tokyo-night", "#1a1b26 / #c0caf5", "Deep indigo dark terminal palette"]
+                    ]
+                }
+            },
+            {
+                id: "env-controls",
+                heading: "Inspecting and Controlling Detection",
+                body: "Use termrec detect to print the active theme source, hex palette, font family, and font size. Set TERMREC_NO_OSC=1 in restricted or non-standard terminals to disable live OSC queries, or TERMREC_WT_SETTINGS=none on WSL.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "# Inspect detected terminal colors and font\ntermrec detect\n\n# List built-in presets\ntermrec themes\n\n# Disable live OSC probes in headless or CI shells\nTERMREC_NO_OSC=1 termrec record demo.svg --theme minimal-dark"
+            }
+        ]
+    },
+    {
+        slug: "cli-reference",
+        group: "Reference",
+        title: "CLI Command Reference",
+        description: "Complete reference of termrec subcommands, recording flags, timing controls, layout options, and rendering overrides.",
+        sections: [
+            {
+                id: "subcommands",
+                heading: "Subcommands",
+                body: "termrec exposes seven focused subcommands covering recording, re-rendering, theme discovery, and cast inspection.",
+                table: {
+                    headers: ["Command", "Description"],
+                    rows: [
+                        ["termrec record [out] [-c cmd]", "Record a live PTY session to .svg, .gif, .webp, or .cast (alias: rec)"],
+                        ["termrec render <in.cast> <out>", "Re-render a saved .cast file with any theme, speed, FPS, or format"],
+                        ["termrec detect", "Print detected terminal theme, colors, font family, and font size"],
+                        ["termrec themes", "List all built-in color presets"],
+                        ["termrec inspect <file.cast>", "Print dimensions, output/input/resize event counts, duration, and theme"],
+                        ["termrec help", "Print usage summary"],
+                        ["termrec version", "Print installed version"]
+                    ]
+                }
+            },
+            {
+                id: "capture-flags",
+                heading: "Capture and Timing Options",
+                body: "Control command execution, idle capping, frame cadence, scripted typing, and input archiving.",
+                table: {
+                    headers: ["Flag", "Default", "Description"],
+                    rows: [
+                        ["-o, --output <path>", "timestamped", "Explicit output path (.svg, .webp, .gif, .cast)"],
+                        ["-c, --cmd <command>", "$SHELL", "Command to execute inside the PTY"],
+                        ["--ctrl-c <stop|forward>", "stop", "Stop on Ctrl+C, or forward single Ctrl+C to child"],
+                        ["--max-idle <sec>", "2.0", "Cap idle pauses in seconds (0 disables capping)"],
+                        ["--fps <n>", "30", "Target keyframe cadence from 5 to 60"],
+                        ["--speed <float>", "1.0", "Playback speed multiplier during export"],
+                        ["--record-input", "false", "Record raw stdin keystroke and IME events in .cast"],
+                        ["--save-cast <path>", "none", "Save a lossless asciicast v2 .cast alongside output"],
+                        ["--script <file>", "none", "Drive commands from a script file inside a real PTY"],
+                        ["--typing-speed <cps>", "18", "Scripted typing speed in characters per second"],
+                        ["--typing-delay <ms>", "55", "Scripted per-character delay in ms (5 to 2000)"],
+                        ["--step-pause <ms>", "900", "Pause duration after each scripted step (0 to 10000)"]
+                    ]
+                }
+            },
+            {
+                id: "visual-flags",
+                heading: "Visual, Layout, and Format Options",
+                body: "Lock canvas dimensions, override fonts, configure split-view panes, or strip window chrome.",
+                table: {
+                    headers: ["Flag", "Default", "Description"],
+                    rows: [
+                        ["--theme <name|auto>", "auto", "Theme preset or automatic terminal detection"],
+                        ["--cols <n> --rows <n>", "TTY or 80x24", "Lock virtual terminal dimensions and disable resize events"],
+                        ["--font <face>", "detected", "Override monospace font family"],
+                        ["--font-size <px>", "detected (14)", "Override font size from 10 to 28 px"],
+                        ["--scale <1|2>", "2", "Pixel scale factor for WebP and GIF89a output"],
+                        ["--title <text>", "empty", "Title displayed in the minimal window header"],
+                        ["--no-chrome", "false", "Render terminal canvas without the top window bar"],
+                        ["--format <svg|gif|webp|cast>", "from extension", "Explicit output format override"],
+                        ["--split <h|v>", "none", "Side-by-side (h) or stacked (v) multi-pane capture"],
+                        ["--layout <expr|file.json>", "none", "Nested compound split layout expression or JSON tree"],
+                        ["--pane <[title::]cmd>", "none", "Repeatable pane spec with optional header title"],
+                        ["-q, --quiet", "false", "Suppress live stdout passthrough during recording"]
+                    ]
+                }
+            }
+        ]
+    },
+    {
+        slug: "github-readme",
+        group: "Guides",
+        title: "GitHub README Dual-Theme Embedding",
+        description: "Record once to a lossless .cast archive and export matched dark and light animations that switch automatically with GitHub's theme.",
+        sections: [
+            {
+                id: "record-once",
+                heading: "Record Once, Render Both Themes",
+                body: "Keep dark and light README assets synchronized down to the exact millisecond by saving a .cast archive during capture and rendering both minimal-dark and minimal-light variants from it.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "# 1. Record session once and keep the .cast archive\ntermrec record docs/assets/demo_dark.svg \\\n  --theme minimal-dark \\\n  --cols 80 --rows 24 \\\n  --fps 24 \\\n  --save-cast docs/assets/demo.cast\n\n# 2. Render the identical light theme variant from the same cast\ntermrec render docs/assets/demo.cast docs/assets/demo_light.svg \\\n  --theme minimal-light"
+            },
+            {
+                id: "markdown-embed",
+                heading: "GitHub Fragment Selectors",
+                body: "GitHub Markdown supports #gh-dark-mode-only and #gh-light-mode-only image URL fragments. Because termrec SVGs use pure CSS keyframes with zero JavaScript, they animate directly inside standard <img> tags on GitHub.",
+                codeTitle: "README.md",
+                codeLang: "markdown",
+                code: "<p align=\"center\">\n  <img src=\"./docs/assets/demo_dark.svg#gh-dark-mode-only\" width=\"720\" alt=\"CLI demo\" />\n  <img src=\"./docs/assets/demo_light.svg#gh-light-mode-only\" width=\"720\" alt=\"CLI demo\" />\n</p>"
+            },
+            {
+                id: "svg-vs-webp",
+                heading: "Choosing SVG vs WebP for Repositories",
+                body: "Use pure-CSS .svg when you want razor-sharp vector typography at any zoom level and small diffs on short CLI workflows. Choose 2x lossless .webp when recording dense full-screen TUIs, custom box-drawing graphics, or high-frequency animations where raster frames keep browser paint cost low.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "# Re-render the same cast as 2x HiDPI WebP for dense TUI demos\ntermrec render docs/assets/demo.cast docs/assets/demo_dark.webp --theme minimal-dark --scale 2\ntermrec render docs/assets/demo.cast docs/assets/demo_light.webp --theme minimal-light --scale 2"
+            }
+        ]
+    },
+    {
+        slug: "privacy-review",
+        group: "Guides",
+        title: "Privacy & Review Guidelines",
+        description: "Checklist for reviewing recorded terminal output, stdin captures, environment paths, and .cast archives before publishing.",
+        sections: [
+            {
+                id: "no-redaction",
+                heading: "Verbatim Capture Behavior",
+                body: "termrec records everything printed to the pseudo-terminal without automatic redaction. API keys, auth headers, private hostnames, local usernames, and repository paths remain visible in rendered frames and stored verbatim inside .cast files.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "# Inspect event counts and metadata before publishing a .cast archive\ntermrec inspect session.cast"
+            },
+            {
+                id: "stdin-caution",
+                heading: "Caution with --record-input",
+                body: "Only enable --record-input when you specifically need keystroke or IME timing data in a .cast archive. Raw input capture logs every byte sent to stdin, including password prompts or typed tokens if entered during a live shell session.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "# Default capture records terminal output only (no raw stdin events)\ntermrec record clean-demo.svg --save-cast clean-demo.cast"
+            },
+            {
+                id: "clean-env-tips",
+                heading: "Recommended Hygiene for Public Demos",
+                body: "Run recordings inside a clean temporary directory or a dedicated scripted file (--script) with a minimal prompt (--prompt \"$ \"). Always open generated .svg, .webp, or .gif files locally and inspect any committed .cast file before pushing to a public repository.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "# Use a clean prompt and scripted steps for repeatable public docs\ntermrec record public-demo.svg \\\n  --script docs/demo.script \\\n  --prompt \"$ \" \\\n  --cols 80 --rows 20 \\\n  --theme minimal-dark"
+            }
+        ]
+    }
+]
+
+export func findDocChapter(slug) {
+    for (let i = 0; i < DOC_CHAPTERS.length; i = i + 1) {
+        if DOC_CHAPTERS[i].slug === slug {
+            return DOC_CHAPTERS[i]
+        }
+    }
+    return DOC_CHAPTERS[0]
+}

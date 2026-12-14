@@ -1,0 +1,479 @@
+import { useState } from 'react'
+import { CodeBlock } from '../components/CodeBlock.upx'
+
+const FORMAT_OPTIONS = [
+    { id: "svg", label: ".svg" },
+    { id: "webp", label: ".webp" },
+    { id: "gif", label: ".gif" },
+    { id: "cast", label: ".cast" }
+]
+
+const THEME_OPTIONS = [
+    { id: "auto", label: "auto" },
+    { id: "minimal-dark", label: "minimal-dark" },
+    { id: "minimal-light", label: "minimal-light" },
+    { id: "dracula", label: "dracula" },
+    { id: "nord", label: "nord" },
+    { id: "tokyo-night", label: "tokyo-night" }
+]
+
+const DIM_OPTIONS = [
+    { id: "80x24", cols: 80, rows: 24 },
+    { id: "100x30", cols: 100, rows: 30 },
+    { id: "120x36", cols: 120, rows: 36 }
+]
+
+const FPS_OPTIONS = [15, 24, 30]
+
+const FONT_OPTIONS = [
+    { id: "auto", label: "Auto (detected)" },
+    { id: "Roboto Mono", label: "Roboto Mono" },
+    { id: "JetBrains Mono", label: "JetBrains Mono" },
+    { id: "Menlo", label: "Menlo" },
+    { id: "Cascadia Code", label: "Cascadia Code" }
+]
+
+const IDLE_OPTIONS = [
+    { id: "1.0", label: "1.0s" },
+    { id: "2.0", label: "2.0s (default)" },
+    { id: "3.5", label: "3.5s" },
+    { id: "0", label: "Off (0)" }
+]
+
+const FORMAT_PROFILES = {
+    svg: {
+        name: "Pure-CSS Animated SVG",
+        ext: ".svg",
+        github: "Native <img> with #gh-dark-mode-only / #gh-light-mode-only, zero JS",
+        hidpi: "Infinite vector sharpness at any zoom level or Retina scale",
+        size: "Smallest for CLI sessions; grows with dense full-screen TUI churn",
+        engine: "Pure CSS @keyframes step intervals, merged ASCII <text> runs",
+        tip: "Ideal for repository READMEs, docs sites, and crisp vector text."
+    },
+    webp: {
+        name: "Lossless Animated WebP",
+        ext: ".webp",
+        github: "Native <img> with #gh-dark-mode-only / #gh-light-mode-only",
+        hidpi: "2x supersampled RGBA with anti-aliased TrueType & CJK fallback",
+        size: "Compact lossless VP8X/ANIM frames (typically 30-60% smaller than GIF)",
+        engine: "Rounded window chrome (rx=10) + geometric Unicode box drawing",
+        tip: "Best all-rounder for full-screen TUIs, split-view layouts, and docs."
+    },
+    gif: {
+        name: "Standalone Animated GIF89a",
+        ext: ".gif",
+        github: "Native <img> with full legacy compatibility",
+        hidpi: "1x or 2x pixel-grid bitmap (built-in 8x16 font + 11,172 Hangul)",
+        size: "Larger than WebP on long clips; 256-color theme-seeded palette",
+        engine: "Zero-dependency native up LZW compressor with Netscape looping",
+        tip: "Use when targeting legacy chat clients or viewers without WebP support."
+    },
+    cast: {
+        name: "Asciicast v2 Archive",
+        ext: ".cast",
+        github: "Source archive (render to .svg, .webp, or .gif for README embeds)",
+        hidpi: "Lossless PTY byte stream (re-render at any scale or font later)",
+        size: "Smallest possible footprint (plain RFC 8259 JSON lines)",
+        engine: "Stores output (o), resize (r), and optional stdin input (i) events",
+        tip: "Keep in version control or CI artifacts to regenerate themed assets anytime."
+    }
+}
+
+const QUICK_PRESETS = [
+    {
+        id: "readme-dual",
+        label: "GitHub README Dual SVG",
+        format: "svg",
+        theme: "minimal-dark",
+        dims: "80x24",
+        fps: 24,
+        font: "Roboto Mono",
+        maxIdle: "2.0",
+        dualTheme: true,
+        noChrome: false,
+        scale: 2,
+        baseName: "demo"
+    },
+    {
+        id: "tui-webp",
+        label: "HiDPI TUI WebP",
+        format: "webp",
+        theme: "minimal-dark",
+        dims: "100x30",
+        fps: 30,
+        font: "auto",
+        maxIdle: "1.0",
+        dualTheme: true,
+        noChrome: false,
+        scale: 2,
+        baseName: "tui"
+    },
+    {
+        id: "chat-gif",
+        label: "Shareable GIF89a",
+        format: "gif",
+        theme: "tokyo-night",
+        dims: "80x24",
+        fps: 15,
+        font: "auto",
+        maxIdle: "2.0",
+        dualTheme: false,
+        noChrome: false,
+        scale: 2,
+        baseName: "clip"
+    },
+    {
+        id: "cast-archive",
+        label: "Lossless .cast Archive",
+        format: "cast",
+        theme: "auto",
+        dims: "120x36",
+        fps: 30,
+        font: "auto",
+        maxIdle: "0",
+        dualTheme: false,
+        noChrome: false,
+        scale: 2,
+        baseName: "session"
+    }
+]
+
+func sanitizeBaseName(raw) {
+    const cleaned = raw.trim().replace(new RegExp("[^A-Za-z0-9_./-]", "g"), "")
+    return cleaned === "" ? "demo" : cleaned
+}
+
+export func PlaygroundPage() {
+    const [activePreset, setActivePreset] = useState("readme-dual")
+    const [format, setFormat] = useState("svg")
+    const [termTheme, setTermTheme] = useState("minimal-dark")
+    const [dims, setDims] = useState("80x24")
+    const [fps, setFps] = useState(24)
+    const [font, setFont] = useState("Roboto Mono")
+    const [maxIdle, setMaxIdle] = useState("2.0")
+    const [dualTheme, setDualTheme] = useState(true)
+    const [noChrome, setNoChrome] = useState(false)
+    const [scale, setScale] = useState(2)
+    const [baseName, setBaseName] = useState("demo")
+
+    const applyPreset = (p) => {
+        setActivePreset(p.id)
+        setFormat(p.format)
+        setTermTheme(p.theme)
+        setDims(p.dims)
+        setFps(p.fps)
+        setFont(p.font)
+        setMaxIdle(p.maxIdle)
+        setDualTheme(p.dualTheme)
+        setNoChrome(p.noChrome)
+        setScale(p.scale)
+        setBaseName(p.baseName)
+    }
+
+    const markCustom = () => {
+        if activePreset !== "" { setActivePreset("") }
+    }
+
+    let dimObj = DIM_OPTIONS[0]
+    for (let i = 0; i < DIM_OPTIONS.length; i = i + 1) {
+        if DIM_OPTIONS[i].id === dims {
+            dimObj = DIM_OPTIONS[i]
+            break
+        }
+    }
+
+    const safeName = sanitizeBaseName(baseName)
+    const isRaster = format === "webp" || format === "gif"
+    const isCast = format === "cast"
+    const dualActive = dualTheme && !isCast
+
+    const commonFlags = []
+    commonFlags.push("--cols " + dimObj.cols)
+    commonFlags.push("--rows " + dimObj.rows)
+    if !isCast && fps !== 30 {
+        commonFlags.push("--fps " + fps)
+    }
+    if maxIdle !== "2.0" {
+        commonFlags.push("--max-idle " + maxIdle)
+    }
+    if !isCast && font !== "auto" {
+        commonFlags.push("--font \"" + font + "\"")
+    }
+    if isRaster && scale !== 2 {
+        commonFlags.push("--scale " + scale)
+    }
+    if !isCast && noChrome {
+        commonFlags.push("--no-chrome")
+    }
+
+    let cliCommand = ""
+    if dualActive {
+        const darkFile = safeName + "_dark." + format
+        const lightFile = safeName + "_light." + format
+        const castFile = safeName + ".cast"
+        const darkThemeFlag = (termTheme === "auto" || termTheme === "minimal-light") ? "minimal-dark" : termTheme
+
+        const recFlags = [
+            "--theme " + darkThemeFlag,
+            ...commonFlags,
+            "--save-cast " + castFile
+        ]
+        const renderFlags = ["--theme minimal-light"]
+        if fps !== 30 { renderFlags.push("--fps " + fps) }
+        if font !== "auto" { renderFlags.push("--font \"" + font + "\"") }
+        if isRaster && scale !== 2 { renderFlags.push("--scale " + scale) }
+        if noChrome { renderFlags.push("--no-chrome") }
+
+        cliCommand = "# 1. Record once and export dark variant + lossless .cast\n" +
+            "termrec record " + darkFile + " " + recFlags.join(" ") + "\n\n" +
+            "# 2. Render matched light variant from the same .cast\n" +
+            "termrec render " + castFile + " " + lightFile + " " + renderFlags.join(" ")
+    } else {
+        const outFile = safeName + "." + format
+        const flags = []
+        if termTheme !== "auto" {
+            flags.push("--theme " + termTheme)
+        }
+        for (let i = 0; i < commonFlags.length; i = i + 1) {
+            flags.push(commonFlags[i])
+        }
+        cliCommand = "termrec record " + outFile + (flags.length > 0 ? " " + flags.join(" ") : "")
+    }
+
+    let embedSnippet = ""
+    if isCast {
+        embedSnippet = "# Re-render your archived .cast into GitHub-ready dual themes later\n" +
+            "termrec render " + safeName + ".cast docs/assets/" + safeName + "_dark.svg --theme minimal-dark\n" +
+            "termrec render " + safeName + ".cast docs/assets/" + safeName + "_light.svg --theme minimal-light"
+    } else if dualActive {
+        embedSnippet = "<p align=\"center\">\n" +
+            "  <img src=\"./docs/assets/" + safeName + "_dark." + format + "#gh-dark-mode-only\" width=\"720\" alt=\"" + safeName + " terminal demo\" />\n" +
+            "  <img src=\"./docs/assets/" + safeName + "_light." + format + "#gh-light-mode-only\" width=\"720\" alt=\"" + safeName + " terminal demo\" />\n" +
+            "</p>"
+    } else {
+        embedSnippet = "<p align=\"center\">\n" +
+            "  <img src=\"./docs/assets/" + safeName + "." + format + "\" width=\"720\" alt=\"" + safeName + " terminal demo\" />\n" +
+            "</p>"
+    }
+
+    const profile = FORMAT_PROFILES[format]
+
+    return <div className="section">
+        <div className="container">
+            <p className="section-eyebrow">Command & Format Studio</p>
+            <h1 className="section-title">Recording Command & Export Preset Builder</h1>
+            <p className="section-lead">
+                Configure output format, theme preset, terminal grid, frame rate, font family, idle capping, and GitHub dual-theme output to generate copy-ready CLI commands and README markup.
+            </p>
+
+            <div className="studio-presets" role="group" aria-label="Quick presets">
+                {QUICK_PRESETS.map((p) => <button
+                    key={p.id}
+                    type="button"
+                    className={activePreset === p.id ? "preset-pill is-active" : "preset-pill"}
+                    onClick={() => applyPreset(p)}
+                >
+                    {p.label}
+                </button>)}
+            </div>
+
+            <div className="studio-grid">
+                <div className="studio-controls">
+                    <div className="studio-field">
+                        <span className="studio-label">Output Format</span>
+                        <div className="studio-pills">
+                            {FORMAT_OPTIONS.map((opt) => <button
+                                key={opt.id}
+                                type="button"
+                                className={format === opt.id ? "studio-pill is-active" : "studio-pill"}
+                                onClick={() => { setFormat(opt.id); markCustom() }}
+                            >
+                                {opt.label}
+                            </button>)}
+                        </div>
+                    </div>
+
+                    <div className="studio-field">
+                        <span className="studio-label">Terminal Theme</span>
+                        <div className="studio-pills">
+                            {THEME_OPTIONS.map((opt) => <button
+                                key={opt.id}
+                                type="button"
+                                className={termTheme === opt.id ? "studio-pill is-active" : "studio-pill"}
+                                onClick={() => { setTermTheme(opt.id); markCustom() }}
+                            >
+                                {opt.label}
+                            </button>)}
+                        </div>
+                    </div>
+
+                    <div className="studio-field">
+                        <span className="studio-label">Dimensions (cols x rows)</span>
+                        <div className="studio-pills">
+                            {DIM_OPTIONS.map((opt) => <button
+                                key={opt.id}
+                                type="button"
+                                className={dims === opt.id ? "studio-pill is-active" : "studio-pill"}
+                                onClick={() => { setDims(opt.id); markCustom() }}
+                            >
+                                {opt.id}
+                            </button>)}
+                        </div>
+                    </div>
+
+                    <div className="studio-field">
+                        <span className="studio-label">Frame Rate (FPS)</span>
+                        <div className="studio-pills">
+                            {FPS_OPTIONS.map((val) => <button
+                                key={val}
+                                type="button"
+                                className={fps === val ? "studio-pill is-active" : "studio-pill"}
+                                onClick={() => { setFps(val); markCustom() }}
+                            >
+                                {val + " fps"}
+                            </button>)}
+                        </div>
+                    </div>
+
+                    <div className="studio-field">
+                        <span className="studio-label">Font Family</span>
+                        <select
+                            className="studio-select"
+                            value={font}
+                            aria-label="Font family"
+                            onChange={(e) => { setFont(e.target.value); markCustom() }}
+                        >
+                            {FONT_OPTIONS.map((opt) => <option key={opt.id} value={opt.id}>
+                                {opt.label}
+                            </option>)}
+                        </select>
+                    </div>
+
+                    <div className="studio-field">
+                        <span className="studio-label">Idle-Time Cap (--max-idle)</span>
+                        <div className="studio-pills">
+                            {IDLE_OPTIONS.map((opt) => <button
+                                key={opt.id}
+                                type="button"
+                                className={maxIdle === opt.id ? "studio-pill is-active" : "studio-pill"}
+                                onClick={() => { setMaxIdle(opt.id); markCustom() }}
+                            >
+                                {opt.label}
+                            </button>)}
+                        </div>
+                    </div>
+
+                    {isRaster && <div className="studio-field">
+                        <span className="studio-label">Raster Scale (--scale)</span>
+                        <div className="studio-pills">
+                            <button
+                                type="button"
+                                className={scale === 1 ? "studio-pill is-active" : "studio-pill"}
+                                onClick={() => { setScale(1); markCustom() }}
+                            >
+                                1x Standard
+                            </button>
+                            <button
+                                type="button"
+                                className={scale === 2 ? "studio-pill is-active" : "studio-pill"}
+                                onClick={() => { setScale(2); markCustom() }}
+                            >
+                                2x HiDPI (default)
+                            </button>
+                        </div>
+                    </div>}
+
+                    <div className="studio-field">
+                        <label className="studio-label" htmlFor="studio-basename">Base Output Name</label>
+                        <input
+                            id="studio-basename"
+                            type="text"
+                            className="studio-input"
+                            value={baseName}
+                            onChange={(e) => { setBaseName(e.target.value); markCustom() }}
+                            placeholder="demo"
+                        />
+                    </div>
+
+                    <div className="studio-toggle-row">
+                        <div className="studio-toggle-info">
+                            <span className="studio-toggle-title">GitHub Light / Dark Dual Export</span>
+                            <span className="studio-toggle-desc">
+                                {isCast
+                                    ? "Switch to .svg, .webp, or .gif to emit dual-theme README embeds."
+                                    : "Save .cast and render matched dark + minimal-light assets."}
+                            </span>
+                        </div>
+                        <button
+                            type="button"
+                            className={dualActive ? "studio-switch is-on" : "studio-switch"}
+                            disabled={isCast}
+                            onClick={() => { setDualTheme(!dualTheme); markCustom() }}
+                            aria-pressed={dualActive}
+                        >
+                            {dualActive ? "ON" : "OFF"}
+                        </button>
+                    </div>
+
+                    {!isCast && <div className="studio-toggle-row">
+                        <div className="studio-toggle-info">
+                            <span className="studio-toggle-title">Hide Window Chrome (--no-chrome)</span>
+                            <span className="studio-toggle-desc">Omit the top window title bar for inline doc embeds.</span>
+                        </div>
+                        <button
+                            type="button"
+                            className={noChrome ? "studio-switch is-on" : "studio-switch"}
+                            onClick={() => { setNoChrome(!noChrome); markCustom() }}
+                            aria-pressed={noChrome}
+                        >
+                            {noChrome ? "ON" : "OFF"}
+                        </button>
+                    </div>}
+                </div>
+
+                <div className="studio-outputs">
+                    <CodeBlock
+                        title={dualActive ? "termrec record + render (dual theme)" : "termrec record command"}
+                        lang="bash"
+                        code={cliCommand}
+                    />
+
+                    <CodeBlock
+                        title={isCast ? "Re-render from .cast" : "GitHub README Markdown"}
+                        lang={isCast ? "bash" : "markdown"}
+                        code={embedSnippet}
+                    />
+
+                    <div className="studio-tradeoff">
+                        <div className="studio-tradeoff-head">
+                            <h2 className="studio-tradeoff-title">{profile.name}</h2>
+                            <span className="studio-tradeoff-ext">{profile.ext}</span>
+                        </div>
+                        <div className="studio-metric-list">
+                            <div className="studio-metric-row">
+                                <span className="studio-metric-key">GitHub Compatibility</span>
+                                <span className="studio-metric-val">{profile.github}</span>
+                            </div>
+                            <div className="studio-metric-row">
+                                <span className="studio-metric-key">HiDPI Crispness</span>
+                                <span className="studio-metric-val">{profile.hidpi}</span>
+                            </div>
+                            <div className="studio-metric-row">
+                                <span className="studio-metric-key">File Size Profile</span>
+                                <span className="studio-metric-val">{profile.size}</span>
+                            </div>
+                            <div className="studio-metric-row">
+                                <span className="studio-metric-key">Encoding Pipeline</span>
+                                <span className="studio-metric-val">{profile.engine}</span>
+                            </div>
+                            <div className="studio-metric-row">
+                                <span className="studio-metric-key">Guidance</span>
+                                <span className="studio-metric-val">{profile.tip}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
