@@ -583,14 +583,74 @@ func castHighlightCmdSlice(cmd: str, idx: int, ulen: int, inQuote: bool, tokenId
     return ch
 }
 
+func castExtractHeredocDelim(line: str) -> str {
+    pos = line.indexOf("<<")
+    if pos < 0 { return "" }
+    # Ignore arithmetic shift `<<<` (here-string)
+    if pos + 2 < len(line) && line.byteAt(pos + 2) == 60 { return "" }
+    rest = line.slice(pos + 2, len(line))
+    if rest.startsWith("-") { rest = rest.slice(1, len(rest)) }
+    rest = rest.trim()
+    if len(rest) == 0 { return "" }
+    # Take first whitespace-delimited token and strip surrounding quotes
+    tokEnd = 0
+    while tokEnd < len(rest) {
+        c = rest.byteAt(tokEnd)
+        if c == 32 || c == 9 || c == 59 || c == 62 || c == 124 || c == 38 { break }
+        tokEnd += 1
+    }
+    tok = rest.slice(0, tokEnd)
+    if len(tok) >= 2 && ((tok.startsWith("'") && tok.endsWith("'")) || (tok.startsWith("\"") && tok.endsWith("\""))) {
+        tok = tok.slice(1, len(tok) - 1)
+    }
+    if tok.startsWith("\\") && len(tok) > 1 {
+        tok = tok.slice(1, len(tok))
+    }
+    return tok
+}
+
+func castParseScriptSteps(rawText: str) -> list<str> {
+    rawLines = rawText.split("\n")
+    steps = list<str>()
+    i = 0
+    while i < len(rawLines) {
+        raw = rawLines[i]
+        if raw.endsWith("\r") { raw = raw.slice(0, len(raw) - 1) }
+        ln = raw.trim()
+        if ln == "" || ln.startsWith("#") {
+            i += 1
+            continue
+        }
+        delim = castExtractHeredocDelim(ln)
+        if delim != "" {
+            buf = StrBuf()
+            buf.append(ln)
+            i += 1
+            while i < len(rawLines) {
+                bodyLine = rawLines[i]
+                if bodyLine.endsWith("\r") { bodyLine = bodyLine.slice(0, len(bodyLine) - 1) }
+                buf.append("\n")
+                buf.append(bodyLine)
+                i += 1
+                if bodyLine.trim() == delim { break }
+            }
+            steps.push(buf.str())
+        } else {
+            steps.push(ln)
+            i += 1
+        }
+    }
+    return steps
+}
+
 func castRunScripted(steps: list<str>, cols: int, rows: int, title: str, theme: TermTheme, promptPrefix: str, typingDelayMs: int, pauseMs: int) -> CastRecording {
     # Deterministic TUI recorder: animates realistic UTF-8 typing and runs each real command in a real PTY
     rec = CastRecording(cols, rows, title, theme)
     curMs = 250
     typeMs = typingDelayMs
-    if typeMs <= 0 { typeMs = 35 }
+    if typeMs <= 0 { typeMs = 55 }
     holdMs = pauseMs
-    if holdMs <= 0 { holdMs = 900 }
+    if holdMs < 0 { holdMs = 900 }
 
     for si in range(len(steps)) {
         cmd = steps[si]
@@ -607,12 +667,40 @@ func castRunScripted(steps: list<str>, cols: int, rows: int, title: str, theme: 
         tokenIdx = 0
         inSpace = true
         tokenIsFlag = false
+        lineIdx = 0
         ci = 0
         cmdLen = len(cmd)
         while ci < cmdLen {
             b = cmd.byteAt(ci)
             ulen = vtUtf8Len(b)
             if ulen < 1 || ci + ulen > cmdLen { ulen = 1 }
+            if ulen == 1 && b == 10 {
+                rec.addEvent(curMs, "\r\n\x1b[2m>\x1b[0m ")
+                lineIdx += 1
+                inQuote = false
+                quoteByte = 0
+                tokenIdx = 0
+                inSpace = true
+                tokenIsFlag = false
+                curMs += typeMs * 2
+                ci += 1
+                continue
+            }
+            if lineIdx > 0 {
+                if inQuote {
+                    rec.addEvent(curMs, "\x1b[32m" + cmd.readN(ci, ulen).toStr() + "\x1b[0m")
+                    if ulen == 1 && b == quoteByte { inQuote = false }
+                } else if ulen == 1 && (b == 34 || b == 39) {
+                    inQuote = true
+                    quoteByte = b
+                    rec.addEvent(curMs, "\x1b[32m" + cmd.readN(ci, 1).toStr() + "\x1b[0m")
+                } else {
+                    rec.addEvent(curMs, cmd.readN(ci, ulen).toStr())
+                }
+                curMs += typeMs
+                ci += ulen
+                continue
+            }
             if inQuote {
                 rec.addEvent(curMs, castHighlightCmdSlice(cmd, ci, ulen, true, tokenIdx, tokenIsFlag))
                 if ulen == 1 && b == quoteByte { inQuote = false }
@@ -648,7 +736,7 @@ func castRunScripted(steps: list<str>, cols: int, rows: int, title: str, theme: 
             ci += ulen
         }
         rec.addEvent(curMs, "\r\n")
-        curMs += 120
+        curMs += 140
 
         # Execute real command inside a real PTY with exact cols x rows
         h = term.ptySpawn(cmd, cols, rows)

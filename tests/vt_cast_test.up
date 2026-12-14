@@ -6,7 +6,7 @@ import path
 import process
 import themeMinimalDark from theme
 import VtScreen from vt
-import CastRecording, castSave, castLoad, castRecordPty, castRunScripted, castBuildFrames from cast
+import CastRecording, castSave, castLoad, castRecordPty, castParseScriptSteps, castRunScripted, castBuildFrames from cast
 
 test "VT100 emulator handles SGR 16/256/RGB, cursor motion, erase, scroll, UTF-8, and alt screen" {
     th = themeMinimalDark()
@@ -90,6 +90,34 @@ test "asciicast v2 save/load, live PTY recording, scripted PTY capture, and fram
 
     # Missing cast file returns nil cleanly
     assertTrue(castLoad(path.join(root, "missing.cast"), th).isNil())
+
+    process.exec("rm -rf '" + root + "'")
+}
+
+test "scripted mode honors default 55ms typing delay, custom delays, and multi-line heredocs" {
+    root = path.join(file.tempDir(), "termrec_script_spd_" + str(os.pid()))
+    process.exec("rm -rf '" + root + "'")
+    file.mkdirAll(root)
+    th = themeMinimalDark()
+
+    outFile = path.join(root, "hello.txt")
+    scriptText = "# comment line\ncat << 'EOF' > " + outFile + "\nline one\n  line two\nEOF\ncat " + outFile + "\n"
+    steps = castParseScriptSteps(scriptText)
+    assertEq(len(steps), 2)
+    assertTrue(steps[0].contains("\n  line two\nEOF"))
+
+    # Default typingDelayMs=0 falls back to 55ms/char; explicit 80ms/char produces a longer duration
+    recFast = castRunScripted(["echo speed-check"], 60, 10, "fast", th, "$ ", 25, 200)
+    recDef = castRunScripted(["echo speed-check"], 60, 10, "def", th, "$ ", 0, 200)
+    recSlow = castRunScripted(["echo speed-check"], 60, 10, "slow", th, "$ ", 80, 200)
+    assertGt(recDef.durationMs(), recFast.durationMs())
+    assertGt(recSlow.durationMs(), recDef.durationMs())
+
+    # Multi-line heredoc writes file and executes subsequent step in real PTY
+    recHere = castRunScripted(steps, 60, 12, "heredoc", th, "$ ", 20, 100)
+    assertGt(len(recHere.events), 10)
+    assertTrue(file.exists(outFile))
+    assertEq(file.readAll(outFile), "line one\n  line two\n")
 
     process.exec("rm -rf '" + root + "'")
 }

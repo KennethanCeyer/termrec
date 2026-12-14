@@ -26,8 +26,11 @@ When `termrec record` is called without an output path, it saves to `termrec-YYY
 | `--max-idle <sec>` | `2.0` | Cap idle pauses in seconds (`0` disables idle capping; alias: `--idle-time-limit`) |
 | `--record-input` | false | Record raw stdin keystroke and IME events (`"i"`) in `.cast` files (alias: `--stdin`) |
 | `--fps <n>` | `30` | Target keyframe cadence from `5` to `60` |
-| `--script <file>` | none | Record commands line-by-line from a script file inside a real PTY |
+| `--script <file>` | none | Record commands line-by-line (including multi-line `<< 'EOF'` heredocs) from a script file inside a real PTY |
 | `--prompt <text>` | `$ ` | Prompt prefix used in scripted mode |
+| `--typing-speed <cps>` | `18` | Scripted typing speed in characters per second (overrides `--typing-delay`) |
+| `--typing-delay <ms>` | `55` | Scripted per-character typing delay in milliseconds (`5` to `2000`) |
+| `--step-pause <ms>` | `900` | Pause duration after each scripted command in milliseconds (`0` to `10000`) |
 | `--split <h\|v>` | none | Record multiple panes side-by-side (`h`) or stacked (`v`) in concurrent PTYs |
 | `--layout <expr\|file.json>` | none | Compound split layout expression (such as `h(0,v(1,2))` or `h:0.4(0,v:0.6(1,2))`) or JSON layout file |
 | `--pane <[title::]cmd>` | none | Repeatable pane specification with optional header title (`Title::command`) |

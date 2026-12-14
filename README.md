@@ -116,12 +116,20 @@ termrec render session.cast out.webp --theme tokyo-night
 </details>
 
 <details>
-<summary>Scripted demos for docs and CI</summary>
+<summary>Scripted demos and typing speed control for docs and CI</summary>
 
-Write one command per line in a script file (with `#` comments and `:clear` screen breaks) to generate repeatable demos automatically.
+Write commands in a script file (with `#` comments, `:clear` screen breaks, and multi-line `<< 'EOF'` heredoc blocks for typing source files) to generate repeatable demos automatically. Scripted typing defaults to 55 ms per character (about 18 chars/sec) and can be tuned with `--typing-speed`, `--typing-delay`, `--step-pause`, or overall playback `--speed`.
 
 ```bash
+# Default brisk readable typing (18 chars/sec, 55 ms/char)
 termrec record walkthrough.webp --script demo.script --cols 70 --rows 12
+
+# Control typing speed in chars/sec or per-character delay in ms
+termrec record fast.svg --script demo.script --typing-speed 24 --step-pause 700
+termrec record relaxed.svg --script demo.script --typing-delay 75 --step-pause 1200
+
+# Scale overall playback speed when recording or re-rendering
+termrec render session.cast faster.svg --speed 1.5
 ```
 
 <img src="./docs/assets/feat_script_dark.webp#gh-dark-mode-only" width="720" alt="Scripted demos" />
