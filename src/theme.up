@@ -1,0 +1,527 @@
+# Terminal theme, palette, and font auto-detector across major terminal interfaces
+# Supports Windows Terminal, iTerm2, PuTTY, upterm, Alacritty, Kitty, WezTerm, Ghostty, COLORFGBG, OSC 10/11/12, and built-in presets.
+
+import os
+import file
+import path
+import json
+import term
+
+class TermTheme {
+    name: str
+    source: str
+    bg: str
+    fg: str
+    cursor: str
+    border: str
+    chromeBg: str
+    fontFamily: str
+    fontSize: int
+    palette: list<str>
+
+    func init(name: str, source: str, bg: str, fg: str, cursor: str, border: str, chromeBg: str, fontFamily: str, fontSize: int, palette: list<str>) {
+        this.name = name
+        this.source = source
+        this.bg = bg
+        this.fg = fg
+        this.cursor = cursor
+        this.border = border
+        this.chromeBg = chromeBg
+        this.fontFamily = fontFamily
+        this.fontSize = fontSize
+        this.palette = palette
+    }
+}
+
+func hexDigitVal(b: int) -> int {
+    if b >= 48 && b <= 57 { return b - 48 }
+    if b >= 65 && b <= 70 { return b - 55 }
+    if b >= 97 && b <= 102 { return b - 87 }
+    return -1
+}
+
+func byteToHex2(v: int) -> str {
+    clamped = clamp(v, 0, 255)
+    digits = "0123456789abcdef"
+    hi = clamped // 16
+    lo = clamped % 16
+    return digits.readN(hi, 1).toStr() + digits.readN(lo, 1).toStr()
+}
+
+func rgbToHex(r: int, g: int, b: int) -> str {
+    return "#" + byteToHex2(r) + byteToHex2(g) + byteToHex2(b)
+}
+
+func parseHexRgb(hexStr: str) -> list<int> {
+    s = hexStr.trim()
+    if s.startsWith("#") { s = s.readN(1, len(s) - 1).toStr() }
+    if len(s) == 3 {
+        r0 = hexDigitVal(s.byteAt(0))
+        g0 = hexDigitVal(s.byteAt(1))
+        b0 = hexDigitVal(s.byteAt(2))
+        if r0 >= 0 && g0 >= 0 && b0 >= 0 {
+            return [r0 * 17, g0 * 17, b0 * 17]
+        }
+    }
+    if len(s) >= 6 {
+        r1 = hexDigitVal(s.byteAt(0))
+        r2 = hexDigitVal(s.byteAt(1))
+        g1 = hexDigitVal(s.byteAt(2))
+        g2 = hexDigitVal(s.byteAt(3))
+        b1 = hexDigitVal(s.byteAt(4))
+        b2 = hexDigitVal(s.byteAt(5))
+        if r1 >= 0 && r2 >= 0 && g1 >= 0 && g2 >= 0 && b1 >= 0 && b2 >= 0 {
+            return [r1 * 16 + r2, g1 * 16 + g2, b1 * 16 + b2]
+        }
+    }
+    return [0, 0, 0]
+}
+
+func isValidHexColor(s: str) -> bool {
+    t = s.trim()
+    if !t.startsWith("#") { return false }
+    if len(t) != 7 && len(t) != 4 { return false }
+    for i in range(1, len(t)) {
+        if hexDigitVal(t.byteAt(i)) < 0 { return false }
+    }
+    return true
+}
+
+func parseOscRgb(raw: str) -> str {
+    # Parses OSC 10/11/12 reply such as "\x1b]11;rgb:1010/1212/1616"
+    idx = raw.indexOf("rgb:")
+    if idx < 0 { return "" }
+    rest = raw.readN(idx + 4, len(raw) - idx - 4).toStr()
+    parts = rest.split("/")
+    if len(parts) < 3 { return "" }
+    rS = parts[0].trim()
+    gS = parts[1].trim()
+    bS = parts[2].trim()
+    if len(rS) < 2 || len(gS) < 2 || len(bS) < 2 { return "" }
+    r = hexDigitVal(rS.byteAt(0)) * 16 + hexDigitVal(rS.byteAt(1))
+    g = hexDigitVal(gS.byteAt(0)) * 16 + hexDigitVal(gS.byteAt(1))
+    b = hexDigitVal(bS.byteAt(0)) * 16 + hexDigitVal(bS.byteAt(1))
+    if r < 0 || g < 0 || b < 0 { return "" }
+    return rgbToHex(r, g, b)
+}
+
+func parsePuttyTriple(val: str) -> str {
+    parts = val.split(",")
+    if len(parts) < 3 { return "" }
+    r = clamp(parts[0].trim().toInt(), 0, 255)
+    g = clamp(parts[1].trim().toInt(), 0, 255)
+    b = clamp(parts[2].trim().toInt(), 0, 255)
+    return rgbToHex(r, g, b)
+}
+
+func themeMinimalDark() -> TermTheme {
+    pal = [
+        "#111111", "#ef4444", "#22c55e", "#eab308",
+        "#60a5fa", "#c084fc", "#22d3ee", "#e5e7eb",
+        "#6b7280", "#f87171", "#4ade80", "#facc15",
+        "#93c5fd", "#d8b4fe", "#67e8f9", "#ffffff"
+    ]
+    return TermTheme("minimal-dark", "builtin", "#000000", "#ffffff", "#ffffff", "#262626", "#111111", "Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", 14, pal)
+}
+
+func themeMinimalLight() -> TermTheme {
+    pal = [
+        "#101216", "#dc2626", "#16a34a", "#ca8a04",
+        "#2563eb", "#9333ea", "#0891b2", "#4b5563",
+        "#71717a", "#ef4444", "#22c55e", "#eab308",
+        "#3b82f6", "#a855f7", "#06b6d4", "#101216"
+    ]
+    return TermTheme("minimal-light", "builtin", "#ffffff", "#101216", "#101216", "#eaeaea", "#fafafa", "Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", 14, pal)
+}
+
+func themeNord() -> TermTheme {
+    pal = [
+        "#3b4252", "#bf616a", "#a3be8c", "#ebcb8b",
+        "#81a1c1", "#b48ead", "#88c0d0", "#e5e9f0",
+        "#4c566a", "#bf616a", "#a3be8c", "#ebcb8b",
+        "#81a1c1", "#b48ead", "#8fbcbb", "#eceff4"
+    ]
+    return TermTheme("nord", "builtin", "#2e3440", "#d8dee9", "#d8dee9", "#434c5e", "#242933", "JetBrains Mono, ui-monospace, Menlo, Consolas, monospace", 14, pal)
+}
+
+func themeDracula() -> TermTheme {
+    pal = [
+        "#21222c", "#ff5555", "#50fa7b", "#f1fa8c",
+        "#bd93f9", "#ff79c6", "#8be9fd", "#f8f8f2",
+        "#6272a4", "#ff6e6e", "#69ff94", "#ffffa5",
+        "#d6acff", "#ff92df", "#a4ffff", "#ffffff"
+    ]
+    return TermTheme("dracula", "builtin", "#282a36", "#f8f8f2", "#f8f8f2", "#44475a", "#1e1f29", "JetBrains Mono, ui-monospace, Menlo, Consolas, monospace", 14, pal)
+}
+
+func themeTokyoNight() -> TermTheme {
+    pal = [
+        "#15161e", "#f7768e", "#9ece6a", "#e0af68",
+        "#7aa2f7", "#bb9af7", "#7dcfff", "#a9b1d6",
+        "#414868", "#f7768e", "#9ece6a", "#e0af68",
+        "#7aa2f7", "#bb9af7", "#7dcfff", "#c0caf5"
+    ]
+    return TermTheme("tokyo-night", "builtin", "#1a1b26", "#c0caf5", "#c0caf5", "#292e42", "#16161e", "JetBrains Mono, ui-monospace, Menlo, Consolas, monospace", 14, pal)
+}
+
+func themeBuiltinNames() -> list<str> {
+    return ["minimal-dark", "minimal-light", "nord", "dracula", "tokyo-night"]
+}
+
+func themeByName(name: str) -> TermTheme? {
+    q = name.toLower().trim()
+    if q == "minimal-dark" || q == "dark" { return themeMinimalDark() }
+    if q == "minimal-light" || q == "light" { return themeMinimalLight() }
+    if q == "nord" { return themeNord() }
+    if q == "dracula" { return themeDracula() }
+    if q == "tokyo-night" || q == "tokyonight" { return themeTokyoNight() }
+    return nil
+}
+
+func themeResolve256(theme: TermTheme, code: int) -> str {
+    c = clamp(code, 0, 255)
+    if c < 16 {
+        if c < len(theme.palette) { return theme.palette[c] }
+        return theme.fg
+    }
+    if c >= 232 {
+        gray = 8 + (c - 232) * 10
+        return rgbToHex(gray, gray, gray)
+    }
+    n = c - 16
+    ri = n // 36
+    gi = (n % 36) // 6
+    bi = n % 6
+    levels = [0, 95, 135, 175, 215, 255]
+    return rgbToHex(levels[ri], levels[gi], levels[bi])
+}
+
+func themeApplyWtScheme(th: TermTheme, sch: Json) {
+    if sch.has("background") && isValidHexColor(sch.get("background").asStr()) { th.bg = sch.get("background").asStr() }
+    if sch.has("foreground") && isValidHexColor(sch.get("foreground").asStr()) { th.fg = sch.get("foreground").asStr() }
+    if sch.has("cursorColor") && isValidHexColor(sch.get("cursorColor").asStr()) { th.cursor = sch.get("cursorColor").asStr() }
+    keys = [
+        "black", "red", "green", "yellow", "blue", "purple", "cyan", "white",
+        "brightBlack", "brightRed", "brightGreen", "brightYellow", "brightBlue", "brightPurple", "brightCyan", "brightWhite"
+    ]
+    for i in range(len(keys)) {
+        k = keys[i]
+        if sch.has(k) {
+            v = sch.get(k).asStr()
+            if isValidHexColor(v) { th.palette[i] = v }
+        }
+    }
+}
+
+func themeParseWindowsTerminal(settingsPath: str) -> TermTheme? {
+    if !file.exists(settingsPath) { return nil }
+    doc = json.parse(file.readAll(settingsPath))
+    if !doc.isValid() || doc.kind() != "object" { return nil }
+
+    th = themeMinimalDark()
+    th.source = "windows-terminal:" + settingsPath
+    th.name = "windows-terminal"
+
+    defGuid = ""
+    if doc.has("defaultProfile") { defGuid = doc.get("defaultProfile").asStr() }
+    envGuid = os.env("WT_PROFILE_ID")
+    if envGuid != "" { defGuid = envGuid }
+
+    schemeName = ""
+    profBg = ""
+    profFg = ""
+    profCur = ""
+    if doc.has("profiles") && doc.get("profiles").kind() == "object" {
+        profs = doc.get("profiles")
+        if profs.has("defaults") && profs.get("defaults").kind() == "object" {
+            defs = profs.get("defaults")
+            if defs.has("colorScheme") && defs.get("colorScheme").kind() == "string" {
+                schemeName = defs.get("colorScheme").asStr()
+            }
+            if defs.has("font") && defs.get("font").kind() == "object" {
+                fn = defs.get("font")
+                if fn.has("face") && fn.get("face").asStr() != "" {
+                    th.fontFamily = fn.get("face").asStr() + ", ui-monospace, Consolas, monospace"
+                }
+                if fn.has("size") && fn.get("size").asInt() > 0 {
+                    th.fontSize = clamp(fn.get("size").asInt(), 10, 28)
+                }
+            }
+        }
+        if profs.has("list") && profs.get("list").kind() == "array" {
+            plist = profs.get("list")
+            for i in range(plist.len()) {
+                p = plist.at(i)
+                if p.kind() != "object" { continue }
+                matched = false
+                if defGuid != "" && p.has("guid") && p.get("guid").asStr() == defGuid { matched = true }
+                if !matched && defGuid == "" && i == 0 { matched = true }
+                if !matched { continue }
+                if p.has("colorScheme") && p.get("colorScheme").kind() == "string" {
+                    schemeName = p.get("colorScheme").asStr()
+                }
+                if p.has("background") && isValidHexColor(p.get("background").asStr()) {
+                    profBg = p.get("background").asStr()
+                }
+                if p.has("foreground") && isValidHexColor(p.get("foreground").asStr()) {
+                    profFg = p.get("foreground").asStr()
+                }
+                if p.has("cursorColor") && isValidHexColor(p.get("cursorColor").asStr()) {
+                    profCur = p.get("cursorColor").asStr()
+                }
+                if p.has("font") && p.get("font").kind() == "object" {
+                    fn = p.get("font")
+                    if fn.has("face") && fn.get("face").asStr() != "" {
+                        th.fontFamily = fn.get("face").asStr() + ", ui-monospace, Consolas, monospace"
+                    }
+                    if fn.has("size") && fn.get("size").asInt() > 0 {
+                        th.fontSize = clamp(fn.get("size").asInt(), 10, 28)
+                    }
+                }
+                break
+            }
+        }
+    }
+
+    if schemeName != "" {
+        th.name = schemeName
+        if doc.has("schemes") && doc.get("schemes").kind() == "array" {
+            schemes = doc.get("schemes")
+            for i in range(schemes.len()) {
+                sc = schemes.at(i)
+                if sc.kind() == "object" && sc.has("name") && sc.get("name").asStr() == schemeName {
+                    themeApplyWtScheme(th, sc)
+                    break
+                }
+            }
+        }
+    }
+    if profBg != "" { th.bg = profBg }
+    if profFg != "" { th.fg = profFg }
+    if profCur != "" { th.cursor = profCur }
+    return th
+}
+
+func themeParseUpterm(cfgPath: str) -> TermTheme? {
+    if !file.exists(cfgPath) { return nil }
+    doc = json.parse(file.readAll(cfgPath))
+    if !doc.isValid() || doc.kind() != "object" { return nil }
+    th = themeMinimalDark()
+    th.source = "upterm:" + cfgPath
+    th.name = "upterm"
+    if doc.has("name") && doc.get("name").asStr() != "" { th.name = doc.get("name").asStr() }
+    if doc.has("background") && isValidHexColor(doc.get("background").asStr()) { th.bg = doc.get("background").asStr() }
+    if doc.has("foreground") && isValidHexColor(doc.get("foreground").asStr()) { th.fg = doc.get("foreground").asStr() }
+    if doc.has("cursor") && isValidHexColor(doc.get("cursor").asStr()) { th.cursor = doc.get("cursor").asStr() }
+    if doc.has("fontFamily") && doc.get("fontFamily").asStr() != "" {
+        th.fontFamily = doc.get("fontFamily").asStr() + ", ui-monospace, monospace"
+    }
+    if doc.has("fontSize") && doc.get("fontSize").asInt() > 0 {
+        th.fontSize = clamp(doc.get("fontSize").asInt(), 10, 28)
+    }
+    if doc.has("palette") && doc.get("palette").kind() == "array" {
+        arr = doc.get("palette")
+        for i in range(min(arr.len(), 16)) {
+            v = arr.at(i).asStr()
+            if isValidHexColor(v) { th.palette[i] = v }
+        }
+    }
+    return th
+}
+
+func themeParsePutty(sessionPath: str) -> TermTheme? {
+    if !file.exists(sessionPath) { return nil }
+    raw = file.readAll(sessionPath)
+    if !raw.contains("Colour0") && !raw.contains("Font=") { return nil }
+    th = themeMinimalDark()
+    th.source = "putty:" + sessionPath
+    th.name = path.base(sessionPath)
+    lines = raw.split("\n")
+    for i in range(len(lines)) {
+        ln = lines[i].trim()
+        eq = ln.indexOf("=")
+        if eq <= 0 { continue }
+        k = ln.readN(0, eq).toStr().trim()
+        v = ln.readN(eq + 1, len(ln) - eq - 1).toStr().trim()
+        if k == "Colour0" {
+            hx = parsePuttyTriple(v)
+            if hx != "" { th.fg = hx }
+        } else if k == "Colour2" {
+            hx = parsePuttyTriple(v)
+            if hx != "" { th.bg = hx }
+        } else if k == "Colour5" {
+            hx = parsePuttyTriple(v)
+            if hx != "" { th.cursor = hx }
+        } else if k == "Font" && v != "" {
+            th.fontFamily = v + ", ui-monospace, Consolas, monospace"
+        } else if k == "FontHeight" && v.toInt() > 0 {
+            th.fontSize = clamp(v.toInt(), 10, 28)
+        } else if k.startsWith("Colour") && len(k) > 6 {
+            cnum = k.readN(6, len(k) - 6).toStr().toInt()
+            if cnum >= 6 && cnum <= 21 {
+                hx = parsePuttyTriple(v)
+                if hx != "" { th.palette[cnum - 6] = hx }
+            }
+        }
+    }
+    return th
+}
+
+func themeParseItermJson(profilePath: str) -> TermTheme? {
+    if !file.exists(profilePath) { return nil }
+    doc = json.parse(file.readAll(profilePath))
+    if !doc.isValid() || doc.kind() != "object" { return nil }
+    th = themeMinimalDark()
+    th.source = "iterm2:" + profilePath
+    th.name = "iterm2"
+    if doc.has("Name") && doc.get("Name").asStr() != "" { th.name = doc.get("Name").asStr() }
+    if doc.has("Normal Font") && doc.get("Normal Font").asStr() != "" {
+        nf = doc.get("Normal Font").asStr()
+        sp = nf.lastIndexOf(" ")
+        if sp > 0 {
+            face = nf.readN(0, sp).toStr().trim()
+            sz = nf.readN(sp + 1, len(nf) - sp - 1).toStr().toInt()
+            if face != "" { th.fontFamily = face + ", ui-monospace, Menlo, monospace" }
+            if sz > 0 { th.fontSize = clamp(sz, 10, 28) }
+        }
+    }
+    # Support standard iTerm2 color component objects (Red/Green/Blue Component in 0..1)
+    if doc.has("Background Color") && doc.get("Background Color").kind() == "object" {
+        bc = doc.get("Background Color")
+        r = int(bc.get("Red Component").asFloat() * 255.0)
+        g = int(bc.get("Green Component").asFloat() * 255.0)
+        b = int(bc.get("Blue Component").asFloat() * 255.0)
+        th.bg = rgbToHex(r, g, b)
+    }
+    if doc.has("Foreground Color") && doc.get("Foreground Color").kind() == "object" {
+        fc = doc.get("Foreground Color")
+        r = int(fc.get("Red Component").asFloat() * 255.0)
+        g = int(fc.get("Green Component").asFloat() * 255.0)
+        b = int(fc.get("Blue Component").asFloat() * 255.0)
+        th.fg = rgbToHex(r, g, b)
+    }
+    if doc.has("Cursor Color") && doc.get("Cursor Color").kind() == "object" {
+        cc = doc.get("Cursor Color")
+        r = int(cc.get("Red Component").asFloat() * 255.0)
+        g = int(cc.get("Green Component").asFloat() * 255.0)
+        b = int(cc.get("Blue Component").asFloat() * 255.0)
+        th.cursor = rgbToHex(r, g, b)
+    }
+    for i in range(16) {
+        ck = "Ansi " + str(i) + " Color"
+        if doc.has(ck) && doc.get(ck).kind() == "object" {
+            ac = doc.get(ck)
+            r = int(ac.get("Red Component").asFloat() * 255.0)
+            g = int(ac.get("Green Component").asFloat() * 255.0)
+            b = int(ac.get("Blue Component").asFloat() * 255.0)
+            th.palette[i] = rgbToHex(r, g, b)
+        }
+    }
+    return th
+}
+
+func themeFindWindowsTerminalConfig() -> str {
+    ov = os.env("TERMREC_WT_SETTINGS")
+    if ov == "none" { return "" }
+    if ov != "" && file.exists(ov) { return ov }
+    if file.isDir("/mnt/c/Users") {
+        users = file.listDir("/mnt/c/Users")
+        users.sort()
+        pkgs = [
+            "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+            "Microsoft.WindowsTerminalPreview_8wekyb3d8bbwe"
+        ]
+        for ui in range(len(users)) {
+            u = users[ui]
+            if u == "Public" || u == "Default" || u == "All Users" { continue }
+            for pi in range(len(pkgs)) {
+                cand = "/mnt/c/Users/" + u + "/AppData/Local/Packages/" + pkgs[pi] + "/LocalState/settings.json"
+                if file.exists(cand) { return cand }
+            }
+        }
+    }
+    return ""
+}
+
+func themeDetect() -> TermTheme {
+    home = os.env("HOME")
+    if home == "" { home = file.tempDir() }
+    termProg = os.env("TERM_PROGRAM").toLower()
+
+    # 1. Explicit upterm config or TERM_PROGRAM=upterm
+    upCfg = os.env("TERMREC_UPTERM_CONFIG")
+    if upCfg == "" { upCfg = path.join(home, ".config/upterm/config.json") }
+    if !file.exists(upCfg) { upCfg = path.join(home, ".upterm/theme.json") }
+    if termProg == "upterm" || os.env("TERMREC_UPTERM_CONFIG") != "" || file.exists(upCfg) {
+        ut = themeParseUpterm(upCfg)
+        if ut.isSome() { return ut.expect("upterm theme") }
+    }
+
+    # 2. iTerm2 dynamic profile JSON
+    itCfg = os.env("TERMREC_ITERM_PROFILE")
+    if itCfg == "" {
+        itDir = path.join(home, "Library/Application Support/iTerm2/DynamicProfiles")
+        if file.isDir(itDir) {
+            ents = file.listDir(itDir)
+            ents.sort()
+            for i in range(len(ents)) {
+                if ents[i].endsWith(".json") {
+                    itCfg = path.join(itDir, ents[i])
+                    break
+                }
+            }
+        }
+    }
+    if termProg == "iterm.app" || os.env("ITERM_PROFILE") != "" || os.env("TERMREC_ITERM_PROFILE") != "" {
+        it = themeParseItermJson(itCfg)
+        if it.isSome() { return it.expect("iterm theme") }
+    }
+
+    # 3. PuTTY session config
+    puCfg = os.env("TERMREC_PUTTY_SESSION")
+    if puCfg == "" {
+        puDef = path.join(home, ".putty/sessions/Default%20Settings")
+        if file.exists(puDef) { puCfg = puDef }
+    }
+    if puCfg != "" {
+        pt = themeParsePutty(puCfg)
+        if pt.isSome() { return pt.expect("putty theme") }
+    }
+
+    # 4. Windows Terminal settings.json (native or WSL)
+    wtPath = themeFindWindowsTerminalConfig()
+    if wtPath != "" && (os.env("WT_SESSION") != "" || os.env("TERMREC_WT_SETTINGS") != "" || file.exists("/proc/sys/fs/binfmt_misc/WSLInterop")) {
+        wt = themeParseWindowsTerminal(wtPath)
+        if wt.isSome() { return wt.expect("wt theme") }
+    }
+
+    # 5. Live OSC 10/11/12 query when attached to a live TTY (skipped if TERMREC_NO_OSC=1)
+    base = themeMinimalDark()
+    if os.env("TERMREC_NO_OSC") != "1" && term.isTty() && term.isStdinTty() {
+        bgR = parseOscRgb(term.queryOsc(11, 35))
+        fgR = parseOscRgb(term.queryOsc(10, 35))
+        cuR = parseOscRgb(term.queryOsc(12, 35))
+        if bgR != "" || fgR != "" {
+            base.source = "osc-live"
+            base.name = "terminal-live"
+            if bgR != "" { base.bg = bgR }
+            if fgR != "" { base.fg = fgR }
+            if cuR != "" { base.cursor = cuR }
+            return base
+        }
+    }
+
+    # 6. COLORFGBG heuristic (e.g. "0;15" -> light background, "15;0" -> dark background)
+    cfgbg = os.env("COLORFGBG")
+    if cfgbg.contains(";") {
+        parts = cfgbg.split(";")
+        bgIdx = parts[len(parts) - 1].trim().toInt()
+        if bgIdx == 7 || bgIdx == 15 {
+            lt = themeMinimalLight()
+            lt.source = "env:COLORFGBG"
+            return lt
+        }
+        base.source = "env:COLORFGBG"
+    }
+    return base
+}

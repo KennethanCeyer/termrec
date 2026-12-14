@@ -1,0 +1,346 @@
+# Asciicast v2 (.cast) recording format, real POSIX PTY recorder, and VT frame extraction
+
+import file
+import json
+import time
+import io
+import term
+import TermTheme from theme
+import VtScreen, VtFrame from vt
+
+class CastEvent {
+    timeMs: int
+    data: str
+
+    func init(timeMs: int, data: str) {
+        this.timeMs = timeMs
+        this.data = data
+    }
+}
+
+class CastRecording {
+    cols: int
+    rows: int
+    title: str
+    themeName: str
+    themeBg: str
+    themeFg: str
+    fontFamily: str
+    fontSize: int
+    events: list<CastEvent>
+
+    func init(cols: int, rows: int, title: str, theme: TermTheme) {
+        this.cols = cols
+        this.rows = rows
+        this.title = title
+        this.themeName = theme.name
+        this.themeBg = theme.bg
+        this.themeFg = theme.fg
+        this.fontFamily = theme.fontFamily
+        this.fontSize = theme.fontSize
+        this.events = list<CastEvent>()
+    }
+
+    func addEvent(timeMs: int, data: str) {
+        if data == "" { return }
+        this.events.push(CastEvent(timeMs, data))
+    }
+
+    func durationMs() -> int {
+        if len(this.events) == 0 { return 0 }
+        return this.events[len(this.events) - 1].timeMs
+    }
+}
+
+func castSave(rec: CastRecording, outPath: str) -> bool {
+    sb = StrBuf()
+    hdr = json.object()
+    hdr.setInt("version", 2)
+    hdr.setInt("width", rec.cols)
+    hdr.setInt("height", rec.rows)
+    hdr.setInt("timestamp", time.nowSec())
+    if rec.title != "" { hdr.setStr("title", rec.title) }
+    meta = json.object()
+    meta.setStr("name", rec.themeName)
+    meta.setStr("bg", rec.themeBg)
+    meta.setStr("fg", rec.themeFg)
+    meta.setStr("fontFamily", rec.fontFamily)
+    meta.setInt("fontSize", rec.fontSize)
+    hdr.set("theme", meta)
+    sb.append(hdr.stringify() + "\n")
+
+    for i in range(len(rec.events)) {
+        ev = rec.events[i]
+        row = json.array()
+        # Asciicast v2 uses seconds as float; store millisecond precision cleanly
+        sec = float(ev.timeMs) / 1000.0
+        tmp = json.parse("[" + sec.toFloat(3) + ",\"o\",null]")
+        row.push(tmp.at(0))
+        row.pushStr("o")
+        row.pushStr(ev.data)
+        sb.append(row.stringify() + "\n")
+    }
+    return file.writeAll(outPath, sb.str()) >= 0
+}
+
+func castLoad(inPath: str, fallbackTheme: TermTheme) -> CastRecording? {
+    if !file.exists(inPath) { return nil }
+    raw = file.readAll(inPath)
+    lines = raw.split("\n")
+    if len(lines) == 0 { return nil }
+
+    hdr = json.parse(lines[0].trim())
+    if !hdr.isValid() || hdr.kind() != "object" { return nil }
+    cols = 80
+    rows = 24
+    title = ""
+    if hdr.has("width") && hdr.get("width").asInt() > 0 { cols = hdr.get("width").asInt() }
+    if hdr.has("height") && hdr.get("height").asInt() > 0 { rows = hdr.get("height").asInt() }
+    if hdr.has("title") { title = hdr.get("title").asStr() }
+
+    rec = CastRecording(cols, rows, title, fallbackTheme)
+    if hdr.has("theme") && hdr.get("theme").kind() == "object" {
+        th = hdr.get("theme")
+        if th.has("name") && th.get("name").asStr() != "" { rec.themeName = th.get("name").asStr() }
+        if th.has("bg") && th.get("bg").asStr() != "" { rec.themeBg = th.get("bg").asStr() }
+        if th.has("fg") && th.get("fg").asStr() != "" { rec.themeFg = th.get("fg").asStr() }
+        if th.has("fontFamily") && th.get("fontFamily").asStr() != "" { rec.fontFamily = th.get("fontFamily").asStr() }
+        if th.has("fontSize") && th.get("fontSize").asInt() > 0 { rec.fontSize = th.get("fontSize").asInt() }
+    }
+
+    for i in range(1, len(lines)) {
+        ln = lines[i].trim()
+        if ln == "" { continue }
+        ev = json.parse(ln)
+        if !ev.isValid() || ev.kind() != "array" || ev.len() < 3 { continue }
+        if ev.at(1).asStr() != "o" { continue }
+        tSec = ev.at(0).asFloat()
+        tMs = int(tSec * 1000.0 + 0.5)
+        rec.addEvent(tMs, ev.at(2).asStr())
+    }
+    return rec
+}
+
+func castRecordPty(cmd: str, cols: int, rows: int, title: str, theme: TermTheme, passthrough: bool, maxIdleMs: int) -> CastRecording {
+    rec = CastRecording(cols, rows, title, theme)
+    h = term.ptySpawn(cmd, cols, rows)
+    if h <= 0 { return rec }
+
+    liveTty = passthrough && term.isStdinTty() && term.isTty()
+    if liveTty { term.rawMode(true) }
+
+    startMs = time.nowMs()
+    lastRawMs = startMs
+    virtualMs = 0
+    idleCap = maxIdleMs
+    if idleCap <= 0 { idleCap = 2000 }
+
+    while true {
+        chunk = term.ptyRead(h, 25)
+        if len(chunk) > 0 {
+            now = time.nowMs()
+            delta = now - lastRawMs
+            if delta > idleCap { delta = idleCap }
+            if delta < 0 { delta = 0 }
+            virtualMs += delta
+            lastRawMs = now
+            rec.addEvent(virtualMs, chunk)
+            if passthrough {
+                io.print(chunk)
+                io.flush()
+            }
+        }
+        if liveTty && term.stdinReady(0) {
+            b = term.readKey()
+            if b >= 0 && b < 256 {
+                term.ptyWrite(h, chr(b))
+            }
+        }
+        if !term.ptyAlive(h) {
+            # Drain remaining output after child exits
+            for d in range(8) {
+                tail = term.ptyRead(h, 15)
+                if len(tail) == 0 { break }
+                virtualMs += 10
+                rec.addEvent(virtualMs, tail)
+                if passthrough {
+                    io.print(tail)
+                    io.flush()
+                }
+            }
+            break
+        }
+    }
+
+    if liveTty { term.rawMode(false) }
+    term.ptyClose(h)
+    return rec
+}
+
+func castHighlightCmdChar(cmd: str, idx: int, inQuote: bool, tokenIdx: int, tokenIsFlag: bool) -> str {
+    ch = cmd.readN(idx, 1).toStr()
+    if inQuote { return "\x1b[32m" + ch + "\x1b[0m" }
+    if tokenIdx == 0 { return "\x1b[1m" + ch + "\x1b[0m" }
+    if tokenIdx == 1 && !tokenIsFlag { return "\x1b[36m" + ch + "\x1b[0m" }
+    if tokenIsFlag { return "\x1b[33m" + ch + "\x1b[0m" }
+    return ch
+}
+
+func castRunScripted(steps: list<str>, cols: int, rows: int, title: str, theme: TermTheme, promptPrefix: str, typingDelayMs: int, pauseMs: int) -> CastRecording {
+    # Deterministic TUI recorder: animates realistic typing and runs each real command in a real PTY!
+    rec = CastRecording(cols, rows, title, theme)
+    curMs = 250
+    typeMs = typingDelayMs
+    if typeMs <= 0 { typeMs = 35 }
+    holdMs = pauseMs
+    if holdMs <= 0 { holdMs = 900 }
+
+    for si in range(len(steps)) {
+        cmd = steps[si]
+        if cmd == ":clear" {
+            rec.addEvent(curMs, "\x1b[2J\x1b[H")
+            curMs += 200
+            continue
+        }
+        # Show prompt
+        rec.addEvent(curMs, promptPrefix)
+        curMs += 180
+        # Type command character-by-character with clean semantic shell highlighting
+        inQuote = false
+        quoteByte = 0
+        tokenIdx = 0
+        inSpace = true
+        tokenIsFlag = false
+        for ci in range(len(cmd)) {
+            b = cmd.byteAt(ci)
+            if inQuote {
+                rec.addEvent(curMs, castHighlightCmdChar(cmd, ci, true, tokenIdx, tokenIsFlag))
+                if b == quoteByte { inQuote = false }
+                curMs += typeMs
+                continue
+            }
+            if b == 32 || b == 9 {
+                if !inSpace {
+                    tokenIdx += 1
+                    inSpace = true
+                    tokenIsFlag = false
+                }
+                rec.addEvent(curMs, cmd.readN(ci, 1).toStr())
+                curMs += typeMs
+                continue
+            }
+            if inSpace {
+                inSpace = false
+                tokenIsFlag = b == 45
+            }
+            if b == 34 || b == 39 {
+                inQuote = true
+                quoteByte = b
+                rec.addEvent(curMs, castHighlightCmdChar(cmd, ci, true, tokenIdx, tokenIsFlag))
+                curMs += typeMs
+                continue
+            }
+            rec.addEvent(curMs, castHighlightCmdChar(cmd, ci, false, tokenIdx, tokenIsFlag))
+            curMs += typeMs
+        }
+        rec.addEvent(curMs, "\r\n")
+        curMs += 120
+
+        # Execute real command inside a real PTY with exact cols x rows
+        h = term.ptySpawn(cmd, cols, rows)
+        if h > 0 {
+            outBuf = StrBuf()
+            for k in range(1500) {
+                chunk = term.ptyRead(h, 20)
+                if len(chunk) > 0 {
+                    outBuf.append(chunk)
+                }
+                if !term.ptyAlive(h) {
+                    for d in range(6) {
+                        tail = term.ptyRead(h, 15)
+                        if len(tail) == 0 { break }
+                        outBuf.append(tail)
+                    }
+                    break
+                }
+            }
+            term.ptyClose(h)
+            captured = outBuf.str()
+            if len(captured) > 0 {
+                # Emit output line-by-line with short cadence so scrolling feels smooth
+                lines = captured.split("\n")
+                for li in range(len(lines)) {
+                    seg = lines[li]
+                    if li + 1 < len(lines) { seg = seg + "\n" }
+                    if seg != "" {
+                        rec.addEvent(curMs, seg)
+                        curMs += 28
+                    }
+                }
+            }
+        }
+        curMs += holdMs
+    }
+    # Final resting prompt
+    rec.addEvent(curMs, promptPrefix)
+    return rec
+}
+
+func castBuildFrames(rec: CastRecording, theme: TermTheme, speed: float, minFrameMs: int, endHoldMs: int) -> list<VtFrame> {
+    vt = VtScreen(rec.cols, rec.rows, theme)
+    spd = speed
+    if spd <= 0.0 { spd = 1.0 }
+    minGap = minFrameMs
+    if minGap <= 0 { minGap = 40 }
+    tailHold = endHoldMs
+    if tailHold <= 0 { tailHold = 1600 }
+
+    frames = list<VtFrame>()
+    if len(rec.events) == 0 {
+        f0 = vt.snapshot(0)
+        f0.durationMs = tailHold
+        frames.push(f0)
+        return frames
+    }
+
+    # Coalesce events within minGap into clean keyframes and deduplicate identical screen states
+    nEv = len(rec.events)
+    i = 0
+    while i < nEv {
+        tScaled = int(float(rec.events[i].timeMs) / spd)
+        vt.feed(rec.events[i].data)
+        j = i + 1
+        while j < nEv {
+            tNext = int(float(rec.events[j].timeMs) / spd)
+            if tNext - tScaled < minGap {
+                vt.feed(rec.events[j].data)
+                j += 1
+            } else {
+                break
+            }
+        }
+        snap = vt.snapshot(tScaled)
+        if len(frames) == 0 || frames[len(frames) - 1].digest != snap.digest {
+            frames.push(snap)
+        }
+        i = j
+    }
+
+    if len(frames) == 0 {
+        f0 = vt.snapshot(0)
+        f0.durationMs = tailHold
+        frames.push(f0)
+        return frames
+    }
+
+    for k in range(len(frames)) {
+        if k + 1 < len(frames) {
+            dur = frames[k + 1].tsMs - frames[k].tsMs
+            if dur < minGap { dur = minGap }
+            frames[k].durationMs = dur
+        } else {
+            frames[k].durationMs = tailHold
+        }
+    }
+    return frames
+}

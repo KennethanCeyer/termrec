@@ -1,0 +1,191 @@
+# Pure-up Animated GIF89a encoder with variable-width LZW compression and Netscape loop extension
+
+import file
+import TermTheme from theme
+import VtFrame from vt
+import RasterPalette, RasterFrame, rasterFrame from raster
+
+class GifBitWriter {
+    buf: list<int>
+    subBlock: list<int>
+    acc: int
+    accBits: int
+
+    func init() {
+        this.buf = list<int>()
+        this.subBlock = list<int>()
+        this.acc = 0
+        this.accBits = 0
+    }
+
+    func flushSubBlock() {
+        n = len(this.subBlock)
+        if n == 0 { return }
+        this.buf.push(n)
+        for i in range(n) {
+            this.buf.push(this.subBlock[i])
+        }
+        this.subBlock.clear()
+    }
+
+    func pushByte(b: int) {
+        this.subBlock.push(b & 255)
+        if len(this.subBlock) == 255 {
+            this.flushSubBlock()
+        }
+    }
+
+    func writeBits(code: int, width: int) {
+        this.acc = this.acc | (code << this.accBits)
+        this.accBits += width
+        while this.accBits >= 8 {
+            this.pushByte(this.acc & 255)
+            this.acc = this.acc >> 8
+            this.accBits -= 8
+        }
+    }
+
+    func finish() {
+        if this.accBits > 0 {
+            this.pushByte(this.acc & 255)
+            this.acc = 0
+            this.accBits = 0
+        }
+        this.flushSubBlock()
+        this.buf.push(0)
+    }
+}
+
+func gifPushU16Le(out: list<int>, v: int) {
+    out.push(v & 255)
+    out.push((v >> 8) & 255)
+}
+
+func gifPushAscii(out: list<int>, s: str) {
+    for i in range(len(s)) {
+        out.push(s.byteAt(i))
+    }
+}
+
+func gifLzwCompress(pixels: list<int>) -> list<int> {
+    # 8-bit LZW (minCodeSize=8, clearCode=256, eoiCode=257)
+    bw = GifBitWriter()
+    clearCode = 256
+    eoiCode = 257
+    codeSize = 9
+    nextCode = 258
+    dict = Map<int, int>()
+
+    bw.writeBits(clearCode, codeSize)
+    n = len(pixels)
+    if n == 0 {
+        bw.writeBits(eoiCode, codeSize)
+        bw.finish()
+        return bw.buf
+    }
+
+    prefix = pixels[0] & 255
+    for i in range(1, n) {
+        k = pixels[i] & 255
+        key = (prefix << 8) | k
+        if dict.has(key) {
+            prefix = dict[key]
+        } else {
+            bw.writeBits(prefix, codeSize)
+            if nextCode < 4096 {
+                dict[key] = nextCode
+                nextCode += 1
+                if nextCode > (1 << codeSize) && codeSize < 12 {
+                    codeSize += 1
+                }
+            } else {
+                bw.writeBits(clearCode, codeSize)
+                dict.clear()
+                codeSize = 9
+                nextCode = 258
+            }
+            prefix = k
+        }
+    }
+    bw.writeBits(prefix, codeSize)
+    bw.writeBits(eoiCode, codeSize)
+    bw.finish()
+    return bw.buf
+}
+
+func gifEncodeFrames(frames: list<VtFrame>, theme: TermTheme, scale: int, showChrome: bool) -> list<int> {
+    out = list<int>()
+    if len(frames) == 0 { return out }
+
+    pal = RasterPalette(theme)
+    r0 = rasterFrame(frames[0], theme, pal, scale, showChrome)
+    w = r0.width
+    h = r0.height
+
+    # GIF89a Header
+    gifPushAscii(out, "GIF89a")
+    # Logical Screen Descriptor: width, height, packed (GCT=1, colorRes=7, sort=0, size=7 -> 256 colors = 0xF7), bg=0, aspect=0
+    gifPushU16Le(out, w)
+    gifPushU16Le(out, h)
+    out.push(247)
+    out.push(0)
+    out.push(0)
+
+    # Global Color Table (256 * 3 = 768 bytes)
+    for i in range(768) {
+        out.push(pal.rgb[i] & 255)
+    }
+
+    # NETSCAPE2.0 Application Extension (infinite loop)
+    out.push(33)
+    out.push(255)
+    out.push(11)
+    gifPushAscii(out, "NETSCAPE2.0")
+    out.push(3)
+    out.push(1)
+    gifPushU16Le(out, 0)
+    out.push(0)
+
+    for fi in range(len(frames)) {
+        rf = r0
+        if fi > 0 {
+            rf = rasterFrame(frames[fi], theme, pal, scale, showChrome)
+        }
+        delayCs = rf.delayMs // 10
+        if delayCs < 2 { delayCs = 2 }
+
+        # Graphic Control Extension
+        out.push(33)
+        out.push(249)
+        out.push(4)
+        out.push(4)
+        gifPushU16Le(out, delayCs)
+        out.push(0)
+        out.push(0)
+
+        # Image Descriptor
+        out.push(44)
+        gifPushU16Le(out, 0)
+        gifPushU16Le(out, 0)
+        gifPushU16Le(out, w)
+        gifPushU16Le(out, h)
+        out.push(0)
+
+        # LZW Minimum Code Size = 8
+        out.push(8)
+        lzw = gifLzwCompress(rf.pixels)
+        for j in range(len(lzw)) {
+            out.push(lzw[j])
+        }
+    }
+
+    # GIF Trailer
+    out.push(59)
+    return out
+}
+
+func gifWriteFile(frames: list<VtFrame>, theme: TermTheme, scale: int, showChrome: bool, outPath: str) -> bool {
+    bytes = gifEncodeFrames(frames, theme, scale, showChrome)
+    if len(bytes) == 0 { return false }
+    return file.writeByteList(outPath, bytes) == len(bytes)
+}

@@ -1,0 +1,174 @@
+# Tests for multi-terminal theme, palette, and font auto-detection (Windows Terminal, iTerm2, PuTTY, upterm, OSC, COLORFGBG)
+
+import os
+import file
+import path
+import process
+import rgbToHex, parseHexRgb, isValidHexColor, parseOscRgb, parsePuttyTriple, themeBuiltinNames, themeByName, themeResolve256, themeParseWindowsTerminal, themeParseUpterm, themeParsePutty, themeParseItermJson, themeDetect, themeMinimalDark from theme
+
+func clearThemeEnv() {
+    os.setEnv("TERMREC_UPTERM_CONFIG", "")
+    os.setEnv("TERMREC_ITERM_PROFILE", "")
+    os.setEnv("TERMREC_PUTTY_SESSION", "")
+    os.setEnv("TERMREC_WT_SETTINGS", "")
+    os.setEnv("TERM_PROGRAM", "")
+    os.setEnv("ITERM_PROFILE", "")
+    os.setEnv("WT_SESSION", "")
+    os.setEnv("WT_PROFILE_ID", "")
+    os.setEnv("COLORFGBG", "")
+    os.setEnv("TERMREC_NO_OSC", "1")
+}
+
+test "color helpers, hex parsing, OSC reply parsing, and 256-color palette" {
+    assertEq(rgbToHex(16, 18, 22), "#101216")
+    assertEq(rgbToHex(-5, 300, 128), "#00ff80")
+    c1 = parseHexRgb("#101216")
+    assertEq(c1[0], 16)
+    assertEq(c1[1], 18)
+    assertEq(c1[2], 22)
+    c2 = parseHexRgb("#fff")
+    assertEq(c2[0], 255)
+    assertEq(c2[1], 255)
+    assertEq(c2[2], 255)
+    cBad = parseHexRgb("zzz")
+    assertEq(cBad[0], 0)
+
+    assertTrue(isValidHexColor("#abcdef"))
+    assertTrue(isValidHexColor("#0f8"))
+    assertFalse(isValidHexColor("123456"))
+    assertFalse(isValidHexColor("#12345g"))
+
+    assertEq(parseOscRgb("\x1b]11;rgb:1a1a/1b1b/2626"), "#1a1b26")
+    assertEq(parseOscRgb("no-color-here"), "")
+    assertEq(parsePuttyTriple("16, 18, 22"), "#101216")
+    assertEq(parsePuttyTriple("bad"), "")
+
+    assertEq(len(themeBuiltinNames()), 5)
+    assertTrue(themeByName("minimal-dark").isSome())
+    assertTrue(themeByName("minimal-light").isSome())
+    assertTrue(themeByName("nord").isSome())
+    assertTrue(themeByName("dracula").isSome())
+    assertTrue(themeByName("tokyo-night").isSome())
+    assertTrue(themeByName("unknown-xyz").isNil())
+
+    th = themeMinimalDark()
+    assertEq(themeResolve256(th, 0), th.palette[0])
+    assertEq(themeResolve256(th, 196), "#ff0000")
+    assertEq(themeResolve256(th, 232), "#080808")
+    assertEq(themeResolve256(th, 255), "#eeeeee")
+}
+
+test "detects Windows Terminal, iTerm2, PuTTY, upterm, and COLORFGBG configs" {
+    root = path.join(file.tempDir(), "termrec_th_" + str(os.pid()))
+    process.exec("rm -rf '" + root + "'")
+    file.mkdirAll(root)
+    os.setEnv("HOME", path.join(root, "emptyhome"))
+    file.mkdirAll(path.join(root, "emptyhome"))
+    clearThemeEnv()
+
+    # 1. Windows Terminal settings.json
+    wtFile = path.join(root, "wt_settings.json")
+    file.writeAll(wtFile, """{
+  "defaultProfile": "{guid-1}",
+  "profiles": {
+    "defaults": { "font": { "face": "Cascadia Code", "size": 15 } },
+    "list": [
+      { "guid": "{guid-1}", "colorScheme": "CustomWT", "font": { "face": "JetBrains Mono", "size": 16 } }
+    ]
+  },
+  "schemes": [
+    {
+      "name": "CustomWT",
+      "background": "#0d1117",
+      "foreground": "#c9d1d9",
+      "cursorColor": "#58a6ff",
+      "black": "#010409",
+      "red": "#ff7b72",
+      "green": "#3fb950",
+      "brightWhite": "#ffffff"
+    }
+  ]
+}""")
+    wtOpt = themeParseWindowsTerminal(wtFile)
+    assertTrue(wtOpt.isSome())
+    wt = wtOpt.expect("wt")
+    assertEq(wt.name, "CustomWT")
+    assertEq(wt.bg, "#0d1117")
+    assertEq(wt.fg, "#c9d1d9")
+    assertEq(wt.cursor, "#58a6ff")
+    assertEq(wt.fontSize, 16)
+    assertTrue(wt.fontFamily.contains("JetBrains Mono"))
+    assertEq(wt.palette[2], "#3fb950")
+
+    # 2. iTerm2 JSON dynamic profile
+    itFile = path.join(root, "iterm.json")
+    file.writeAll(itFile, """{
+  "Name": "MyITerm",
+  "Normal Font": "MesloLGS NF 15",
+  "Background Color": { "Red Component": 0.0, "Green Component": 0.0, "Blue Component": 0.0 },
+  "Foreground Color": { "Red Component": 1.0, "Green Component": 1.0, "Blue Component": 1.0 },
+  "Cursor Color": { "Red Component": 0.0, "Green Component": 1.0, "Blue Component": 0.0 },
+  "Ansi 1 Color": { "Red Component": 1.0, "Green Component": 0.0, "Blue Component": 0.0 }
+}""")
+    itOpt = themeParseItermJson(itFile)
+    assertTrue(itOpt.isSome())
+    it = itOpt.expect("iterm")
+    assertEq(it.name, "MyITerm")
+    assertEq(it.bg, "#000000")
+    assertEq(it.fg, "#ffffff")
+    assertEq(it.cursor, "#00ff00")
+    assertEq(it.palette[1], "#ff0000")
+    assertEq(it.fontSize, 15)
+    assertTrue(it.fontFamily.contains("MesloLGS NF"))
+
+    # 3. PuTTY session file
+    puFile = path.join(root, "DefaultSession")
+    file.writeAll(puFile, "Font=Consolas\nFontHeight=13\nColour0=240,240,240\nColour2=16,18,22\nColour5=255,255,255\nColour8=220,50,47\n")
+    puOpt = themeParsePutty(puFile)
+    assertTrue(puOpt.isSome())
+    pu = puOpt.expect("putty")
+    assertEq(pu.bg, "#101216")
+    assertEq(pu.fg, "#f0f0f0")
+    assertEq(pu.fontSize, 13)
+    assertTrue(pu.fontFamily.contains("Consolas"))
+    assertEq(pu.palette[2], "#dc322f")
+
+    # 4. upterm JSON config
+    upFile = path.join(root, "upterm.json")
+    file.writeAll(upFile, """{"name":"upterm-mono","background":"#09090b","foreground":"#fafafa","cursor":"#a1a1aa","fontFamily":"Fira Code","fontSize":15,"palette":["#09090b","#ef4444"]}""")
+    upOpt = themeParseUpterm(upFile)
+    assertTrue(upOpt.isSome())
+    ut = upOpt.expect("upterm")
+    assertEq(ut.name, "upterm-mono")
+    assertEq(ut.bg, "#09090b")
+    assertEq(ut.fontSize, 15)
+    assertTrue(ut.fontFamily.contains("Fira Code"))
+
+    # Auto-detection routing priority
+    clearThemeEnv()
+    os.setEnv("TERMREC_UPTERM_CONFIG", upFile)
+    assertEq(themeDetect().name, "upterm-mono")
+
+    clearThemeEnv()
+    os.setEnv("TERMREC_ITERM_PROFILE", itFile)
+    assertEq(themeDetect().name, "MyITerm")
+
+    clearThemeEnv()
+    os.setEnv("TERMREC_PUTTY_SESSION", puFile)
+    assertEq(themeDetect().bg, "#101216")
+
+    clearThemeEnv()
+    os.setEnv("TERMREC_WT_SETTINGS", wtFile)
+    assertEq(themeDetect().name, "CustomWT")
+
+    clearThemeEnv()
+    os.setEnv("COLORFGBG", "0;15")
+    # Note: on WSL with Windows Terminal present, WT detection runs before COLORFGBG; verify non-nil invalid files too
+    assertTrue(themeParseWindowsTerminal(path.join(root, "missing.json")).isNil())
+    assertTrue(themeParseUpterm(path.join(root, "missing.json")).isNil())
+    assertTrue(themeParsePutty(path.join(root, "missing.putty")).isNil())
+    assertTrue(themeParseItermJson(path.join(root, "missing.iterm")).isNil())
+
+    clearThemeEnv()
+    process.exec("rm -rf '" + root + "'")
+}

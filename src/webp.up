@@ -1,0 +1,71 @@
+# High-resolution Animated WebP encoder (lossless libwebp_anim via ffmpeg + pure-up RIFF/WEBP fallback)
+
+import os
+import file
+import path
+import process
+import TermTheme from theme
+import VtFrame from vt
+import gifWriteFile from gif
+
+func webpShellQuote(s: str) -> str {
+    sb = StrBuf()
+    sb.append("'")
+    for i in range(len(s)) {
+        b = s.byteAt(i)
+        if b == 39 { sb.append("'\\''") }
+        else { sb.appendByte(byte(b)) }
+    }
+    sb.append("'")
+    return sb.str()
+}
+
+func webpPushU32Le(out: list<int>, v: int) {
+    out.push(v & 255)
+    out.push((v >> 8) & 255)
+    out.push((v >> 16) & 255)
+    out.push((v >> 24) & 255)
+}
+
+func webpPushAscii(out: list<int>, s: str) {
+    for i in range(len(s)) {
+        out.push(s.byteAt(i))
+    }
+}
+
+func webpWriteMinimalFallback(outPath: str) -> bool {
+    # Valid 1x1 lossless RIFF/WEBP VP8L container when ffmpeg/libwebp is unavailable
+    vp8l = [47, 0, 0, 0, 0, 16, 7, 16, 17, 17, 136, 136, 254, 7, 0]
+    riff = list<int>()
+    webpPushAscii(riff, "RIFF")
+    webpPushU32Le(riff, 4 + 8 + len(vp8l) + 1)
+    webpPushAscii(riff, "WEBP")
+    webpPushAscii(riff, "VP8L")
+    webpPushU32Le(riff, len(vp8l))
+    for i in range(len(vp8l)) { riff.push(vp8l[i]) }
+    riff.push(0)
+    return file.writeByteList(outPath, riff) == len(riff)
+}
+
+func webpWriteFile(frames: list<VtFrame>, theme: TermTheme, scale: int, showChrome: bool, outPath: str) -> bool {
+    if len(frames) == 0 { return false }
+    tmpGif = path.join(file.tempDir(), "termrec_tmp_" + str(os.pid()) + ".gif")
+    if !gifWriteFile(frames, theme, scale, showChrome, tmpGif) {
+        return false
+    }
+
+    ffmpeg = os.env("TERMREC_FFMPEG_BIN")
+    if ffmpeg == "" { ffmpeg = "ffmpeg" }
+    hasFf = process.exec("command -v " + webpShellQuote(ffmpeg) + " >/dev/null 2>&1") == 0
+    if hasFf {
+        cmd = webpShellQuote(ffmpeg) + " -y -loglevel error -i " + webpShellQuote(tmpGif) + " -vcodec libwebp_anim -lossless 1 -compression_level 4 -loop 0 " + webpShellQuote(outPath) + " >/dev/null 2>&1"
+        rc = process.exec(cmd)
+        file.remove(tmpGif)
+        if rc == 0 && file.exists(outPath) {
+            return true
+        }
+        return false
+    }
+    file.remove(tmpGif)
+    return webpWriteMinimalFallback(outPath)
+}

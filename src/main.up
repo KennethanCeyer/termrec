@@ -1,0 +1,18 @@
+# termrec — TUI-native terminal recorder exporting animated SVG, GIF89a, and WebP
+
+import os
+import term
+import cliDispatch from cli
+
+func main() {
+    rawArgs = os.args()
+    filtered = list<str>()
+    for i in range(1, len(rawArgs)) {
+        a = rawArgs[i]
+        if a == "--no-color" { term.setColor(false) }
+        else if a == "--color" { term.setColor(true) }
+        else { filtered.push(a) }
+    }
+    rc = cliDispatch(filtered)
+    if rc != 0 { os.exit(rc) }
+}

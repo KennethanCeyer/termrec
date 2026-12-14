@@ -1,0 +1,95 @@
+# Tests for VT100/ANSI screen emulator, alternate buffer, UTF-8, asciicast v2, and PTY recording
+
+import os
+import file
+import path
+import process
+import themeMinimalDark from theme
+import VtScreen from vt
+import CastRecording, castSave, castLoad, castRecordPty, castRunScripted, castBuildFrames from cast
+
+test "VT100 emulator handles SGR 16/256/RGB, cursor motion, erase, scroll, UTF-8, and alt screen" {
+    th = themeMinimalDark()
+    vt = VtScreen(40, 6, th)
+
+    # SGR styles + 16/256/24-bit colors + UTF-8 box drawing
+    vt.feed("\x1b[1;32mOK\x1b[0m \x1b[38;5;196mRED256\x1b[0m \x1b[38;2;10;20;30mRGB\x1b[48;2;250;250;250mBG\x1b[0m\r\n")
+    vt.feed("─█░ \x1b[2;3;4;7mSTYLE\x1b[22;23;24;27m\r\n")
+    lines = vt.plainLines()
+    assertEq(lines[0], "OK RED256 RGBBG")
+    assertTrue(lines[1].startsWith("─█░ STYLE"))
+    assertEq(vt.fgs[0], th.palette[2])
+    assertEq(vt.attrs[0] & 1, 1)
+    assertEq(vt.fgs[3], "#ff0000")
+    assertEq(vt.fgs[10], "#0a141e")
+    assertEq(vt.bgs[13], "#fafafa")
+
+    # Cursor movement, save/restore, erase line/display, backspace, tab, OSC title skip, charset skip
+    vt.feed("\x1b]0;Window Title\x07\x1b(B\x1b[3;1Habc\x08X\tZ\x1b[s\x1b[1C!\x1b[u?\x1b[0K")
+    lines2 = vt.plainLines()
+    assertTrue(lines2[2].startsWith("abX"))
+    assertTrue(lines2[2].contains("Z?"))
+
+    # Full CSI cursor motion & erase modes (A/B/C/D/E/F/G/1K/2K/0J/1J/2J)
+    vt.feed("\x1b[4;5H*\x1b[1A^\x1b[1B_\x1b[2D<\x1b[2C>\x1b[1Erow\x1b[1Ftop\x1b[10Gcol")
+    vt.feed("\x1b[1K\x1b[2K\x1b[0J\x1b[1J")
+    vt.feed("\x1b[1;1H\x1b[1;32mOK\x1b[0m \x1b[38;5;196mRED256\x1b[0m \x1b[38;2;10;20;30mRGB\x1b[48;2;250;250;250mBG\x1b[0m")
+
+    # Bright colors (90..97, 100..107) and 256-color bg (48;5;N) + wide char wrap
+    vt.feed("\x1b[2;1H\x1b[92;100mB\x1b[48;5;236mC\x1b[39;49m" + chr(0xFF21))
+
+    # Alternate screen buffer (?1049h / ?1049l) preserves primary screen
+    vt.feed("\x1b[?1049h\x1b[?25lALT TUI SCREEN")
+    assertFalse(vt.cursorVisible)
+    assertEq(vt.plainLines()[0], "ALT TUI SCREEN")
+    vt.feed("\x1b[?25h\x1b[?1049l")
+    assertTrue(vt.cursorVisible)
+    assertTrue(vt.plainLines()[0].startsWith("OK RED256 RGBBG"))
+
+    # Scroll up when writing beyond bottom row
+    vt.feed("\x1b[6;1HL6\r\nL7\r\nL8")
+    lines3 = vt.plainLines()
+    assertEq(lines3[5], "L8")
+
+    snap = vt.snapshot(500)
+    assertEq(snap.cols, 40)
+    assertEq(snap.rows, 6)
+    assertTrue(len(snap.digest) == 64)
+}
+
+test "asciicast v2 save/load, live PTY recording, scripted PTY capture, and frame deduplication" {
+    root = path.join(file.tempDir(), "termrec_vt_" + str(os.pid()))
+    process.exec("rm -rf '" + root + "'")
+    file.mkdirAll(root)
+    th = themeMinimalDark()
+
+    # Live PTY capture of colored output
+    rec = castRecordPty("printf '\\033[1;32mhello\\033[0m pty\\n'", 60, 12, "live-test", th, false, 500)
+    assertGt(len(rec.events), 0)
+    castFile = path.join(root, "live.cast")
+    assertTrue(castSave(rec, castFile))
+
+    loadedOpt = castLoad(castFile, th)
+    assertTrue(loadedOpt.isSome())
+    loaded = loadedOpt.expect("cast")
+    assertEq(loaded.cols, 60)
+    assertEq(loaded.rows, 12)
+    assertEq(loaded.title, "live-test")
+    assertEq(len(loaded.events), len(rec.events))
+
+    frames = castBuildFrames(loaded, th, 1.0, 20, 800)
+    assertGt(len(frames), 0)
+    last = frames[len(frames) - 1]
+    assertEq(last.durationMs, 800)
+
+    # Scripted PTY capture
+    srec = castRunScripted(["echo step-one", ":clear", "echo step-two"], 60, 12, "script-demo", th, "$ ", 10, 100)
+    assertGt(len(srec.events), 5)
+    sframes = castBuildFrames(srec, th, 1.0, 40, 500)
+    assertGt(len(sframes), 2)
+
+    # Missing cast file returns nil cleanly
+    assertTrue(castLoad(path.join(root, "missing.cast"), th).isNil())
+
+    process.exec("rm -rf '" + root + "'")
+}

@@ -1,0 +1,199 @@
+# Software HiDPI pixel rasterizer and 256-color palette quantizer for GIF89a and WebP
+
+import TermTheme, parseHexRgb from theme
+import VtFrame from vt
+import fontGlyphHex, fontHexByte from font8x16
+
+class RasterPalette {
+    rgb: list<int>
+    hexToIdx: Map<str, int>
+
+    func init(theme: TermTheme) {
+        this.rgb = listFill(768, 0)
+        this.hexToIdx = Map<str, int>()
+        # Reserve slots 0..20 for exact theme & 16 ANSI colors
+        seeds = [theme.bg, theme.fg, theme.cursor, theme.border, theme.chromeBg]
+        for i in range(len(theme.palette)) {
+            seeds.push(theme.palette[i])
+        }
+        idx = 0
+        for i in range(len(seeds)) {
+            if idx >= 24 { break }
+            c = parseHexRgb(seeds[i])
+            this.setSlot(idx, c[0], c[1], c[2], seeds[i])
+            idx += 1
+        }
+        # Fill 24..239 with 6x6x6 RGB cube (216 colors)
+        levels = [0, 51, 102, 153, 204, 255]
+        for r in range(6) {
+            for g in range(6) {
+                for b in range(6) {
+                    this.setSlot(idx, levels[r], levels[g], levels[b], "")
+                    idx += 1
+                }
+            }
+        }
+        # Fill 240..255 with crisp grayscale ramp
+        for k in range(16) {
+            gv = k * 17
+            this.setSlot(240 + k, gv, gv, gv, "")
+        }
+    }
+
+    func setSlot(slot: int, r: int, g: int, b: int, hexKey: str) {
+        base = slot * 3
+        this.rgb[base] = r
+        this.rgb[base + 1] = g
+        this.rgb[base + 2] = b
+        if hexKey != "" && !this.hexToIdx.has(hexKey) {
+            this.hexToIdx[hexKey] = slot
+        }
+    }
+
+    func nearest(hexStr: str) -> int {
+        if this.hexToIdx.has(hexStr) { return this.hexToIdx[hexStr] }
+        c = parseHexRgb(hexStr)
+        r = c[0]
+        g = c[1]
+        b = c[2]
+        bestIdx = 0
+        bestDist = 999999999
+        for i in range(256) {
+            base = i * 3
+            dr = r - this.rgb[base]
+            dg = g - this.rgb[base + 1]
+            db = b - this.rgb[base + 2]
+            dist = dr * dr + dg * dg + db * db
+            if dist < bestDist {
+                bestDist = dist
+                bestIdx = i
+                if dist == 0 { break }
+            }
+        }
+        this.hexToIdx[hexStr] = bestIdx
+        return bestIdx
+    }
+}
+
+class RasterFrame {
+    width: int
+    height: int
+    delayMs: int
+    pixels: list<int>
+
+    func init(width: int, height: int, delayMs: int, pixels: list<int>) {
+        this.width = width
+        this.height = height
+        this.delayMs = delayMs
+        this.pixels = pixels
+    }
+}
+
+func rasterFillRect(pix: list<int>, w: int, h: int, x0: int, y0: int, rw: int, rh: int, colorIdx: int) {
+    xs = clamp(x0, 0, w)
+    xe = clamp(x0 + rw, 0, w)
+    ys = clamp(y0, 0, h)
+    ye = clamp(y0 + rh, 0, h)
+    for y in range(ys, ye) {
+        rowOff = y * w
+        for x in range(xs, xe) {
+            pix[rowOff + x] = colorIdx
+        }
+    }
+}
+
+func rasterFrame(fr: VtFrame, theme: TermTheme, pal: RasterPalette, scale: int, showChrome: bool) -> RasterFrame {
+    sc = clamp(scale, 1, 2)
+    cellW = 8 * sc
+    cellH = 16 * sc
+    padX = 14 * sc
+    padY = 12 * sc
+    chromeH = 0
+    if showChrome { chromeH = 26 * sc }
+
+    w = padX * 2 + fr.cols * cellW
+    h = chromeH + padY * 2 + fr.rows * cellH
+
+    bgIdx = pal.nearest(theme.bg)
+    fgDef = pal.nearest(theme.fg)
+    curIdx = pal.nearest(theme.cursor)
+    brdIdx = pal.nearest(theme.border)
+    chrIdx = pal.nearest(theme.chromeBg)
+
+    pix = listFill(w * h, bgIdx)
+
+    # Window border & chrome header
+    rasterFillRect(pix, w, h, 0, 0, w, sc, brdIdx)
+    rasterFillRect(pix, w, h, 0, h - sc, w, sc, brdIdx)
+    rasterFillRect(pix, w, h, 0, 0, sc, h, brdIdx)
+    rasterFillRect(pix, w, h, w - sc, 0, sc, h, brdIdx)
+
+    if showChrome {
+        rasterFillRect(pix, w, h, sc, sc, w - sc * 2, chromeH - sc, chrIdx)
+        rasterFillRect(pix, w, h, 0, chromeH - sc, w, sc, brdIdx)
+        # Minimal monochrome window indicator squares
+        dotS = 5 * sc
+        dotY = 10 * sc
+        rasterFillRect(pix, w, h, 12 * sc, dotY, dotS, dotS, brdIdx)
+        rasterFillRect(pix, w, h, 22 * sc, dotY, dotS, dotS, brdIdx)
+        rasterFillRect(pix, w, h, 32 * sc, dotY, dotS, dotS, brdIdx)
+    }
+
+    for r in range(fr.rows) {
+        base = r * fr.cols
+        py0 = chromeH + padY + r * cellH
+        for c in range(fr.cols) {
+            idx = base + c
+            g = fr.glyphs[idx]
+            if g == "" { continue }
+            px0 = padX + c * cellW
+            at = fr.attrs[idx]
+            fgHex = fr.fgs[idx]
+            if fgHex == "" { fgHex = theme.fg }
+            bgHex = fr.bgs[idx]
+            if (at & 16) != 0 {
+                tmp = fgHex
+                if bgHex == "" { fgHex = theme.bg }
+                else { fgHex = bgHex }
+                bgHex = tmp
+            }
+
+            if bgHex != "" {
+                rasterFillRect(pix, w, h, px0, py0, cellW, cellH, pal.nearest(bgHex))
+            }
+
+            if g != " " {
+                fIdx = pal.nearest(fgHex)
+                if (at & 2) != 0 && fgHex == theme.fg {
+                    fIdx = pal.nearest(theme.palette[8])
+                }
+                hexRows = fontGlyphHex(g)
+                isBold = (at & 1) != 0
+                for gy in range(16) {
+                    bits = fontHexByte(hexRows, gy)
+                    if bits == 0 { continue }
+                    for gx in range(8) {
+                        mask = 1 << (7 - gx)
+                        if (bits & mask) != 0 {
+                            rasterFillRect(pix, w, h, px0 + gx * sc, py0 + gy * sc, sc, sc, fIdx)
+                            if isBold && gx + 1 < 8 {
+                                rasterFillRect(pix, w, h, px0 + (gx + 1) * sc, py0 + gy * sc, sc, sc, fIdx)
+                            }
+                        }
+                    }
+                }
+                if (at & 8) != 0 {
+                    rasterFillRect(pix, w, h, px0, py0 + 14 * sc, cellW, sc, fIdx)
+                }
+            }
+        }
+    }
+
+    if fr.cursorVisible && fr.curRow >= 0 && fr.curRow < fr.rows && fr.curCol >= 0 && fr.curCol < fr.cols {
+        cx = padX + fr.curCol * cellW
+        cy = chromeH + padY + fr.curRow * cellH + sc
+        rasterFillRect(pix, w, h, cx, cy, cellW, cellH - sc * 2, curIdx)
+    }
+
+    return RasterFrame(w, h, fr.durationMs, pix)
+}

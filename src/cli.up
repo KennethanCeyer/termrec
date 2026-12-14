@@ -1,0 +1,289 @@
+# Minimal CLI dispatcher for termrec (`rec`, `render`, `detect`, `themes`, `inspect`, `help`, `version`)
+
+import os
+import file
+import path
+import term
+import TermTheme, themeDetect, themeByName, themeBuiltinNames from theme
+import CastRecording, castSave, castLoad, castRecordPty, castRunScripted, castBuildFrames from cast
+import svgWriteFile from svg
+import gifWriteFile from gif
+import webpWriteFile from webp
+
+func cliInferFormat(outPath: str, explicitFmt: str) -> str {
+    if explicitFmt != "" { return explicitFmt.toLower().trim() }
+    lo = outPath.toLower()
+    if lo.endsWith(".svg") { return "svg" }
+    if lo.endsWith(".gif") { return "gif" }
+    if lo.endsWith(".webp") { return "webp" }
+    if lo.endsWith(".cast") { return "cast" }
+    return "svg"
+}
+
+func cliResolveTheme(themeArg: str, fontOverride: str, fontSizeOverride: int) -> TermTheme {
+    th = themeDetect()
+    if themeArg != "" && themeArg != "auto" {
+        found = themeByName(themeArg)
+        if found.isSome() {
+            th = found.expect("theme")
+        }
+    }
+    if fontOverride != "" {
+        th.fontFamily = fontOverride + ", ui-monospace, monospace"
+    }
+    if fontSizeOverride > 0 {
+        th.fontSize = clamp(fontSizeOverride, 10, 28)
+    }
+    return th
+}
+
+func cliExportRecording(rec: CastRecording, theme: TermTheme, outPath: str, fmt: str, scale: int, speed: float, showChrome: bool) -> bool {
+    if fmt == "cast" {
+        return castSave(rec, outPath)
+    }
+    frames = castBuildFrames(rec, theme, speed, 45, 1800)
+    if fmt == "svg" {
+        return svgWriteFile(frames, theme, rec.title, showChrome, outPath)
+    }
+    if fmt == "gif" {
+        return gifWriteFile(frames, theme, scale, showChrome, outPath)
+    }
+    if fmt == "webp" {
+        return webpWriteFile(frames, theme, scale, showChrome, outPath)
+    }
+    return false
+}
+
+func cliPrintHelp() {
+    print(term.bold(term.cyan("termrec")) + "  " + term.dim("0.1.0 - TUI-native terminal recorder"))
+    print(term.gray(term.hr(52)))
+    print("")
+    print(term.bold(term.cyan("commands")))
+    print("  " + term.bold("rec") + " " + term.dim("<out> [-c cmd]") + "      record PTY session to svg, gif, webp, or cast")
+    print("  " + term.bold("render") + " " + term.dim("<in.cast> <out>") + "  re-render a .cast recording with any theme/format")
+    print("  " + term.bold("detect") + "                  show detected terminal theme, colors, and font")
+    print("  " + term.bold("themes") + "                  list built-in color themes")
+    print("  " + term.bold("inspect") + " " + term.dim("<file.cast>") + "     inspect dimensions, events, and duration")
+    print("")
+    print(term.bold(term.cyan("options")))
+    print("  " + term.yellow("--theme <name|auto>") + "     auto, minimal-dark, minimal-light, nord, dracula, tokyo-night")
+    print("  " + term.yellow("--cols <n> --rows <n>") + "   terminal size (default: current TTY or 80x24)")
+    print("  " + term.yellow("--font <face>") + "           override font family")
+    print("  " + term.yellow("--font-size <px>") + "        override font size (10..28)")
+    print("  " + term.yellow("--scale <1|2>") + "           HiDPI pixel scale for gif/webp (default: 2)")
+    print("  " + term.yellow("--speed <float>") + "         playback speed multiplier (default: 1.0)")
+    print("  " + term.yellow("--title <text>") + "          window title bar label")
+    print("  " + term.yellow("--script <file>") + "         record scripted commands line-by-line in a PTY")
+    print("  " + term.yellow("--prompt <text>") + "         prompt string for scripted mode")
+    print("  " + term.yellow("--no-chrome") + "             omit window header bar")
+    print("  " + term.yellow("--save-cast <path>") + "      also save lossless .cast alongside exported media")
+}
+
+func cliCmdDetect() -> int {
+    th = themeDetect()
+    print(term.bold(term.cyan("termrec detect")) + "  " + term.dim(th.source))
+    print(term.gray(term.hr(52)))
+    print("  " + term.dim("theme     ") + " " + term.bold(th.name))
+    print("  " + term.dim("bg / fg   ") + " " + term.cyan(th.bg) + term.dim(" / ") + term.cyan(th.fg))
+    print("  " + term.dim("cursor    ") + " " + term.yellow(th.cursor))
+    print("  " + term.dim("font      ") + " " + th.fontFamily)
+    print("  " + term.dim("fontSize  ") + " " + term.green(str(th.fontSize) + "px"))
+    print("  " + term.dim("size      ") + " " + term.bold(str(term.width()) + "x" + str(term.height())))
+    return 0
+}
+
+func cliCmdThemes() -> int {
+    print(term.bold(term.cyan("termrec themes")))
+    print(term.gray(term.hr(52)))
+    names = themeBuiltinNames()
+    for i in range(len(names)) {
+        t = themeByName(names[i]).expect("builtin")
+        print("  " + term.bold(names[i].padRight(16, " ")) + " " + term.cyan(t.bg) + term.dim(" / ") + term.yellow(t.fg))
+    }
+    return 0
+}
+
+func cliCmdInspect(args: list<str>) -> int {
+    if len(args) < 2 {
+        print(term.bold(term.red("err")) + "  cast file path required")
+        return 1
+    }
+    recOpt = castLoad(args[1], themeDetect())
+    if recOpt.isNil() {
+        print(term.bold(term.red("err")) + "  failed to load cast file: " + args[1])
+        return 1
+    }
+    rec = recOpt.expect("cast")
+    print(term.bold(term.cyan("termrec inspect")) + "  " + term.dim(args[1]))
+    print(term.gray(term.hr(52)))
+    print("  " + term.dim("size      ") + " " + term.bold(str(rec.cols) + "x" + str(rec.rows)))
+    print("  " + term.dim("events    ") + " " + term.cyan(str(len(rec.events))))
+    print("  " + term.dim("duration  ") + " " + term.green((float(rec.durationMs()) / 1000.0).toFloat(2) + "s"))
+    print("  " + term.dim("theme     ") + " " + term.bold(rec.themeName) + " " + term.dim("(" + rec.themeBg + " / " + rec.themeFg + ")"))
+    if rec.title != "" { print("  " + term.dim("title     ") + " " + term.yellow(rec.title)) }
+    return 0
+}
+
+func cliCmdRecord(args: list<str>) -> int {
+    outPath = ""
+    cmd = ""
+    scriptPath = ""
+    promptS = "\x1b[1;36m$\x1b[0m "
+    themeArg = "auto"
+    fontOv = ""
+    fontSz = 0
+    cols = term.width()
+    rows = term.height()
+    if cols < 40 { cols = 80 }
+    if rows < 12 { rows = 24 }
+    scale = 2
+    speed = 1.0
+    title = ""
+    fmtArg = ""
+    showChrome = true
+    saveCastPath = ""
+    passthrough = true
+
+    i = 1
+    while i < len(args) {
+        a = args[i]
+        if (a == "-c" || a == "--cmd") && i + 1 < len(args) { cmd = args[i + 1]; i += 2 }
+        else if a == "--script" && i + 1 < len(args) { scriptPath = args[i + 1]; i += 2 }
+        else if a == "--prompt" && i + 1 < len(args) { promptS = args[i + 1]; i += 2 }
+        else if a == "--theme" && i + 1 < len(args) { themeArg = args[i + 1]; i += 2 }
+        else if a == "--font" && i + 1 < len(args) { fontOv = args[i + 1]; i += 2 }
+        else if a == "--font-size" && i + 1 < len(args) { fontSz = args[i + 1].toInt(); i += 2 }
+        else if a == "--cols" && i + 1 < len(args) { cols = args[i + 1].toInt(); i += 2 }
+        else if a == "--rows" && i + 1 < len(args) { rows = args[i + 1].toInt(); i += 2 }
+        else if a == "--scale" && i + 1 < len(args) { scale = args[i + 1].toInt(); i += 2 }
+        else if a == "--speed" && i + 1 < len(args) { speed = args[i + 1].toFloat(); i += 2 }
+        else if a == "--title" && i + 1 < len(args) { title = args[i + 1]; i += 2 }
+        else if a == "--format" && i + 1 < len(args) { fmtArg = args[i + 1]; i += 2 }
+        else if a == "--save-cast" && i + 1 < len(args) { saveCastPath = args[i + 1]; i += 2 }
+        else if a == "--no-chrome" { showChrome = false; i += 1 }
+        else if a == "--quiet" || a == "-q" { passthrough = false; i += 1 }
+        else if !a.startsWith("-") && outPath == "" { outPath = a; i += 1 }
+        else { i += 1 }
+    }
+
+    if outPath == "" {
+        print(term.red("err") + "  output path required (example: termrec rec demo.svg -c \"ls -la\")")
+        return 1
+    }
+
+    th = cliResolveTheme(themeArg, fontOv, fontSz)
+    fmt = cliInferFormat(outPath, fmtArg)
+
+    rec = CastRecording(cols, rows, title, th)
+    if scriptPath != "" {
+        if !file.exists(scriptPath) {
+            print(term.red("err") + "  script file not found: " + scriptPath)
+            return 1
+        }
+        rawLines = file.readAll(scriptPath).split("\n")
+        steps = list<str>()
+        for li in range(len(rawLines)) {
+            ln = rawLines[li].trim()
+            if ln != "" && !ln.startsWith("#") { steps.push(ln) }
+        }
+        rec = castRunScripted(steps, cols, rows, title, th, promptS, 32, 850)
+    } else {
+        runCmd = cmd
+        if runCmd == "" {
+            sh = os.env("SHELL")
+            if sh == "" { sh = "/bin/sh" }
+            runCmd = sh
+        }
+        rec = castRecordPty(runCmd, cols, rows, title, th, passthrough, 2000)
+    }
+
+    if saveCastPath != "" {
+        castSave(rec, saveCastPath)
+    }
+    file.mkdirAll(path.dir(outPath))
+    ok = cliExportRecording(rec, th, outPath, fmt, scale, speed, showChrome)
+    if !ok {
+        print(term.red("err") + "  failed to export " + fmt + " to " + outPath)
+        return 1
+    }
+    print(term.green("ok") + "   recorded " + outPath + " (" + fmt + ", " + str(cols) + "x" + str(rows) + ", " + str(len(rec.events)) + " events, theme=" + th.name + ")")
+    return 0
+}
+
+func cliCmdRender(args: list<str>) -> int {
+    inPath = ""
+    outPath = ""
+    themeArg = "auto"
+    fontOv = ""
+    fontSz = 0
+    scale = 2
+    speed = 1.0
+    titleOv = ""
+    fmtArg = ""
+    showChrome = true
+
+    i = 1
+    while i < len(args) {
+        a = args[i]
+        if a == "--theme" && i + 1 < len(args) { themeArg = args[i + 1]; i += 2 }
+        else if a == "--font" && i + 1 < len(args) { fontOv = args[i + 1]; i += 2 }
+        else if a == "--font-size" && i + 1 < len(args) { fontSz = args[i + 1].toInt(); i += 2 }
+        else if a == "--scale" && i + 1 < len(args) { scale = args[i + 1].toInt(); i += 2 }
+        else if a == "--speed" && i + 1 < len(args) { speed = args[i + 1].toFloat(); i += 2 }
+        else if a == "--title" && i + 1 < len(args) { titleOv = args[i + 1]; i += 2 }
+        else if a == "--format" && i + 1 < len(args) { fmtArg = args[i + 1]; i += 2 }
+        else if a == "--no-chrome" { showChrome = false; i += 1 }
+        else if !a.startsWith("-") {
+            if inPath == "" { inPath = a }
+            else if outPath == "" { outPath = a }
+            i += 1
+        } else {
+            i += 1
+        }
+    }
+
+    if inPath == "" || outPath == "" {
+        print(term.red("err") + "  usage: termrec render <in.cast> <out.svg|gif|webp>")
+        return 1
+    }
+    th = cliResolveTheme(themeArg, fontOv, fontSz)
+    recOpt = castLoad(inPath, th)
+    if recOpt.isNil() {
+        print(term.red("err") + "  failed to load cast file: " + inPath)
+        return 1
+    }
+    rec = recOpt.expect("cast")
+    if titleOv != "" { rec.title = titleOv }
+    fmt = cliInferFormat(outPath, fmtArg)
+    file.mkdirAll(path.dir(outPath))
+    ok = cliExportRecording(rec, th, outPath, fmt, scale, speed, showChrome)
+    if !ok {
+        print(term.red("err") + "  failed to render " + fmt + " to " + outPath)
+        return 1
+    }
+    print(term.green("ok") + "   rendered " + outPath + " (" + fmt + ", theme=" + th.name + ")")
+    return 0
+}
+
+func cliDispatch(args: list<str>) -> int {
+    if len(args) == 0 {
+        cliPrintHelp()
+        return 0
+    }
+    cmd = args[0]
+    if cmd == "help" || cmd == "--help" || cmd == "-h" {
+        cliPrintHelp()
+        return 0
+    }
+    if cmd == "version" || cmd == "--version" || cmd == "-v" {
+        print("termrec 0.1.0")
+        return 0
+    }
+    if cmd == "detect" { return cliCmdDetect() }
+    if cmd == "themes" { return cliCmdThemes() }
+    if cmd == "inspect" { return cliCmdInspect(args) }
+    if cmd == "rec" || cmd == "record" { return cliCmdRecord(args) }
+    if cmd == "render" || cmd == "export" { return cliCmdRender(args) }
+    print(term.red("err") + "  unknown command: " + cmd + " (run `termrec help`)")
+    return 1
+}

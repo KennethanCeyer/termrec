@@ -1,0 +1,9 @@
+[package]
+name = "termrec"
+version = "0.1.0"
+description = "TUI-native terminal recorder exporting animated SVG, GIF89a, and WebP with automatic terminal theme and font detection"
+license = "Apache-2.0"
+
+[dependencies]
+
+[dev]
