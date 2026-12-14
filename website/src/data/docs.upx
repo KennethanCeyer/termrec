@@ -266,6 +266,38 @@ export const DOC_CHAPTERS = [
                 code: "# Use a clean prompt and scripted steps for repeatable public docs\ntermrec record public-demo.svg \\\n  --script docs/demo.script \\\n  --prompt \"$ \" \\\n  --cols 80 --rows 20 \\\n  --theme minimal-dark"
             }
         ]
+    },
+    {
+        slug: "cast-player",
+        group: "Guides",
+        title: "Interactive .cast Player",
+        description: "Embed @kennethanceyer/termrec-player in JS, TS, React, and .upx web apps or replay asciicast v2 archives natively with src/player.up.",
+        sections: [
+            {
+                id: "js-ts-embed",
+                heading: "Browser JS and TypeScript",
+                body: "Install @kennethanceyer/termrec-player and mount an interactive player into any container element. Controls include play/pause, timeline scrubbing, 0.5x/1x/2x speed switching, plain-text copy, and live theme switching.",
+                codeTitle: "player.ts",
+                codeLang: "js",
+                code: "import { mountTermrecPlayer } from \"@kennethanceyer/termrec-player\"\n\nconst cast = await fetch(\"/demo.cast\").then((r) => r.text())\nconst player = mountTermrecPlayer(document.getElementById(\"player\"), cast, {\n  theme: \"minimal-dark\",\n  autoplay: true,\n  loop: true,\n  title: \"demo.cast\"\n})\n\nplayer.setTheme(\"minimal-light\")"
+            },
+            {
+                id: "react-upx-embed",
+                heading: "React and .upx with SSR Theme Sync",
+                body: "Render a plain container element on SSR and call mountTermrecPlayer inside useEffect. Observe data-theme on document.documentElement with MutationObserver so the terminal updates immediately when visitors switch light and dark themes.",
+                codeTitle: "TermrecCastPlayer.upx",
+                codeLang: "js",
+                code: "import { useEffect, useRef } from 'react'\nimport { mountTermrecPlayer } from '@kennethanceyer/termrec-player'\n\nexport func TermrecCastPlayer({ cast, title }) {\n  const hostRef = useRef(null)\n  useEffect(() => {\n    const el = hostRef.current\n    if !el || !cast { return }\n    const getTheme = () => document.documentElement.getAttribute(\"data-theme\") === \"dark\"\n      ? \"minimal-dark\" : \"minimal-light\"\n    const handle = mountTermrecPlayer(el, cast, {\n      theme: getTheme(),\n      autoplay: true,\n      loop: true,\n      title: title || \"terminal\"\n    })\n    const obs = new MutationObserver(() => handle.setTheme(getTheme()))\n    obs.observe(document.documentElement, { attributes: true, attributeFilter: [\"data-theme\"] })\n    return () => { obs.disconnect(); handle.destroy() }\n  }, [cast, title])\n  return <div ref={hostRef} className=\"termrec-player-mount\" />\n}"
+            },
+            {
+                id: "native-up-player",
+                heading: "Native up Player (src/player.up)",
+                body: "For CLI tools, snapshot tests, or TUI hosts written in up, import parseCast, castFrameAt, and CastPlayer directly from src/player.up. It shares the same VT100 screen emulator and theme presets as the recorder.",
+                codeTitle: "src/player.up",
+                codeLang: "up",
+                code: "import fs\nimport parseCast, castFrameAt, CastPlayer from player\n\nfunc main() {\n  rec = parseCast(fs.read(\"demo.cast\"), 1.5)\n  snapshot = castFrameAt(rec, 2.0)\n  print(snapshot)\n\n  p = CastPlayer(rec)\n  p.setTheme(\"minimal-light\")\n  p.play()\n  print(p.step(0.5))\n}"
+            }
+        ]
     }
 ]
 

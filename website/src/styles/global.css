@@ -474,8 +474,8 @@ pre {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  padding: 8px 12px;
+  gap: var(--space-3);
+  padding: 0 14px;
   border-bottom: 1px solid var(--border-subtle);
   background-color: var(--bg-subtle);
 }
@@ -484,27 +484,30 @@ pre {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 .showcase-tab {
-  padding: 5px 10px;
-  min-height: 30px;
-  border-radius: var(--radius-sm);
+  padding: 10px 10px;
+  margin-bottom: -1px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
   font-family: var(--font-mono);
   font-size: 12px;
+  font-weight: 500;
   color: var(--text-secondary);
-  transition: background-color 0.15s ease, color 0.15s ease;
+  background: transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
 
 .showcase-tab:hover {
   color: var(--text-primary);
-  background-color: var(--accent-soft);
 }
 
 .showcase-tab.is-active {
-  background-color: var(--accent);
-  color: var(--accent-contrast);
+  color: var(--text-primary);
+  border-bottom-color: var(--text-primary);
   font-weight: 600;
 }
 
@@ -514,6 +517,54 @@ pre {
   align-items: center;
   justify-content: center;
   background-color: var(--bg-canvas);
+}
+
+.showcase-stage-player {
+  padding: var(--space-3);
+  display: block;
+  background-color: var(--bg-canvas);
+}
+
+.termrec-player-mount {
+  width: 100%;
+  min-height: 310px;
+}
+
+.termrec-player-mount .trp-root {
+  width: 100%;
+  max-width: 100%;
+}
+
+.embed-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: var(--space-3);
+}
+
+.embed-tab {
+  padding: 8px 14px;
+  margin-bottom: -1px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.embed-tab:hover {
+  color: var(--text-primary);
+}
+
+.embed-tab.is-active {
+  color: var(--text-primary);
+  border-bottom-color: var(--text-primary);
+  font-weight: 600;
 }
 
 .showcase-stage.is-preview-dark {

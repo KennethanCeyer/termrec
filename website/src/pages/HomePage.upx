@@ -1,10 +1,18 @@
 import { useState } from 'react'
 import { AsciiHeroCanvas } from '../components/AsciiHeroCanvas.upx'
 import { CodeBlock } from '../components/CodeBlock.upx'
+import { TermrecCastPlayer } from '../components/TermrecCastPlayer.upx'
+import { TERMREC_HOME_CAST } from '../data/casts.upx'
 
 const INSTALL_CMD = "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | sh"
 
 const SHOWCASE_MODES = [
+    {
+        id: "cast",
+        label: "Live .cast Player",
+        meta: "Interactive scrub, speed, copy, and live theme sync",
+        cmd: "npm install @kennethanceyer/termrec-player"
+    },
     {
         id: "svg",
         label: "Pure-CSS SVG",
@@ -31,6 +39,65 @@ const SHOWCASE_MODES = [
         alt: "Synchronized multi-pane split-view terminal recording",
         meta: "Concurrent PTY panes with compound --layout DSL",
         cmd: "termrec rec split.webp --layout \"h:0.46(0,v:0.5(1,2))\" --pane \"Server::./api\" --pane \"Client::./client\""
+    }
+]
+
+const EMBED_TABS = [
+    {
+        id: "js",
+        label: "JS / TS",
+        title: "player.ts",
+        lang: "js",
+        code: `import { mountTermrecPlayer } from "@kennethanceyer/termrec-player"
+
+const cast = await fetch("/demo.cast").then((r) => r.text())
+const handle = mountTermrecPlayer(document.getElementById("player"), cast, {
+    theme: "minimal-dark",
+    autoplay: true,
+    loop: true,
+    title: "demo.cast"
+})
+
+// Switch theme live or tear down on unmount
+handle.setTheme("minimal-light")`
+    },
+    {
+        id: "upx",
+        label: "React / .upx",
+        title: "DemoPlayer.upx",
+        lang: "js",
+        code: `import { useEffect, useRef } from 'react'
+import { mountTermrecPlayer } from '@kennethanceyer/termrec-player'
+
+export func DemoPlayer({ cast }) {
+    const hostRef = useRef(null)
+    useEffect(() => {
+        const el = hostRef.current
+        if !el { return }
+        const theme = document.documentElement.getAttribute("data-theme") === "dark"
+            ? "minimal-dark" : "minimal-light"
+        const handle = mountTermrecPlayer(el, cast, { theme, autoplay: true, loop: true })
+        return () => handle.destroy()
+    }, [cast])
+    return <div ref={hostRef} className="termrec-player-mount" />
+}`
+    },
+    {
+        id: "up",
+        label: "Native up",
+        title: "src/player.up",
+        lang: "up",
+        code: `import fs
+import parseCast, CastPlayer from player
+
+func main() {
+    raw = fs.read("demo.cast")
+    rec = parseCast(raw, 1.5)
+    p = CastPlayer(rec)
+    p.setTheme("minimal-dark")
+    p.play()
+    print(p.step(1.2))
+}`
     }
 ]
 
@@ -63,9 +130,9 @@ const FORMAT_ROWS = [
         format: "Asciicast v2",
         ext: ".cast",
         resolution: "Lossless event stream",
-        github: "Source archive",
+        github: "Interactive player + archive",
         size: "Minimal JSON lines",
-        useCase: "Re-rendering themes, speeds, and formats"
+        useCase: "Live playback, theme re-rendering, speed tweaks"
     }
 ]
 
@@ -98,7 +165,7 @@ const WORKFLOWS = [
     {
         icon: "ri-repeat-line",
         title: "Record Once, Render Everywhere",
-        text: "Pair any recording with --save-cast to archive RFC 8259 asciicast v2 events, then export matched minimal-dark and minimal-light assets frame for frame."
+        text: "Pair any recording with --save-cast to archive RFC 8259 asciicast v2 events, then export matched minimal-dark and minimal-light assets or embed live playback."
     }
 ]
 
@@ -110,8 +177,9 @@ termrec render demo.cast demo_light.svg --theme minimal-light`
 
 export func HomePage({ navigate, theme }) {
     const [copiedInstall, setCopiedInstall] = useState(false)
-    const [activeMode, setActiveMode] = useState("svg")
+    const [activeMode, setActiveMode] = useState("cast")
     const [previewOverride, setPreviewOverride] = useState("auto")
+    const [embedTabId, setEmbedTabId] = useState("js")
 
     const copyInstall = () => {
         if typeof navigator !== "undefined" && navigator.clipboard {
@@ -134,12 +202,20 @@ export func HomePage({ navigate, theme }) {
         }
     }
 
+    let currentEmbed = EMBED_TABS[0]
+    for (let i = 0; i < EMBED_TABS.length; i = i + 1) {
+        if EMBED_TABS[i].id === embedTabId {
+            currentEmbed = EMBED_TABS[i]
+            break
+        }
+    }
+
     const resolvedPreviewTheme = previewOverride === "auto" ? theme : previewOverride
     const isDarkPreview = resolvedPreviewTheme === "dark"
-    const activeSrc = isDarkPreview ? currentMode.darkSrc : currentMode.lightSrc
-    const stageClass = isDarkPreview
-        ? "showcase-stage is-preview-dark"
-        : "showcase-stage is-preview-light"
+    const activeSrc = currentMode.darkSrc ? (isDarkPreview ? currentMode.darkSrc : currentMode.lightSrc) : ""
+    const stageClass = activeMode === "cast"
+        ? "showcase-stage showcase-stage-player"
+        : (isDarkPreview ? "showcase-stage is-preview-dark" : "showcase-stage is-preview-light")
 
     return <div>
         <section className="hero-wrap">
@@ -150,7 +226,7 @@ export func HomePage({ navigate, theme }) {
                         <p className="section-eyebrow">TUI-Native Terminal Recorder</p>
                         <h1 className="hero-title">Crisp terminal recordings.<br />Zero browser bloat.</h1>
                         <p className="hero-desc">
-                            Record live shells, full-screen TUIs, and split-view workflows into animated WebP, GIF89a, pure-CSS SVG, or lossless asciicast v2 .cast files with automatic theme and font detection across iTerm2, Windows Terminal, WezTerm, Alacritty, Kitty, PuTTY, and upterm.
+                            Record live shells, TUIs, and split panes to SVG, WebP, GIF89a, or interactive .cast playback with automatic terminal theme detection.
                         </p>
                         <div className="btn-row">
                             <a href="/install" className="btn-primary" onClick={(e) => go(e, "/install")}>
@@ -213,14 +289,22 @@ export func HomePage({ navigate, theme }) {
                             </div>
                         </div>
                         <div className={stageClass}>
-                            <img
-                                key={activeSrc}
-                                src={activeSrc}
-                                alt={currentMode.alt}
-                                className="showcase-img"
-                                width="701"
-                                height="406"
-                            />
+                            {activeMode === "cast"
+                                ? <TermrecCastPlayer
+                                    cast={TERMREC_HOME_CAST}
+                                    title="termrec - asciicast v2"
+                                    autoplay={true}
+                                    loop={true}
+                                    themeOverride={previewOverride === "auto" ? null : previewOverride}
+                                />
+                                : <img
+                                    key={activeSrc}
+                                    src={activeSrc}
+                                    alt={currentMode.alt}
+                                    className="showcase-img"
+                                    width="701"
+                                    height="406"
+                                />}
                         </div>
                         <div className="showcase-caption">
                             <span>{currentMode.meta}</span>
@@ -254,11 +338,37 @@ export func HomePage({ navigate, theme }) {
 
         <section className="section">
             <div className="container">
-                <p className="section-eyebrow">Output Formats</p>
-                <h2 className="section-title">One VT100 replay engine, four native outputs</h2>
+                <p className="section-eyebrow">Cast Player</p>
+                <h2 className="section-title">Embed interactive .cast playback anywhere.</h2>
                 <p className="section-lead">
-                    Choose the output format by file extension or --format flag. Every target shares the same VT100/xterm screen buffer, 24-bit color parser, and frame deduplication pass.
+                    Zero-dependency JS/TS/React player and native up engine.
                 </p>
+                <div className="embed-tabs" role="tablist" aria-label="Player embed targets">
+                    {EMBED_TABS.map((tab) => <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={embedTabId === tab.id}
+                        className={embedTabId === tab.id ? "embed-tab is-active" : "embed-tab"}
+                        onClick={() => setEmbedTabId(tab.id)}
+                    >
+                        {tab.label}
+                    </button>)}
+                </div>
+                <CodeBlock title={currentEmbed.title} lang={currentEmbed.lang} code={currentEmbed.code} />
+                <div className="btn-row" style={{ marginTop: "20px" }}>
+                    <a href="/docs/cast-player" className="btn-secondary" onClick={(e) => go(e, "/docs/cast-player")}>
+                        <span>Player Integration Guide</span>
+                        <i className="ri-arrow-right-line" aria-hidden="true" />
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <section className="section section-muted">
+            <div className="container">
+                <p className="section-eyebrow">Output Formats</p>
+                <h2 className="section-title">One engine. Four outputs.</h2>
                 <div style={{ overflowX: "auto" }}>
                     <table className="docs-table">
                         <thead>
@@ -296,13 +406,10 @@ export func HomePage({ navigate, theme }) {
             </div>
         </section>
 
-        <section className="section section-muted">
+        <section className="section">
             <div className="container">
                 <p className="section-eyebrow">Workflow Highlights</p>
-                <h2 className="section-title">Built for real terminal engineering</h2>
-                <p className="section-lead">
-                    Designed to record everyday interactive sessions, multi-pane networking demos, and automated documentation pipelines without screen capture recorders or headless browsers.
-                </p>
+                <h2 className="section-title">Built for terminal workflows.</h2>
                 <div className="feature-grid">
                     {WORKFLOWS.map((item) => <div key={item.title} className="feature-item">
                         <i className={item.icon + " feature-icon"} aria-hidden="true" />
@@ -313,13 +420,10 @@ export func HomePage({ navigate, theme }) {
             </div>
         </section>
 
-        <section className="section">
+        <section className="section section-muted">
             <div className="container">
                 <p className="section-eyebrow">Dual-Theme README Workflow</p>
-                <h2 className="section-title">Synchronized Dark and Light recordings from one session</h2>
-                <p className="section-lead">
-                    Capture a session once with --save-cast, then re-render both minimal-dark and minimal-light outputs so your GitHub README adapts seamlessly to every reader's theme.
-                </p>
+                <h2 className="section-title">Record once. Ship dark and light.</h2>
                 <CodeBlock title="shell" lang="bash" code={DUAL_SNIPPET} />
                 <div className="btn-row" style={{ marginTop: "24px" }}>
                     <a href="/docs/github-readme" className="btn-secondary" onClick={(e) => go(e, "/docs/github-readme")}>
