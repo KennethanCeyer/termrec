@@ -244,6 +244,9 @@ def pick(cands):
     return None
 
 mono_reg = pick([
+    "/System/Library/Fonts/Menlo.ttc",
+    os.path.expanduser("~/.local/share/fonts/MesloLGMNerdFontMono-Regular.ttf"),
+    "/mnt/c/Windows/Fonts/MesloLGMNerdFontMono-Regular.ttf",
     "/usr/share/fonts/truetype/roboto/RobotoMono-Regular.ttf",
     "/mnt/c/Windows/Fonts/CascadiaMono.ttf",
     "/mnt/c/Windows/Fonts/consola.ttf",
@@ -251,12 +254,16 @@ mono_reg = pick([
     "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
 ])
 mono_bold = pick([
+    os.path.expanduser("~/.local/share/fonts/MesloLGMNerdFontMono-Bold.ttf"),
+    "/mnt/c/Windows/Fonts/MesloLGMNerdFontMono-Bold.ttf",
     "/usr/share/fonts/truetype/roboto/RobotoMono-Bold.ttf",
     "/mnt/c/Windows/Fonts/consolab.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
     "/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf",
 ]) or mono_reg
 mono_ital = pick([
+    os.path.expanduser("~/.local/share/fonts/MesloLGMNerdFontMono-Italic.ttf"),
+    "/mnt/c/Windows/Fonts/MesloLGMNerdFontMono-Italic.ttf",
     "/mnt/c/Windows/Fonts/consolai.ttf",
     "/usr/share/fonts/truetype/liberation/LiberationMono-Italic.ttf",
 ]) or mono_reg
