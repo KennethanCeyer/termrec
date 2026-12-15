@@ -5,6 +5,7 @@ export const DOC_CHAPTERS = [
         slug: "interactive-recording",
         group: "Recording",
         title: "Interactive Recording & TUI Capture",
+        subtitle: "PTY shells, TUIs, IME, split-view",
         description: "Capture live shells, full-screen TUI applications, IME typing, split-view layouts, and scripted demos through a real pseudo-terminal.",
         sections: [
             {
@@ -45,6 +46,7 @@ export const DOC_CHAPTERS = [
         slug: "output-formats",
         group: "Recording",
         title: "Output Formats (SVG, WebP, GIF89a, Cast)",
+        subtitle: "Vector SVG, 2x WebP, GIF89a, .cast",
         description: "Choose between pure-CSS vector SVG, lossless HiDPI WebP, standalone GIF89a, and RFC 8259 asciicast v2 archives by file extension or --format.",
         sections: [
             {
@@ -91,6 +93,7 @@ export const DOC_CHAPTERS = [
         slug: "theme-detection",
         group: "Configuration",
         title: "Automatic Theme & Font Detection",
+        subtitle: "OSC probes, terminal configs, presets",
         description: "Match your active terminal colors and font automatically across upterm, iTerm2, Windows Terminal, PuTTY, and OSC-capable terminals like WezTerm, Alacritty, and Kitty.",
         sections: [
             {
@@ -138,6 +141,7 @@ export const DOC_CHAPTERS = [
         slug: "cli-reference",
         group: "Reference",
         title: "CLI Command Reference",
+        subtitle: "Subcommands, flags, layout options",
         description: "Complete reference of termrec subcommands, recording flags, timing controls, layout options, and rendering overrides.",
         sections: [
             {
@@ -207,6 +211,7 @@ export const DOC_CHAPTERS = [
         slug: "github-readme",
         group: "Guides",
         title: "GitHub README Dual-Theme Embedding",
+        subtitle: "Light and dark README pairs",
         description: "Record once to a lossless .cast archive and export matched dark and light animations that switch automatically with GitHub's theme.",
         sections: [
             {
@@ -239,6 +244,7 @@ export const DOC_CHAPTERS = [
         slug: "privacy-review",
         group: "Guides",
         title: "Privacy & Review Guidelines",
+        subtitle: "Hygiene checks before publishing",
         description: "Checklist for reviewing recorded terminal output, stdin captures, environment paths, and .cast archives before publishing.",
         sections: [
             {
@@ -271,6 +277,7 @@ export const DOC_CHAPTERS = [
         slug: "cast-player",
         group: "Guides",
         title: "Interactive .cast Player",
+        subtitle: "Embed in JS, React, .upx, or up",
         description: "Embed @kennethanceyer/termrec-player in JS, TS, React, and .upx web apps or replay asciicast v2 archives natively with src/player.up.",
         sections: [
             {

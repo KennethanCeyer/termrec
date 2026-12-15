@@ -2,45 +2,10 @@ import { useState } from 'react'
 import { AsciiHeroCanvas } from '../components/AsciiHeroCanvas.upx'
 import { CodeBlock } from '../components/CodeBlock.upx'
 import { TermrecCastPlayer } from '../components/TermrecCastPlayer.upx'
+import { TermrecScrollShowcase } from '../components/TermrecScrollShowcase.upx'
 import { TERMREC_HOME_CAST } from '../data/casts.upx'
 
 const INSTALL_CMD = "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | sh"
-
-const SHOWCASE_MODES = [
-    {
-        id: "cast",
-        label: "Live .cast Player",
-        meta: "Interactive scrub, speed, copy, and live theme sync",
-        cmd: "npm install @kennethanceyer/termrec-player"
-    },
-    {
-        id: "svg",
-        label: "Pure-CSS SVG",
-        darkSrc: "/assets/demo_dark.svg",
-        lightSrc: "/assets/demo_light.svg",
-        alt: "Pure-CSS animated SVG terminal recording",
-        meta: "Vector @keyframes, zero JS, GitHub README native",
-        cmd: "termrec record demo.svg --theme minimal-dark --save-cast demo.cast"
-    },
-    {
-        id: "webp",
-        label: "HiDPI WebP",
-        darkSrc: "/assets/hero_dark.webp",
-        lightSrc: "/assets/hero_light.webp",
-        alt: "Lossless 2x HiDPI animated WebP terminal recording",
-        meta: "2x supersampled RGBA, lossless VP8X/ANIM container",
-        cmd: "termrec record hero.webp --scale 2 --theme minimal-dark"
-    },
-    {
-        id: "split",
-        label: "Split-View",
-        darkSrc: "/assets/feat_split_dark.webp",
-        lightSrc: "/assets/feat_split_light.webp",
-        alt: "Synchronized multi-pane split-view terminal recording",
-        meta: "Concurrent PTY panes with compound --layout DSL",
-        cmd: "termrec rec split.webp --layout \"h:0.46(0,v:0.5(1,2))\" --pane \"Server::./api\" --pane \"Client::./client\""
-    }
-]
 
 const EMBED_TABS = [
     {
@@ -51,15 +16,11 @@ const EMBED_TABS = [
         code: `import { mountTermrecPlayer } from "@kennethanceyer/termrec-player"
 
 const cast = await fetch("/demo.cast").then((r) => r.text())
-const handle = mountTermrecPlayer(document.getElementById("player"), cast, {
+const player = mountTermrecPlayer(document.getElementById("player"), cast, {
     theme: "minimal-dark",
     autoplay: true,
-    loop: true,
-    title: "demo.cast"
-})
-
-// Switch theme live or tear down on unmount
-handle.setTheme("minimal-light")`
+    loop: true
+})`
     },
     {
         id: "upx",
@@ -70,114 +31,66 @@ handle.setTheme("minimal-light")`
 import { mountTermrecPlayer } from '@kennethanceyer/termrec-player'
 
 export func DemoPlayer({ cast }) {
-    const hostRef = useRef(null)
+    const ref = useRef(null)
     useEffect(() => {
-        const el = hostRef.current
-        if !el { return }
-        const theme = document.documentElement.getAttribute("data-theme") === "dark"
-            ? "minimal-dark" : "minimal-light"
-        const handle = mountTermrecPlayer(el, cast, { theme, autoplay: true, loop: true })
-        return () => handle.destroy()
+        if !ref.current { return }
+        const h = mountTermrecPlayer(ref.current, cast, { autoplay: true, loop: true })
+        return () => h.destroy()
     }, [cast])
-    return <div ref={hostRef} className="termrec-player-mount" />
+    return <div ref={ref} />
 }`
     },
     {
         id: "up",
         label: "Native up",
-        title: "src/player.up",
+        title: "src/main.up",
         lang: "up",
         code: `import fs
 import parseCast, CastPlayer from player
 
 func main() {
-    raw = fs.read("demo.cast")
-    rec = parseCast(raw, 1.5)
-    p = CastPlayer(rec)
+    p = CastPlayer(parseCast(fs.read("demo.cast"), 1.5))
     p.setTheme("minimal-dark")
-    p.play()
     print(p.step(1.2))
 }`
     }
 ]
 
-const FORMAT_ROWS = [
-    {
-        format: "Animated SVG",
-        ext: ".svg",
-        resolution: "Infinite vector",
-        github: "Native <img> (zero JS)",
-        size: "Compact for CLI workflows",
-        useCase: "Docs, READMEs, adaptive light/dark demos"
-    },
-    {
-        format: "Animated WebP",
-        ext: ".webp",
-        resolution: "HiDPI 1x / 2x lossless",
-        github: "Native <img>",
-        size: "Smaller than GIF",
-        useCase: "Full-screen TUIs, split panes, high-DPI clips"
-    },
-    {
-        format: "Animated GIF89a",
-        ext: ".gif",
-        resolution: "HiDPI 1x / 2x raster",
-        github: "Native <img>",
-        size: "256-color LZW",
-        useCase: "Legacy viewers, chat apps, universal fallback"
-    },
-    {
-        format: "Asciicast v2",
-        ext: ".cast",
-        resolution: "Lossless event stream",
-        github: "Interactive player + archive",
-        size: "Minimal JSON lines",
-        useCase: "Live playback, theme re-rendering, speed tweaks"
-    }
-]
-
-const WORKFLOWS = [
+const CAPABILITIES = [
     {
         icon: "ri-terminal-box-line",
-        title: "Live PTY & Full-Screen TUI",
-        text: "Captures interactive shells, alternate screen buffers, 24-bit RGB colors, and progress bars cleanly while restoring terminal state on exit."
+        title: "Live PTY & TUI",
+        text: "Captures interactive shells, alternate screens, and 24-bit RGB without corrupting terminal state."
     },
     {
         icon: "ri-palette-line",
-        title: "Automatic Theme & Font Detection",
-        text: "Reads active colors and fonts from iTerm2, Windows Terminal, PuTTY, and upterm, plus live OSC 10/11/12 queries across WezTerm, Alacritty, and Kitty."
+        title: "Auto Theme & Font",
+        text: "Reads active palettes from upterm, iTerm2, Windows Terminal, PuTTY, and OSC terminals."
     },
     {
         icon: "ri-translate-2",
-        title: "IME & Wide Unicode Fidelity",
-        text: "Forwards atomic UTF-8 bursts and pre-edit updates so Korean Hangul, CJK, combining marks, and double-column cursor edits align across every frame."
+        title: "IME & Wide Unicode",
+        text: "Preserves Hangul, CJK pre-edit input, combining marks, and double-column alignment."
     },
     {
         icon: "ri-layout-masonry-line",
-        title: "Concurrent Split-View Panes",
-        text: "Record side-by-side (--split h), stacked (--split v), or arbitrarily nested (--layout) multi-terminal sessions onto one synchronized canvas."
+        title: "Split-View Panes",
+        text: "Records synchronized multi-pane layouts via --split and compound --layout expressions."
     },
     {
         icon: "ri-code-s-slash-line",
-        title: "Scripted Docs & CI Demos",
-        text: "Run deterministic --script files with configurable typing speed, step pauses, and heredocs to regenerate up-to-date README clips in CI."
+        title: "Scripted CI Demos",
+        text: "Reproduces documentation clips headlessly from .script files with fixed pacing."
     },
     {
         icon: "ri-repeat-line",
-        title: "Record Once, Render Everywhere",
-        text: "Pair any recording with --save-cast to archive RFC 8259 asciicast v2 events, then export matched minimal-dark and minimal-light assets or embed live playback."
+        title: "Record Once, Render Any",
+        text: "Archive to .cast once, then export dark/light SVG, 2x WebP, or GIF89a anytime."
     }
 ]
 
-const DUAL_SNIPPET = `# Record once to a lossless .cast archive
-termrec record demo_dark.svg --theme minimal-dark --save-cast demo.cast
-
-# Re-render the identical light variant without re-recording
-termrec render demo.cast demo_light.svg --theme minimal-light`
-
 export func HomePage({ navigate, theme }) {
     const [copiedInstall, setCopiedInstall] = useState(false)
-    const [activeMode, setActiveMode] = useState("cast")
     const [previewOverride, setPreviewOverride] = useState("auto")
     const [embedTabId, setEmbedTabId] = useState("js")
 
@@ -194,14 +107,6 @@ export func HomePage({ navigate, theme }) {
         navigate(path)
     }
 
-    let currentMode = SHOWCASE_MODES[0]
-    for (let i = 0; i < SHOWCASE_MODES.length; i = i + 1) {
-        if SHOWCASE_MODES[i].id === activeMode {
-            currentMode = SHOWCASE_MODES[i]
-            break
-        }
-    }
-
     let currentEmbed = EMBED_TABS[0]
     for (let i = 0; i < EMBED_TABS.length; i = i + 1) {
         if EMBED_TABS[i].id === embedTabId {
@@ -210,36 +115,29 @@ export func HomePage({ navigate, theme }) {
         }
     }
 
-    const resolvedPreviewTheme = previewOverride === "auto" ? theme : previewOverride
-    const isDarkPreview = resolvedPreviewTheme === "dark"
-    const activeSrc = currentMode.darkSrc ? (isDarkPreview ? currentMode.darkSrc : currentMode.lightSrc) : ""
-    const stageClass = activeMode === "cast"
-        ? "showcase-stage showcase-stage-player"
-        : (isDarkPreview ? "showcase-stage is-preview-dark" : "showcase-stage is-preview-light")
-
     return <div>
         <section className="hero-wrap">
             <AsciiHeroCanvas theme={theme} />
             <div className="container">
                 <div className="hero-grid">
                     <div>
-                        <p className="section-eyebrow">TUI-Native Terminal Recorder</p>
-                        <h1 className="hero-title">Crisp terminal recordings.<br />Zero browser bloat.</h1>
+                        <p className="section-eyebrow">Terminal Recorder</p>
+                        <h1 className="hero-title">Record terminals.<br />Ship anywhere.</h1>
                         <p className="hero-desc">
-                            Record live shells, TUIs, and split panes to SVG, WebP, GIF89a, or interactive .cast playback with automatic terminal theme detection.
+                            Capture shells, TUIs, and split panes as vector SVG, 2x WebP, GIF89a, or live .cast playback.
                         </p>
                         <div className="btn-row">
                             <a href="/install" className="btn-primary" onClick={(e) => go(e, "/install")}>
                                 <i className="ri-download-line" aria-hidden="true" />
-                                <span>Install termrec</span>
+                                <span>Install</span>
                             </a>
                             <a href="/playground" className="btn-secondary" onClick={(e) => go(e, "/playground")}>
-                                <i className="ri-sliders-line" aria-hidden="true" />
-                                <span>Command Studio</span>
+                                <i className="ri-equalizer-line" aria-hidden="true" />
+                                <span>Studio</span>
                             </a>
                             <a href="/docs" className="btn-secondary" onClick={(e) => go(e, "/docs")}>
                                 <i className="ri-book-open-line" aria-hidden="true" />
-                                <span>Read Docs</span>
+                                <span>Docs</span>
                             </a>
                         </div>
                         <div className="install-bar">
@@ -250,66 +148,40 @@ export func HomePage({ navigate, theme }) {
                         </div>
                     </div>
 
-                    <div className="showcase-frame">
-                        <div className="showcase-toolbar">
-                            <div className="showcase-tabs" role="tablist" aria-label="Recording format showcase">
-                                {SHOWCASE_MODES.map((m) => <button
-                                    key={m.id}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={activeMode === m.id}
-                                    className={activeMode === m.id ? "showcase-tab is-active" : "showcase-tab"}
-                                    onClick={() => setActiveMode(m.id)}
-                                >
-                                    {m.label}
-                                </button>)}
-                            </div>
-                            <div className="showcase-tabs" aria-label="Preview canvas theme">
+                    <div className="hero-player-col">
+                        <div className="hero-player-bar">
+                            <span className="hero-player-label">Live .cast playback</span>
+                            <div className="hero-theme-switch" role="group" aria-label="Preview theme">
                                 <button
                                     type="button"
-                                    className={previewOverride === "auto" ? "showcase-tab is-active" : "showcase-tab"}
+                                    className={previewOverride === "auto" ? "hero-theme-btn is-active" : "hero-theme-btn"}
                                     onClick={() => setPreviewOverride("auto")}
                                 >
                                     Auto
                                 </button>
                                 <button
                                     type="button"
-                                    className={previewOverride === "dark" ? "showcase-tab is-active" : "showcase-tab"}
+                                    className={previewOverride === "dark" ? "hero-theme-btn is-active" : "hero-theme-btn"}
                                     onClick={() => setPreviewOverride("dark")}
                                 >
                                     Dark
                                 </button>
                                 <button
                                     type="button"
-                                    className={previewOverride === "light" ? "showcase-tab is-active" : "showcase-tab"}
+                                    className={previewOverride === "light" ? "hero-theme-btn is-active" : "hero-theme-btn"}
                                     onClick={() => setPreviewOverride("light")}
                                 >
                                     Light
                                 </button>
                             </div>
                         </div>
-                        <div className={stageClass}>
-                            {activeMode === "cast"
-                                ? <TermrecCastPlayer
-                                    cast={TERMREC_HOME_CAST}
-                                    title="termrec - asciicast v2"
-                                    autoplay={true}
-                                    loop={true}
-                                    themeOverride={previewOverride === "auto" ? null : previewOverride}
-                                />
-                                : <img
-                                    key={activeSrc}
-                                    src={activeSrc}
-                                    alt={currentMode.alt}
-                                    className="showcase-img"
-                                    width="701"
-                                    height="406"
-                                />}
-                        </div>
-                        <div className="showcase-caption">
-                            <span>{currentMode.meta}</span>
-                            <span>{isDarkPreview ? "minimal-dark" : "minimal-light"}</span>
-                        </div>
+                        <TermrecCastPlayer
+                            cast={TERMREC_HOME_CAST}
+                            title="termrec - demo.cast"
+                            autoplay={true}
+                            loop={true}
+                            themeOverride={previewOverride === "auto" ? null : previewOverride}
+                        />
                     </div>
                 </div>
             </div>
@@ -319,30 +191,43 @@ export func HomePage({ navigate, theme }) {
             <div className="metric-strip">
                 <div className="metric-item">
                     <span className="metric-value tnum">4 Formats</span>
-                    <span className="metric-label">SVG, WebP, GIF89a, asciicast v2</span>
+                    <span className="metric-label">SVG, WebP, GIF89a, .cast</span>
                 </div>
                 <div className="metric-item">
                     <span className="metric-value tnum">0 JS</span>
-                    <span className="metric-label">Pure-CSS @keyframes animated SVG</span>
+                    <span className="metric-label">Pure-CSS animated SVG</span>
                 </div>
                 <div className="metric-item">
-                    <span className="metric-value tnum">5 Presets</span>
-                    <span className="metric-label">Plus live OSC & terminal config detection</span>
+                    <span className="metric-value tnum">2x HiDPI</span>
+                    <span className="metric-label">Lossless WebP & box drawing</span>
                 </div>
                 <div className="metric-item">
-                    <span className="metric-value tnum">11,172</span>
-                    <span className="metric-label">Synthesized Hangul syllables in GIF89a</span>
+                    <span className="metric-value tnum">Auto Theme</span>
+                    <span className="metric-label">OSC & terminal config detection</span>
                 </div>
             </div>
         </section>
 
+        <TermrecScrollShowcase theme={theme} />
+
         <section className="section">
             <div className="container">
-                <p className="section-eyebrow">Cast Player</p>
-                <h2 className="section-title">Embed interactive .cast playback anywhere.</h2>
-                <p className="section-lead">
-                    Zero-dependency JS/TS/React player and native up engine.
-                </p>
+                <p className="section-eyebrow">Capabilities</p>
+                <h2 className="section-title">One binary. Every terminal surface.</h2>
+                <div className="feature-grid">
+                    {CAPABILITIES.map((item) => <div key={item.title} className="feature-item">
+                        <i className={item.icon + " feature-icon"} aria-hidden="true" />
+                        <h3 className="feature-title">{item.title}</h3>
+                        <p className="feature-text">{item.text}</p>
+                    </div>)}
+                </div>
+            </div>
+        </section>
+
+        <section className="section section-muted">
+            <div className="container">
+                <p className="section-eyebrow">Embed Player</p>
+                <h2 className="section-title">Drop live playback into any app.</h2>
                 <div className="embed-tabs" role="tablist" aria-label="Player embed targets">
                     {EMBED_TABS.map((tab) => <button
                         key={tab.id}
@@ -358,80 +243,15 @@ export func HomePage({ navigate, theme }) {
                 <CodeBlock title={currentEmbed.title} lang={currentEmbed.lang} code={currentEmbed.code} />
                 <div className="btn-row" style={{ marginTop: "20px" }}>
                     <a href="/docs/cast-player" className="btn-secondary" onClick={(e) => go(e, "/docs/cast-player")}>
-                        <span>Player Integration Guide</span>
+                        <span>Player Guide</span>
                         <i className="ri-arrow-right-line" aria-hidden="true" />
-                    </a>
-                </div>
-            </div>
-        </section>
-
-        <section className="section section-muted">
-            <div className="container">
-                <p className="section-eyebrow">Output Formats</p>
-                <h2 className="section-title">One engine. Four outputs.</h2>
-                <div style={{ overflowX: "auto" }}>
-                    <table className="docs-table">
-                        <thead>
-                            <tr>
-                                <th>Format</th>
-                                <th>Extension</th>
-                                <th>Resolution</th>
-                                <th>GitHub README</th>
-                                <th>Size Profile</th>
-                                <th>Best Use Case</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {FORMAT_ROWS.map((row) => <tr key={row.ext}>
-                                <td><strong>{row.format}</strong></td>
-                                <td><code>{row.ext}</code></td>
-                                <td>{row.resolution}</td>
-                                <td>{row.github}</td>
-                                <td>{row.size}</td>
-                                <td>{row.useCase}</td>
-                            </tr>)}
-                        </tbody>
-                    </table>
-                </div>
-                <div className="btn-row" style={{ marginTop: "20px" }}>
-                    <a href="/playground" className="btn-primary" onClick={(e) => go(e, "/playground")}>
-                        <i className="ri-sliders-line" aria-hidden="true" />
-                        <span>Build a Recording Command</span>
                     </a>
                     <a href="/docs/output-formats" className="btn-secondary" onClick={(e) => go(e, "/docs/output-formats")}>
-                        <span>Format Specification</span>
+                        <span>Output Formats</span>
                         <i className="ri-arrow-right-line" aria-hidden="true" />
                     </a>
-                </div>
-            </div>
-        </section>
-
-        <section className="section">
-            <div className="container">
-                <p className="section-eyebrow">Workflow Highlights</p>
-                <h2 className="section-title">Built for terminal workflows.</h2>
-                <div className="feature-grid">
-                    {WORKFLOWS.map((item) => <div key={item.title} className="feature-item">
-                        <i className={item.icon + " feature-icon"} aria-hidden="true" />
-                        <h3 className="feature-title">{item.title}</h3>
-                        <p className="feature-text">{item.text}</p>
-                    </div>)}
-                </div>
-            </div>
-        </section>
-
-        <section className="section section-muted">
-            <div className="container">
-                <p className="section-eyebrow">Dual-Theme README Workflow</p>
-                <h2 className="section-title">Record once. Ship dark and light.</h2>
-                <CodeBlock title="shell" lang="bash" code={DUAL_SNIPPET} />
-                <div className="btn-row" style={{ marginTop: "24px" }}>
                     <a href="/docs/github-readme" className="btn-secondary" onClick={(e) => go(e, "/docs/github-readme")}>
-                        <span>GitHub README Guide</span>
-                        <i className="ri-arrow-right-line" aria-hidden="true" />
-                    </a>
-                    <a href="/docs/cli-reference" className="btn-secondary" onClick={(e) => go(e, "/docs/cli-reference")}>
-                        <span>CLI Reference</span>
+                        <span>GitHub README</span>
                         <i className="ri-arrow-right-line" aria-hidden="true" />
                     </a>
                 </div>

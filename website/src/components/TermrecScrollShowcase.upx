@@ -1,0 +1,409 @@
+import { useEffect, useRef, useState } from 'react'
+import { TermrecCastPlayer } from './TermrecCastPlayer.upx'
+import { TERMREC_HOME_CAST } from '../data/casts.upx'
+
+const TOUR_CHAPTERS = [
+    {
+        id: "live",
+        num: "01",
+        tab: "Live .cast",
+        title: "Interactive .cast playback.",
+        summary: "Scrub, change speed, copy output, and sync light/dark themes live.",
+        kind: "player",
+        cmd: "termrec record demo.svg --save-cast demo.cast",
+        callouts: [
+            {
+                id: "vt100",
+                side: "left",
+                topPct: 16,
+                ax: 256, ay: 176, lx: 198, ly: 104,
+                badge: "VT100 / RGB",
+                title: "TrueColor Emulation",
+                desc: "24-bit ANSI, alternate screens, and exact cursor movement."
+            },
+            {
+                id: "scrub",
+                side: "left",
+                topPct: 62,
+                ax: 312, ay: 378, lx: 198, ly: 342,
+                badge: "RFC 8259",
+                title: "Lossless Timeline",
+                desc: "Seek any frame or re-render later without re-recording."
+            },
+            {
+                id: "sync",
+                side: "right",
+                topPct: 28,
+                ax: 846, ay: 136, lx: 918, ly: 168,
+                badge: "0 deps",
+                title: "Live Theme Sync",
+                desc: "Switches palette cleanly with your site's data-theme."
+            }
+        ]
+    },
+    {
+        id: "svg",
+        num: "02",
+        tab: "Pure-CSS SVG",
+        title: "Vector SVG for GitHub READMEs.",
+        summary: "Pure CSS @keyframes animations with zero JavaScript.",
+        kind: "media",
+        darkSrc: "/assets/demo_dark.svg",
+        lightSrc: "/assets/demo_light.svg",
+        alt: "Pure-CSS animated SVG terminal recording",
+        cmd: "termrec record demo.svg --theme minimal-dark",
+        callouts: [
+            {
+                id: "css",
+                side: "left",
+                topPct: 20,
+                ax: 282, ay: 136, lx: 198, ly: 120,
+                badge: "0 JS",
+                title: "GitHub Sanitizer Safe",
+                desc: "Embeds in Markdown via native <img> with zero scripts."
+            },
+            {
+                id: "runs",
+                side: "right",
+                topPct: 22,
+                ax: 838, ay: 146, lx: 918, ly: 132,
+                badge: "Vector",
+                title: "Merged Text Runs",
+                desc: "Sharp at any zoom level with compact <text> output."
+            },
+            {
+                id: "dual",
+                side: "right",
+                topPct: 60,
+                ax: 816, ay: 344, lx: 918, ly: 334,
+                badge: "Light / Dark",
+                title: "Dual-Theme Pairs",
+                desc: "Export matched dark and light files from one .cast."
+            }
+        ]
+    },
+    {
+        id: "split",
+        num: "03",
+        tab: "Split-View",
+        title: "Synchronized multi-pane recordings.",
+        summary: "Compose horizontal, vertical, or nested PTY grids on one canvas.",
+        kind: "media",
+        darkSrc: "/assets/feat_split_dark.webp",
+        lightSrc: "/assets/feat_split_light.webp",
+        alt: "Synchronized split-view multi-pane terminal recording",
+        cmd: "termrec rec split.webp --layout \"h:0.46(0,v:0.5(1,2))\"",
+        callouts: [
+            {
+                id: "layout",
+                side: "left",
+                topPct: 22,
+                ax: 290, ay: 148, lx: 198, ly: 132,
+                badge: "--layout",
+                title: "Nested Pane DSL",
+                desc: "Split horizontally, vertically, or mix ratios per pane."
+            },
+            {
+                id: "pty",
+                side: "left",
+                topPct: 62,
+                ax: 320, ay: 330, lx: 198, ly: 342,
+                badge: "Concurrent",
+                title: "Parallel PTYs",
+                desc: "Run server, client, and monitor commands in lockstep."
+            },
+            {
+                id: "webp",
+                side: "right",
+                topPct: 36,
+                ax: 834, ay: 224, lx: 918, ly: 212,
+                badge: "2x HiDPI",
+                title: "Lossless WebP",
+                desc: "Supersampled RGBA with crisp Unicode box drawing."
+            }
+        ]
+    },
+    {
+        id: "ime",
+        num: "04",
+        tab: "Themes & IME",
+        title: "Auto theme detection and CJK IME.",
+        summary: "Matches your active terminal colors and preserves Hangul and CJK input.",
+        kind: "media",
+        darkSrc: "/assets/feat_ime_dark.webp",
+        lightSrc: "/assets/feat_ime_light.webp",
+        alt: "CJK and Hangul IME terminal recording",
+        cmd: "termrec detect && termrec record ime.webp --record-input",
+        callouts: [
+            {
+                id: "osc",
+                side: "left",
+                topPct: 20,
+                ax: 292, ay: 142, lx: 198, ly: 120,
+                badge: "OSC 10/11",
+                title: "Auto Palette & Font",
+                desc: "Reads upterm, iTerm2, Windows Terminal, and live OSC."
+            },
+            {
+                id: "hangul",
+                side: "right",
+                topPct: 24,
+                ax: 826, ay: 162, lx: 918, ly: 144,
+                badge: "UTF-8",
+                title: "Atomic IME Input",
+                desc: "Preserves Hangul, CJK pre-edit, and double-wide glyphs."
+            },
+            {
+                id: "gif",
+                side: "right",
+                topPct: 62,
+                ax: 816, ay: 342, lx: 918, ly: 340,
+                badge: "11,172",
+                title: "Built-in Hangul GIF",
+                desc: "Synthesizes full Hangul syllables natively in GIF89a."
+            }
+        ]
+    },
+    {
+        id: "script",
+        num: "05",
+        tab: "Scripted CI",
+        title: "Deterministic demos in CI.",
+        summary: "Drive repeatable recordings from plain .script files on every release.",
+        kind: "media",
+        darkSrc: "/assets/feat_script_dark.webp",
+        lightSrc: "/assets/feat_script_light.webp",
+        alt: "Deterministic scripted terminal recording",
+        cmd: "termrec record demo.svg --script demo.script --typing-speed 22",
+        callouts: [
+            {
+                id: "dsl",
+                side: "left",
+                topPct: 22,
+                ax: 288, ay: 152, lx: 198, ly: 132,
+                badge: "--script",
+                title: "Repeatable Steps",
+                desc: "Supports comments, :clear breaks, and heredoc blocks."
+            },
+            {
+                id: "pace",
+                side: "right",
+                topPct: 26,
+                ax: 830, ay: 170, lx: 918, ly: 156,
+                badge: "--max-idle",
+                title: "Controlled Pacing",
+                desc: "Tune typing speed, step pauses, and idle compression."
+            },
+            {
+                id: "rerender",
+                side: "right",
+                topPct: 62,
+                ax: 816, ay: 346, lx: 918, ly: 342,
+                badge: "CI Ready",
+                title: "Zero Browser Deps",
+                desc: "Single native binary runs headless in Linux/macOS CI."
+            }
+        ]
+    }
+]
+
+func clamp01(v) {
+    if v < 0 { return 0 }
+    if v > 1 { return 1 }
+    return v
+}
+
+func computeStagePose(progress, chapterCount) {
+    const seg = progress * chapterCount
+    const idx = Math.min(chapterCount - 1, Math.floor(seg))
+    const localT = clamp01(seg - idx)
+    const transitionWave = Math.sin(localT * Math.PI)
+    const popImpulse = Math.pow(Math.sin(Math.min(1, localT * 2.1) * Math.PI), 1.4) * (localT < 0.48 ? 1 : 0)
+    const dir = (idx % 2 === 0) ? 1 : -1
+
+    return {
+        rx: (2.0 + popImpulse * 3.8) * (1 - localT * 0.35),
+        ry: dir * (1.6 + popImpulse * 4.6) * (1 - localT * 0.45),
+        ty: 6 - transitionWave * 8 - popImpulse * 6,
+        tz: popImpulse * 22 + transitionWave * 8,
+        sc: 0.988 + popImpulse * 0.024 + transitionWave * 0.01
+    }
+}
+
+func curvedLeaderPath(c) {
+    const midX = Math.round((c.ax + c.lx) / 2)
+    return "M " + c.ax + " " + c.ay + " C " + midX + " " + c.ay + ", " + midX + " " + c.ly + ", " + c.lx + " " + c.ly
+}
+
+export func TermrecScrollShowcase({ theme }) {
+    const trackRef = useRef(null)
+    const [progress, setProgress] = useState(0.05)
+    const [activeIdx, setActiveIdx] = useState(0)
+    const [reducedMotion, setReducedMotion] = useState(false)
+
+    useEffect(() => {
+        if typeof window === "undefined" { return }
+        const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
+        setReducedMotion(mq.matches)
+
+        let rafId = 0
+        const update = () => {
+            rafId = 0
+            if window.innerWidth <= 1080 { return }
+            const el = trackRef.current
+            if !el { return }
+            const rect = el.getBoundingClientRect()
+            const scrollable = Math.max(1, rect.height - window.innerHeight)
+            const clamped = clamp01(-rect.top / scrollable)
+            setProgress(clamped)
+            const idx = Math.min(TOUR_CHAPTERS.length - 1, Math.floor(clamped * TOUR_CHAPTERS.length * 0.9999))
+            setActiveIdx(idx)
+        }
+
+        const onScroll = () => {
+            if rafId === 0 {
+                rafId = window.requestAnimationFrame(update)
+            }
+        }
+
+        update()
+        window.addEventListener("scroll", onScroll, { passive: true })
+        window.addEventListener("resize", onScroll, { passive: true })
+        return () => {
+            if rafId !== 0 { window.cancelAnimationFrame(rafId) }
+            window.removeEventListener("scroll", onScroll)
+            window.removeEventListener("resize", onScroll)
+        }
+    }, [])
+
+    const jumpTo = (idx) => {
+        setActiveIdx(idx)
+        if typeof window === "undefined" || !trackRef.current { return }
+        if window.innerWidth <= 1080 {
+            setProgress((idx + 0.3) / TOUR_CHAPTERS.length)
+            return
+        }
+        const rect = trackRef.current.getBoundingClientRect()
+        const top = rect.top + window.scrollY
+        const scrollable = Math.max(1, rect.height - window.innerHeight)
+        const targetP = (idx + 0.22) / TOUR_CHAPTERS.length
+        window.scrollTo({ top: top + Math.min(1, targetP) * scrollable, behavior: "smooth" })
+    }
+
+    const active = TOUR_CHAPTERS[activeIdx] || TOUR_CHAPTERS[0]
+    const pose = reducedMotion
+        ? { rx: 0, ry: 0, ty: 0, tz: 0, sc: 1 }
+        : computeStagePose(progress, TOUR_CHAPTERS.length)
+
+    const isDark = theme === "dark"
+    const mediaSrc = active.kind === "media" ? (isDark ? active.darkSrc : active.lightSrc) : ""
+    const winTransform = "perspective(1500px) translate3d(0px, " + pose.ty.toFixed(1) + "px, " + pose.tz.toFixed(1) + "px) rotateX(" + pose.rx.toFixed(2) + "deg) rotateY(" + pose.ry.toFixed(2) + "deg) scale(" + pose.sc.toFixed(4) + ")"
+
+    const leftCallouts = active.callouts.filter((c) => c.side === "left")
+    const rightCallouts = active.callouts.filter((c) => c.side === "right")
+
+    return <section className="tr-tour-section" aria-label="Interactive feature walkthrough">
+        <div className="tr-tour-track" ref={trackRef}>
+            <div className="tr-tour-sticky">
+                <div className="container">
+                    <div className="tr-tour-top">
+                        <div>
+                            <p className="section-eyebrow tnum">{active.num} / 05</p>
+                            <h2 className="tr-tour-heading">{active.title}</h2>
+                            <p className="tr-tour-sub">{active.summary}</p>
+                        </div>
+
+                        <div className="tr-tour-nav" role="tablist" aria-label="Tour chapters">
+                            {TOUR_CHAPTERS.map((ch, idx) => <button
+                                key={ch.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={idx === activeIdx}
+                                className={idx === activeIdx ? "tr-tour-tab is-active" : "tr-tour-tab"}
+                                onClick={() => jumpTo(idx)}
+                            >
+                                <span className="tnum">{ch.num}</span>
+                                <span>{ch.tab}</span>
+                            </button>)}
+                        </div>
+                    </div>
+
+                    <div className="tr-tour-rail" aria-hidden="true">
+                        <div className="tr-tour-rail-fill" style={{ width: Math.max(8, Math.round(progress * 100)) + "%" }} />
+                    </div>
+
+                    <div className="tr-tour-canvas">
+                        <div className="tr-callout-col tr-callout-left">
+                            {leftCallouts.map((c) => <div
+                                key={active.id + "-" + c.id}
+                                className="tr-callout-card"
+                                style={{ top: c.topPct + "%" }}
+                            >
+                                <span className="tr-callout-badge tnum">{c.badge}</span>
+                                <strong className="tr-callout-title">{c.title}</strong>
+                                <p className="tr-callout-desc">{c.desc}</p>
+                            </div>)}
+                        </div>
+
+                        <div className="tr-tour-center">
+                            <div className="tr-tour-window" style={{ transform: winTransform }}>
+                                <div className="tr-tour-win-bar">
+                                    <span className="tr-tour-win-cmd">
+                                        <i className="ri-terminal-line" aria-hidden="true" />
+                                        <code>{active.cmd}</code>
+                                    </span>
+                                    <span className="tr-tour-win-mode">{isDark ? "minimal-dark" : "minimal-light"}</span>
+                                </div>
+                                <div className={active.kind === "player" ? "tr-tour-stage is-player" : "tr-tour-stage"}>
+                                    {active.kind === "player"
+                                        ? <TermrecCastPlayer
+                                            cast={TERMREC_HOME_CAST}
+                                            title="termrec.cast"
+                                            autoplay={true}
+                                            loop={true}
+                                            themeOverride={null}
+                                        />
+                                        : <img
+                                            key={mediaSrc}
+                                            src={mediaSrc}
+                                            alt={active.alt}
+                                            className="tr-tour-img"
+                                        />}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="tr-callout-col tr-callout-right">
+                            {rightCallouts.map((c) => <div
+                                key={active.id + "-" + c.id}
+                                className="tr-callout-card"
+                                style={{ top: c.topPct + "%" }}
+                            >
+                                <span className="tr-callout-badge tnum">{c.badge}</span>
+                                <strong className="tr-callout-title">{c.title}</strong>
+                                <p className="tr-callout-desc">{c.desc}</p>
+                            </div>)}
+                        </div>
+
+                        <svg className="tr-leader-svg" viewBox="0 0 1120 480" preserveAspectRatio="none" aria-hidden="true">
+                            {active.callouts.map((c) => <g key={active.id + "-" + c.id} className="tr-leader-group">
+                                <path d={curvedLeaderPath(c)} className="tr-leader-line" />
+                                <circle cx={c.ax} cy={c.ay} r="6.5" className="tr-leader-ring" />
+                                <circle cx={c.ax} cy={c.ay} r="3" className="tr-leader-dot" />
+                                <circle cx={c.lx} cy={c.ly} r="2.2" className="tr-leader-end" />
+                            </g>)}
+                        </svg>
+                    </div>
+
+                    <div className="tr-mobile-callouts">
+                        {active.callouts.map((c) => <div key={active.id + "-m-" + c.id} className="tr-mobile-callout">
+                            <span className="tr-callout-badge tnum">{c.badge}</span>
+                            <strong className="tr-callout-title">{c.title}</strong>
+                            <p className="tr-callout-desc">{c.desc}</p>
+                        </div>)}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+}

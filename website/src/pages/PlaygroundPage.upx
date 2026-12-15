@@ -260,10 +260,10 @@ export func PlaygroundPage() {
 
     return <div className="section">
         <div className="container">
-            <p className="section-eyebrow">Command & Format Studio</p>
-            <h1 className="section-title">Recording Command & Export Preset Builder</h1>
+            <p className="section-eyebrow">Studio</p>
+            <h1 className="section-title">Command & Export Builder</h1>
             <p className="section-lead">
-                Configure output format, theme preset, terminal grid, frame rate, font family, idle capping, and GitHub dual-theme output to generate copy-ready CLI commands and README markup.
+                Pick a format, theme, and terminal grid to generate copy-ready CLI commands and README embeds.
             </p>
 
             <div className="studio-presets" role="group" aria-label="Quick presets">

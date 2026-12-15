@@ -1,67 +1,91 @@
+import { useState } from 'react'
 import { CodeBlock } from '../components/CodeBlock.upx'
 
-const CURL_INSTALL = "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | sh"
-
-const WGET_INSTALL = "wget -qO- https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | sh"
-
-const PINNED_INSTALL = "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | TERMREC_REF=v0.2.0 TERMREC_INSTALL_DIR=~/.local/bin sh"
-
-const SOURCE_BUILD = `git clone https://github.com/KennethanCeyer/termrec.git
+const INSTALL_TABS = [
+    {
+        id: "curl",
+        label: "curl",
+        title: "shell",
+        code: "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | sh"
+    },
+    {
+        id: "wget",
+        label: "wget",
+        title: "shell",
+        code: "wget -qO- https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | sh"
+    },
+    {
+        id: "pinned",
+        label: "Pinned",
+        title: "shell",
+        code: "curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | TERMREC_REF=v0.2.0 TERMREC_INSTALL_DIR=~/.local/bin sh"
+    },
+    {
+        id: "source",
+        label: "From Source",
+        title: "shell",
+        code: `git clone https://github.com/KennethanCeyer/termrec.git
 cd termrec
 up build -O2 -o ~/.local/bin/termrec src/main.up`
+    }
+]
 
-const FIRST_SESSION = `# Inspect detected terminal palette and font
+const FIRST_SESSION = `# Verify detected palette and font
 termrec detect
 
-# Record a live shell session (press Ctrl+C or Ctrl+D to stop)
+# Record and archive a lossless .cast
 termrec record demo.svg --save-cast session.cast
 
-# Re-render the saved cast into light mode SVG and 2x HiDPI WebP
+# Re-render light SVG and 2x HiDPI WebP
 termrec render session.cast demo_light.svg --theme minimal-light
 termrec render session.cast demo_dark.webp --theme minimal-dark --scale 2`
 
 export func InstallPage({ navigate }) {
+    const [tabId, setTabId] = useState("curl")
+
     const go = (e, path) => {
         e.preventDefault()
         navigate(path)
+    }
+
+    let current = INSTALL_TABS[0]
+    for (let i = 0; i < INSTALL_TABS.length; i = i + 1) {
+        if INSTALL_TABS[i].id === tabId {
+            current = INSTALL_TABS[i]
+            break
+        }
     }
 
     return <div className="section">
         <div className="container" style={{ maxWidth: "820px" }}>
             <p className="section-eyebrow">Install</p>
             <h1 className="section-title">Install termrec</h1>
-            <p className="section-lead">
-                Install the standalone native binary via curl or wget, pin an exact release tag, or compile from source using the up compiler.
-            </p>
+            <p className="section-lead">Single native binary. Zero runtime dependencies.</p>
 
-            <h2 style={{ fontSize: "20px", marginTop: "32px" }}>Quick Install (curl)</h2>
-            <CodeBlock title="shell" lang="bash" code={CURL_INSTALL} />
+            <div className="install-tabs" role="tablist" aria-label="Install methods">
+                {INSTALL_TABS.map((t) => <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={tabId === t.id}
+                    className={tabId === t.id ? "install-tab is-active" : "install-tab"}
+                    onClick={() => setTabId(t.id)}
+                >
+                    {t.label}
+                </button>)}
+            </div>
+            <CodeBlock title={current.title} lang="bash" code={current.code} />
 
-            <h2 style={{ fontSize: "20px", marginTop: "32px" }}>Alternative (wget)</h2>
-            <CodeBlock title="shell" lang="bash" code={WGET_INSTALL} />
-
-            <h2 style={{ fontSize: "20px", marginTop: "32px" }}>Pin Version & Custom Directory</h2>
-            <p style={{ color: "var(--text-secondary)" }}>
-                Set <code>TERMREC_REF</code> to pin a specific release tag such as <code>v0.2.0</code> and <code>TERMREC_INSTALL_DIR</code> to choose the destination path.
-            </p>
-            <CodeBlock title="shell" lang="bash" code={PINNED_INSTALL} />
-
-            <h2 style={{ fontSize: "20px", marginTop: "32px" }}>Build from Source with up</h2>
-            <p style={{ color: "var(--text-secondary)" }}>
-                Compile directly from a local checkout with the native <code>up</code> compiler. No external Node.js, Python, or browser runtime is required.
-            </p>
-            <CodeBlock title="shell" lang="bash" code={SOURCE_BUILD} />
-
-            <h2 style={{ fontSize: "20px", marginTop: "32px" }}>Record Your First Session</h2>
+            <h2 style={{ fontSize: "20px", marginTop: "36px", marginBottom: "12px" }}>First Recording</h2>
             <CodeBlock title="shell" lang="bash" code={FIRST_SESSION} />
 
             <div className="btn-row" style={{ marginTop: "32px" }}>
                 <a href="/playground" className="btn-primary" onClick={(e) => go(e, "/playground")}>
-                    <i className="ri-sliders-line" aria-hidden="true" />
-                    <span>Open Command Studio</span>
+                    <i className="ri-equalizer-line" aria-hidden="true" />
+                    <span>Command Studio</span>
                 </a>
                 <a href="/docs/interactive-recording" className="btn-secondary" onClick={(e) => go(e, "/docs/interactive-recording")}>
-                    <span>Interactive Recording Guide</span>
+                    <span>Recording Guide</span>
                     <i className="ri-arrow-right-line" aria-hidden="true" />
                 </a>
             </div>
