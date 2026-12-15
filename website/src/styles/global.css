@@ -321,7 +321,7 @@ pre {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding-left: var(--space-4);
+  padding: 0 0 8px var(--space-4);
   margin-top: calc(var(--space-2) * -1);
   border-left: 1px solid var(--border-subtle);
   margin-left: var(--space-3);
