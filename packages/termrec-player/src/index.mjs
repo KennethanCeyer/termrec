@@ -1622,6 +1622,10 @@ export function createTermrecStyles() {
   padding: 0;
 }
 
+.trp-btn svg {
+  pointer-events: none;
+}
+
 .trp-scrubber {
   flex: 1 1 auto;
   min-width: 80px;
@@ -1777,6 +1781,12 @@ export function mountTermrecPlayer(container, cast, options = {}) {
   let rafId = null;
   let lastTickMs = 0;
   let destroyed = false;
+  let lastRenderedHtml = null;
+  let lastRenderedDims = null;
+  let lastRenderedPlaying = null;
+  let lastRenderedScrub = null;
+  let lastRenderedTime = null;
+  let lastRenderedSpeed = null;
 
   function applyThemeVars(th) {
     root.setAttribute("data-theme", th.mode === "light" ? "light" : "dark");
@@ -1803,23 +1813,43 @@ export function mountTermrecPlayer(container, cast, options = {}) {
   function render() {
     if (destroyed) return;
     const frame = engine.getFrame();
-    screen.innerHTML = frame.html;
-    if (dimsEl) {
-      dimsEl.textContent = `${frame.cols}x${frame.rows}`;
+    if (frame.html !== lastRenderedHtml) {
+      screen.innerHTML = frame.html;
+      lastRenderedHtml = frame.html;
     }
-    if (playBtn) {
+    if (dimsEl) {
+      const dimsText = `${frame.cols}x${frame.rows}`;
+      if (dimsText !== lastRenderedDims) {
+        dimsEl.textContent = dimsText;
+        lastRenderedDims = dimsText;
+      }
+    }
+    if (playBtn && frame.playing !== lastRenderedPlaying) {
       playBtn.innerHTML = frame.playing ? PAUSE_ICON_SVG : PLAY_ICON_SVG;
       playBtn.setAttribute("aria-label", frame.playing ? "Pause" : "Play");
+      lastRenderedPlaying = frame.playing;
     }
     if (scrubber) {
       const ratio = frame.duration > 0 ? frame.time / frame.duration : 0;
-      scrubber.value = String(Math.round(ratio * 1000));
+      const scrubVal = String(Math.round(ratio * 1000));
+      if (scrubVal !== lastRenderedScrub) {
+        scrubber.value = scrubVal;
+        lastRenderedScrub = scrubVal;
+      }
     }
     if (timeEl) {
-      timeEl.textContent = `${formatClock(frame.time)} / ${formatClock(frame.duration)}`;
+      const timeText = `${formatClock(frame.time)} / ${formatClock(frame.duration)}`;
+      if (timeText !== lastRenderedTime) {
+        timeEl.textContent = timeText;
+        lastRenderedTime = timeText;
+      }
     }
     if (speedBtn) {
-      speedBtn.textContent = `${frame.speed}x`;
+      const speedText = `${frame.speed}x`;
+      if (speedText !== lastRenderedSpeed) {
+        speedBtn.textContent = speedText;
+        lastRenderedSpeed = speedText;
+      }
     }
     if (typeof options.onStateChange === "function") {
       options.onStateChange(engine.getState());

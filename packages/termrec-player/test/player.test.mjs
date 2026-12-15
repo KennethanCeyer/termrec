@@ -306,3 +306,84 @@ test("resolveTheme handles presets, aliases, and custom asciinema colon palettes
   assert.equal(custom.palette[1], "#ff0000");
   assert.equal(custom.palette[2], "#00ff00");
 });
+
+test("play/pause button DOM is not recreated on steady-state frames so clicks are never swallowed", () => {
+  function makeEl(tag, ownerDocument) {
+    const attrs = new Map();
+    const listeners = new Map();
+    const styles = new Map();
+    return {
+      tagName: tag.toUpperCase(),
+      ownerDocument,
+      className: "",
+      textContent: "",
+      innerHTML: "",
+      value: "",
+      children: [],
+      style: {
+        setProperty(k, v) { styles.set(k, v); },
+        getPropertyValue(k) { return styles.get(k) || ""; },
+      },
+      appendChild(child) { this.children.push(child); return child; },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.get(k) ?? null; },
+      addEventListener(evt, fn) {
+        if (!listeners.has(evt)) listeners.set(evt, []);
+        listeners.get(evt).push(fn);
+      },
+      removeEventListener(evt, fn) {
+        listeners.set(evt, (listeners.get(evt) || []).filter((x) => x !== fn));
+      },
+      dispatch(evt) {
+        for (const fn of listeners.get(evt) || []) fn();
+      },
+    };
+  }
+  const headChildren = [];
+  const doc = {
+    head: { appendChild(el) { headChildren.push(el); return el; } },
+    querySelector(sel) { return sel.includes("data-termrec-player-styles") && headChildren.length > 0 ? headChildren[0] : null; },
+    createElement(tag) { return makeEl(tag, doc); },
+  };
+  const sampleCast = [
+    JSON.stringify({ version: 2, width: 40, height: 6, title: "sample" }),
+    JSON.stringify([0.0, "o", "start"]),
+    JSON.stringify([2.0, "o", "\r\nend"]),
+  ].join("\n");
+  const container = makeEl("div", doc);
+  const handle = mountTermrecPlayer(container, sampleCast, {
+    theme: "minimal-dark",
+    autoplay: false,
+    showHeader: false,
+    showControls: true,
+  });
+
+  const rootEl = container.children[0];
+  const controlsEl = rootEl.children[1];
+  const playBtn = controlsEl.children[0];
+
+  let iconWrites = 0;
+  let storedHtml = playBtn.innerHTML;
+  Object.defineProperty(playBtn, "innerHTML", {
+    get() { return storedHtml; },
+    set(val) { iconWrites += 1; storedHtml = val; },
+  });
+
+  // Start playing -> exactly 1 icon swap (Play -> Pause)
+  playBtn.dispatch("click");
+  assert.equal(handle.getState().playing, true);
+  assert.equal(iconWrites, 1);
+
+  // Repeated renders while playing must NOT rewrite playBtn.innerHTML
+  handle.seek(0.2);
+  handle.seek(0.5);
+  handle.setSpeed(1.5);
+  assert.equal(iconWrites, 1);
+
+  // Clicking pause toggles immediately -> exactly 1 more icon swap (Pause -> Play)
+  playBtn.dispatch("click");
+  assert.equal(handle.getState().playing, false);
+  assert.equal(iconWrites, 2);
+
+  handle.destroy();
+});
