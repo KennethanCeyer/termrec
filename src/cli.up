@@ -347,15 +347,27 @@ func cliCmdRecord(args: List<str>) -> int {
                 rows = 24
             }
         }
+        if os.platform() == "windows" {
+            print(term.red("err") + "  live PTY recording is not supported on Windows (use `termrec render <in.cast> <out>` or WSL)")
+            return 1
+        }
         rec = splitRecordSession(nodes, panes, cols, rows, title, th, maxIdleMs)
     } else if scriptPath != "" {
         if !file.exists(scriptPath) {
             print(term.red("err") + "  script file not found: " + scriptPath)
             return 1
         }
+        if os.platform() == "windows" {
+            print(term.red("err") + "  scripted PTY recording is not supported on Windows (use `termrec render <in.cast> <out>` or WSL)")
+            return 1
+        }
         steps = castParseScriptSteps(file.readAll(scriptPath))
         rec = castRunScripted(steps, cols, rows, title, th, promptS, typingDelayMs, stepPauseMs)
     } else {
+        if os.platform() == "windows" {
+            print(term.red("err") + "  live PTY recording is not supported on Windows (use `termrec render <in.cast> <out>` or WSL)")
+            return 1
+        }
         runCmd = cmd
         isInteractiveShell = false
         if runCmd == "" {
