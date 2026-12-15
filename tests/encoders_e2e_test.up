@@ -55,7 +55,7 @@ test "pure-CSS animated SVG encoder produces valid GitHub-safe vector animation"
     outPath = path.join(root, "out.svg")
     assertTrue(svgWriteFile(frames, th, "demo", true, outPath))
     assertTrue(file.exists(outPath))
-    assertEq(svgEncodeFrames(list<VtFrame>(), th, "", false), "")
+    assertEq(svgEncodeFrames(List<VtFrame>(), th, "", false), "")
 
     process.exec("rm -rf '" + root + "'")
 }
@@ -111,7 +111,7 @@ test "CLI dispatcher and compiled binary E2E record, render, detect, themes, and
     assertEq(cliInferFormat("a.cast", ""), "cast")
     assertEq(cliInferFormat("a.out", "gif"), "gif")
 
-    assertEq(cliDispatch(list<str>()), 0)
+    assertEq(cliDispatch(List<str>()), 0)
     assertEq(cliDispatch(["help"]), 0)
     assertEq(cliDispatch(["version"]), 0)
     assertEq(cliDispatch(["detect"]), 0)

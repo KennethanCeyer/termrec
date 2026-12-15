@@ -47,14 +47,14 @@ func webpJsonStr(s: str) -> str {
     return sb.str()
 }
 
-func webpPushU32Le(out: list<int>, v: int) {
+func webpPushU32Le(out: List<int>, v: int) {
     out.push(v & 255)
     out.push((v >> 8) & 255)
     out.push((v >> 16) & 255)
     out.push((v >> 24) & 255)
 }
 
-func webpPushAscii(out: list<int>, s: str) {
+func webpPushAscii(out: List<int>, s: str) {
     for i in range(len(s)) {
         out.push(s.byteAt(i))
     }
@@ -63,7 +63,7 @@ func webpPushAscii(out: list<int>, s: str) {
 func webpWriteMinimalFallback(outPath: str) -> bool {
     # Valid 1x1 lossless RIFF/WEBP VP8L container when ffmpeg/libwebp is unavailable
     vp8l = [47, 0, 0, 0, 0, 16, 7, 16, 17, 17, 136, 136, 254, 7, 0]
-    riff = list<int>()
+    riff = List<int>()
     webpPushAscii(riff, "RIFF")
     webpPushU32Le(riff, 4 + 8 + len(vp8l) + 1)
     webpPushAscii(riff, "WEBP")
@@ -74,7 +74,7 @@ func webpWriteMinimalFallback(outPath: str) -> bool {
     return file.writeByteList(outPath, riff) == len(riff)
 }
 
-func webpSerializeFramesJson(frames: list<VtFrame>, theme: TermTheme, title: str, scale: int, showChrome: bool) -> str {
+func webpSerializeFramesJson(frames: List<VtFrame>, theme: TermTheme, title: str, scale: int, showChrome: bool) -> str {
     cols = frames[0].cols
     rows = frames[0].rows
     sc = clamp(scale, 1, 2)
@@ -207,7 +207,7 @@ func webpSerializeFramesJson(frames: list<VtFrame>, theme: TermTheme, title: str
     return sb.str()
 }
 
-func webpTryTrueTypeRender(frames: list<VtFrame>, theme: TermTheme, title: str, scale: int, showChrome: bool, outPath: str) -> bool {
+func webpTryTrueTypeRender(frames: List<VtFrame>, theme: TermTheme, title: str, scale: int, showChrome: bool, outPath: str) -> bool {
     if os.env("TERMREC_NO_TT_WEBP") == "1" || os.env("TERMREC_FFMPEG_BIN") != "" {
         return false
     }
@@ -488,7 +488,7 @@ else:
     return rc == 0 && file.exists(outPath)
 }
 
-func webpWriteFileWithTitle(frames: list<VtFrame>, theme: TermTheme, title: str, scale: int, showChrome: bool, outPath: str) -> bool {
+func webpWriteFileWithTitle(frames: List<VtFrame>, theme: TermTheme, title: str, scale: int, showChrome: bool, outPath: str) -> bool {
     if len(frames) == 0 { return false }
     if webpTryTrueTypeRender(frames, theme, title, scale, showChrome, outPath) {
         return true
@@ -515,6 +515,6 @@ func webpWriteFileWithTitle(frames: list<VtFrame>, theme: TermTheme, title: str,
     return webpWriteMinimalFallback(outPath)
 }
 
-func webpWriteFile(frames: list<VtFrame>, theme: TermTheme, scale: int, showChrome: bool, outPath: str) -> bool {
+func webpWriteFile(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool, outPath: str) -> bool {
     return webpWriteFileWithTitle(frames, theme, "", scale, showChrome, outPath)
 }

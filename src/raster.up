@@ -5,7 +5,7 @@ import VtFrame, vtDecodeCodepoint, vtUtf8Len from vt
 import fontGlyphHex, fontHexByte from font8x16
 
 class RasterPalette {
-    rgb: list<int>
+    rgb: List<int>
     hexToIdx: Map<str, int>
 
     func init(theme: TermTheme) {
@@ -79,9 +79,9 @@ class RasterFrame {
     width: int
     height: int
     delayMs: int
-    pixels: list<int>
+    pixels: List<int>
 
-    func init(width: int, height: int, delayMs: int, pixels: list<int>) {
+    func init(width: int, height: int, delayMs: int, pixels: List<int>) {
         this.width = width
         this.height = height
         this.delayMs = delayMs
@@ -89,7 +89,7 @@ class RasterFrame {
     }
 }
 
-func rasterFillRect(pix: list<int>, w: int, h: int, x0: int, y0: int, rw: int, rh: int, colorIdx: int) {
+func rasterFillRect(pix: List<int>, w: int, h: int, x0: int, y0: int, rw: int, rh: int, colorIdx: int) {
     xs = clamp(x0, 0, w)
     xe = clamp(x0 + rw, 0, w)
     ys = clamp(y0, 0, h)
@@ -102,7 +102,7 @@ func rasterFillRect(pix: list<int>, w: int, h: int, x0: int, y0: int, rw: int, r
     }
 }
 
-func rasterDrawConsonant(pix: list<int>, w: int, h: int, px: int, py: int, bw: int, bh: int, sc: int, idx: int, c: int) {
+func rasterDrawConsonant(pix: List<int>, w: int, h: int, px: int, py: int, bw: int, bh: int, sc: int, idx: int, c: int) {
     # Draw Korean Jamo consonant (0..18: standard choseong indices) cleanly inside (px, py, bw, bh)
     t = sc
     if bw < 3 || bh < 3 { return }
@@ -238,7 +238,7 @@ func rasterDrawConsonant(pix: list<int>, w: int, h: int, px: int, py: int, bw: i
     }
 }
 
-func rasterDrawVowel(pix: list<int>, w: int, h: int, px: int, py: int, bw: int, bh: int, sc: int, idx: int, v: int) {
+func rasterDrawVowel(pix: List<int>, w: int, h: int, px: int, py: int, bw: int, bh: int, sc: int, idx: int, v: int) {
     # Draw Korean Jamo vowel (0..20) cleanly inside (px, py, bw, bh)
     t = sc
     x0 = px
@@ -381,7 +381,7 @@ func rasterJongToChoseong(t: int) -> int {
     return 0
 }
 
-func rasterDrawHangul(pix: list<int>, w: int, h: int, px0: int, py0: int, sc: int, fIdx: int, cp: int) -> bool {
+func rasterDrawHangul(pix: List<int>, w: int, h: int, px0: int, py0: int, sc: int, fIdx: int, cp: int) -> bool {
     # Renders all 11,172 Hangul Syllables (U+AC00..U+D7A3) and Compatibility Jamo (U+3131..U+3163)
     if cp >= 0xAC00 && cp <= 0xD7A3 {
         s = cp - 0xAC00

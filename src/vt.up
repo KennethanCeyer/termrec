@@ -11,13 +11,13 @@ class VtFrame {
     curRow: int
     curCol: int
     cursorVisible: bool
-    glyphs: list<str>
-    fgs: list<str>
-    bgs: list<str>
-    attrs: list<int>
+    glyphs: List<str>
+    fgs: List<str>
+    bgs: List<str>
+    attrs: List<int>
     digest: str
 
-    func init(cols: int, rows: int, tsMs: int, curRow: int, curCol: int, cursorVisible: bool, glyphs: list<str>, fgs: list<str>, bgs: list<str>, attrs: list<int>, digest: str) {
+    func init(cols: int, rows: int, tsMs: int, curRow: int, curCol: int, cursorVisible: bool, glyphs: List<str>, fgs: List<str>, bgs: List<str>, attrs: List<int>, digest: str) {
         this.cols = cols
         this.rows = rows
         this.tsMs = tsMs
@@ -136,16 +136,16 @@ class VtScreen {
     fg: str
     bg: str
     attr: int
-    glyphs: list<str>
-    fgs: list<str>
-    bgs: list<str>
-    attrs: list<int>
+    glyphs: List<str>
+    fgs: List<str>
+    bgs: List<str>
+    attrs: List<int>
     # Saved primary buffer when alternate screen (?1049h) is active
     inAlt: bool
-    altGlyphs: list<str>
-    altFgs: list<str>
-    altBgs: list<str>
-    altAttrs: list<int>
+    altGlyphs: List<str>
+    altFgs: List<str>
+    altBgs: List<str>
+    altAttrs: List<int>
     altRow: int
     altCol: int
     # Parser state across chunk boundaries: 0=normal, 1=esc, 2=csi, 3=osc, 4=oscEsc, 5=escSkip1
@@ -185,10 +185,10 @@ class VtScreen {
         this.bgs = listFill(tot, "")
         this.attrs = listFill(tot, 0)
         this.inAlt = false
-        this.altGlyphs = list<str>()
-        this.altFgs = list<str>()
-        this.altBgs = list<str>()
-        this.altAttrs = list<int>()
+        this.altGlyphs = List<str>()
+        this.altFgs = List<str>()
+        this.altBgs = List<str>()
+        this.altAttrs = List<int>()
         this.altRow = 0
         this.altCol = 0
         this.pState = 0
@@ -914,8 +914,8 @@ class VtScreen {
         }
     }
 
-    func plainLines() -> list<str> {
-        out = list<str>()
+    func plainLines() -> List<str> {
+        out = List<str>()
         for r in range(this.rows) {
             sb = StrBuf()
             base = r * this.cols

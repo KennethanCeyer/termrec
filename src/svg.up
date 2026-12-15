@@ -27,7 +27,7 @@ func svgFmtPct(p: float) -> str {
     return c.toFloat(3) + "%"
 }
 
-func svgCellEffectiveColors(fr: VtFrame, idx: int, theme: TermTheme) -> list<str> {
+func svgCellEffectiveColors(fr: VtFrame, idx: int, theme: TermTheme) -> List<str> {
     fg = fr.fgs[idx]
     if fg == "" { fg = theme.fg }
     bg = fr.bgs[idx]
@@ -41,7 +41,7 @@ func svgCellEffectiveColors(fr: VtFrame, idx: int, theme: TermTheme) -> list<str
     return [fg, bg]
 }
 
-func svgEncodeFrames(frames: list<VtFrame>, theme: TermTheme, title: str, showChrome: bool) -> str {
+func svgEncodeFrames(frames: List<VtFrame>, theme: TermTheme, title: str, showChrome: bool) -> str {
     if len(frames) == 0 { return "" }
     cols = frames[0].cols
     rows = frames[0].rows
@@ -220,7 +220,7 @@ func svgEncodeFrames(frames: list<VtFrame>, theme: TermTheme, title: str, showCh
     return sb.str()
 }
 
-func svgWriteFile(frames: list<VtFrame>, theme: TermTheme, title: str, showChrome: bool, outPath: str) -> bool {
+func svgWriteFile(frames: List<VtFrame>, theme: TermTheme, title: str, showChrome: bool, outPath: str) -> bool {
     svg = svgEncodeFrames(frames, theme, title, showChrome)
     if svg == "" { return false }
     return file.writeAll(outPath, svg) >= 0

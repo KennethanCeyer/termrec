@@ -6,7 +6,7 @@ import cliDispatch from cli
 
 func main() {
     rawArgs = os.args()
-    filtered = list<str>()
+    filtered = List<str>()
     for i in range(1, len(rawArgs)) {
         a = rawArgs[i]
         if a == "--no-color" { term.setColor(false) }

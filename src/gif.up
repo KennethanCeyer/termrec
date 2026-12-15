@@ -6,14 +6,14 @@ import VtFrame from vt
 import RasterPalette, RasterFrame, rasterFrame from raster
 
 class GifBitWriter {
-    buf: list<int>
-    subBlock: list<int>
+    buf: List<int>
+    subBlock: List<int>
     acc: int
     accBits: int
 
     func init() {
-        this.buf = list<int>()
-        this.subBlock = list<int>()
+        this.buf = List<int>()
+        this.subBlock = List<int>()
         this.acc = 0
         this.accBits = 0
     }
@@ -56,18 +56,18 @@ class GifBitWriter {
     }
 }
 
-func gifPushU16Le(out: list<int>, v: int) {
+func gifPushU16Le(out: List<int>, v: int) {
     out.push(v & 255)
     out.push((v >> 8) & 255)
 }
 
-func gifPushAscii(out: list<int>, s: str) {
+func gifPushAscii(out: List<int>, s: str) {
     for i in range(len(s)) {
         out.push(s.byteAt(i))
     }
 }
 
-func gifLzwCompress(pixels: list<int>) -> list<int> {
+func gifLzwCompress(pixels: List<int>) -> List<int> {
     # 8-bit LZW (minCodeSize=8, clearCode=256, eoiCode=257)
     bw = GifBitWriter()
     clearCode = 256
@@ -113,8 +113,8 @@ func gifLzwCompress(pixels: list<int>) -> list<int> {
     return bw.buf
 }
 
-func gifEncodeFrames(frames: list<VtFrame>, theme: TermTheme, scale: int, showChrome: bool) -> list<int> {
-    out = list<int>()
+func gifEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool) -> List<int> {
+    out = List<int>()
     if len(frames) == 0 { return out }
 
     pal = RasterPalette(theme)
@@ -184,7 +184,7 @@ func gifEncodeFrames(frames: list<VtFrame>, theme: TermTheme, scale: int, showCh
     return out
 }
 
-func gifWriteFile(frames: list<VtFrame>, theme: TermTheme, scale: int, showChrome: bool, outPath: str) -> bool {
+func gifWriteFile(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool, outPath: str) -> bool {
     bytes = gifEncodeFrames(frames, theme, scale, showChrome)
     if len(bytes) == 0 { return false }
     return file.writeByteList(outPath, bytes) == len(bytes)

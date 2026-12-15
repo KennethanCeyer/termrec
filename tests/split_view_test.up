@@ -56,14 +56,14 @@ test "split parsers handle horizontal, vertical, N-way, compound DSL, ratios, an
 
     # Compound JSON layout with 3 panes
     rawJson = "{\"split\":\"h\",\"ratio\":0.45,\"children\":[{\"title\":\"Host A\",\"cmd\":\"echo A\"},{\"split\":\"v\",\"ratio\":0.5,\"children\":[{\"title\":\"Agent B\",\"cmd\":\"echo B\"},{\"title\":\"Logs\",\"cmd\":\"echo C\"}]}]}"
-    jPanes = list<SplitPaneSpec>()
+    jPanes = List<SplitPaneSpec>()
     jNodes = splitParseJson(rawJson, jPanes)
     assertEq(len(jPanes), 3)
     assertEq(jPanes[0].title, "Host A")
     assertEq(jPanes[2].title, "Logs")
     assertEq(len(jNodes), 5)
 
-    badPanes = list<SplitPaneSpec>()
+    badPanes = List<SplitPaneSpec>()
     assertEq(len(splitParseJson("{\"split\":\"h\",\"children\":[{\"cmd\":\"echo 1\"}]}", badPanes)), 0)
     assertEq(len(splitParseJson("{\"title\":\"no-cmd\"}", badPanes)), 0)
 }

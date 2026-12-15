@@ -163,7 +163,7 @@ func cliCmdThemes() -> int {
     return 0
 }
 
-func cliCmdInspect(args: list<str>) -> int {
+func cliCmdInspect(args: List<str>) -> int {
     if len(args) < 2 {
         print(term.bold(term.red("err")) + "  cast file path required")
         return 1
@@ -190,7 +190,7 @@ func cliCmdInspect(args: list<str>) -> int {
     return 0
 }
 
-func cliCmdRecord(args: list<str>) -> int {
+func cliCmdRecord(args: List<str>) -> int {
     outPath = ""
     cmd = ""
     scriptPath = ""
@@ -219,8 +219,8 @@ func cliCmdRecord(args: list<str>) -> int {
     minFrameMs = 33
     splitDir = ""
     layoutArg = ""
-    panes = list<SplitPaneSpec>()
-    cmds = list<str>()
+    panes = List<SplitPaneSpec>()
+    cmds = List<str>()
 
     i = 1
     while i < len(args) {
@@ -312,7 +312,7 @@ func cliCmdRecord(args: list<str>) -> int {
                 panes.push(SplitPaneSpec("", cmds[ci]))
             }
         }
-        nodes = list<SplitNode>()
+        nodes = List<SplitNode>()
         if layoutArg != "" {
             if layoutArg.trim().startsWith("{") {
                 nodes = splitParseJson(layoutArg, panes)
@@ -398,7 +398,7 @@ func cliCmdRecord(args: list<str>) -> int {
     return 0
 }
 
-func cliCmdRender(args: list<str>) -> int {
+func cliCmdRender(args: List<str>) -> int {
     inPath = ""
     outPath = ""
     themeArg = "auto"
@@ -460,7 +460,7 @@ func cliCmdRender(args: list<str>) -> int {
     return 0
 }
 
-func cliDispatch(args: list<str>) -> int {
+func cliDispatch(args: List<str>) -> int {
     if len(args) == 0 {
         cliPrintHelp()
         return 0

@@ -50,9 +50,9 @@ class CastRecording {
     themeFg: str
     fontFamily: str
     fontSize: int
-    events: list<CastEvent>
-    inputEvents: list<CastEvent>
-    resizeEvents: list<CastEvent>
+    events: List<CastEvent>
+    inputEvents: List<CastEvent>
+    resizeEvents: List<CastEvent>
     stoppedBySignal: bool
 
     func init(cols: int, rows: int, title: str, theme: TermTheme) {
@@ -64,9 +64,9 @@ class CastRecording {
         this.themeFg = theme.fg
         this.fontFamily = theme.fontFamily
         this.fontSize = theme.fontSize
-        this.events = list<CastEvent>()
-        this.inputEvents = list<CastEvent>()
-        this.resizeEvents = list<CastEvent>()
+        this.events = List<CastEvent>()
+        this.inputEvents = List<CastEvent>()
+        this.resizeEvents = List<CastEvent>()
         this.stoppedBySignal = false
     }
 
@@ -144,12 +144,12 @@ func castParseHex4(s: str, off: int) -> int {
     return (d0 << 12) | (d1 << 8) | (d2 << 4) | d3
 }
 
-func castParseJsonStringAt(s: str, startQuoteIdx: int) -> list<str> {
+func castParseJsonStringAt(s: str, startQuoteIdx: int) -> List<str> {
     # Parses a JSON string literal starting at startQuoteIdx, supporting \uXXXX and UTF-16 surrogate pairs.
     # Returns [decodedStr, nextIdxStr] on success or empty list on failure.
     n = len(s)
     if startQuoteIdx < 0 || startQuoteIdx >= n || s.byteAt(startQuoteIdx) != 34 {
-        return list<str>()
+        return List<str>()
     }
     sb = StrBuf()
     i = startQuoteIdx + 1
@@ -159,7 +159,7 @@ func castParseJsonStringAt(s: str, startQuoteIdx: int) -> list<str> {
             return [sb.str(), str(i + 1)]
         }
         if b == 92 {
-            if i + 1 >= n { return list<str>() }
+            if i + 1 >= n { return List<str>() }
             esc = s.byteAt(i + 1)
             if esc == 34 { sb.appendByte(byte(34)); i += 2 }
             else if esc == 92 { sb.appendByte(byte(92)); i += 2 }
@@ -171,7 +171,7 @@ func castParseJsonStringAt(s: str, startQuoteIdx: int) -> list<str> {
             else if esc == 116 { sb.appendByte(byte(9)); i += 2 }
             else if esc == 117 {
                 u1 = castParseHex4(s, i + 2)
-                if u1 < 0 { return list<str>() }
+                if u1 < 0 { return List<str>() }
                 i += 6
                 if u1 >= 0xD800 && u1 <= 0xDBFF && i + 6 <= n && s.byteAt(i) == 92 && s.byteAt(i + 1) == 117 {
                     u2 = castParseHex4(s, i + 2)
@@ -192,7 +192,7 @@ func castParseJsonStringAt(s: str, startQuoteIdx: int) -> list<str> {
             i += 1
         }
     }
-    return list<str>()
+    return List<str>()
 }
 
 func castSkipWs(s: str, idx: int) -> int {
@@ -206,12 +206,12 @@ func castSkipWs(s: str, idx: int) -> int {
     return i
 }
 
-func castParseEventLine(line: str) -> list<str> {
+func castParseEventLine(line: str) -> List<str> {
     # Parses an asciicast v2 event row: [timestampSec, "o"|"i"|"r", "data"]
     # Returns [timeMsStr, kind, data] or empty list on invalid row.
     n = len(line)
     i = castSkipWs(line, 0)
-    if i >= n || line.byteAt(i) != 91 { return list<str>() }
+    if i >= n || line.byteAt(i) != 91 { return List<str>() }
     i = castSkipWs(line, i + 1)
     tStart = i
     while i < n {
@@ -219,24 +219,24 @@ func castParseEventLine(line: str) -> list<str> {
         if b == 44 || b == 32 || b == 9 { break }
         i += 1
     }
-    if i <= tStart { return list<str>() }
+    if i <= tStart { return List<str>() }
     tSec = line.readN(tStart, i - tStart).toStr().toFloat()
     tMs = int(tSec * 1000.0 + 0.5)
     if tMs < 0 { tMs = 0 }
 
     i = castSkipWs(line, i)
-    if i >= n || line.byteAt(i) != 44 { return list<str>() }
+    if i >= n || line.byteAt(i) != 44 { return List<str>() }
     i = castSkipWs(line, i + 1)
 
     kindRes = castParseJsonStringAt(line, i)
-    if len(kindRes) < 2 { return list<str>() }
+    if len(kindRes) < 2 { return List<str>() }
     kind = kindRes[0]
     i = castSkipWs(line, kindRes[1].toInt())
-    if i >= n || line.byteAt(i) != 44 { return list<str>() }
+    if i >= n || line.byteAt(i) != 44 { return List<str>() }
     i = castSkipWs(line, i + 1)
 
     dataRes = castParseJsonStringAt(line, i)
-    if len(dataRes) < 2 { return list<str>() }
+    if len(dataRes) < 2 { return List<str>() }
     return [str(tMs), kind, dataRes[0]]
 }
 
@@ -609,9 +609,9 @@ func castExtractHeredocDelim(line: str) -> str {
     return tok
 }
 
-func castParseScriptSteps(rawText: str) -> list<str> {
+func castParseScriptSteps(rawText: str) -> List<str> {
     rawLines = rawText.split("\n")
-    steps = list<str>()
+    steps = List<str>()
     i = 0
     while i < len(rawLines) {
         raw = rawLines[i]
@@ -643,7 +643,7 @@ func castParseScriptSteps(rawText: str) -> list<str> {
     return steps
 }
 
-func castRunScripted(steps: list<str>, cols: int, rows: int, title: str, theme: TermTheme, promptPrefix: str, typingDelayMs: int, pauseMs: int) -> CastRecording {
+func castRunScripted(steps: List<str>, cols: int, rows: int, title: str, theme: TermTheme, promptPrefix: str, typingDelayMs: int, pauseMs: int) -> CastRecording {
     # Deterministic TUI recorder: animates realistic UTF-8 typing and runs each real command in a real PTY
     rec = CastRecording(cols, rows, title, theme)
     curMs = 250
@@ -776,7 +776,7 @@ func castRunScripted(steps: list<str>, cols: int, rows: int, title: str, theme: 
     return rec
 }
 
-func castBuildFrames(rec: CastRecording, theme: TermTheme, speed: float, minFrameMs: int, endHoldMs: int) -> list<VtFrame> {
+func castBuildFrames(rec: CastRecording, theme: TermTheme, speed: float, minFrameMs: int, endHoldMs: int) -> List<VtFrame> {
     vt = VtScreen(rec.cols, rec.rows, theme)
     spd = speed
     if spd <= 0.0 { spd = 1.0 }
@@ -785,7 +785,7 @@ func castBuildFrames(rec: CastRecording, theme: TermTheme, speed: float, minFram
     tailHold = endHoldMs
     if tailHold <= 0 { tailHold = 1600 }
 
-    frames = list<VtFrame>()
+    frames = List<VtFrame>()
     if len(rec.events) == 0 {
         f0 = vt.snapshot(0)
         f0.durationMs = tailHold

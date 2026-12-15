@@ -17,9 +17,9 @@ class TermTheme {
     chromeBg: str
     fontFamily: str
     fontSize: int
-    palette: list<str>
+    palette: List<str>
 
-    func init(name: str, source: str, bg: str, fg: str, cursor: str, border: str, chromeBg: str, fontFamily: str, fontSize: int, palette: list<str>) {
+    func init(name: str, source: str, bg: str, fg: str, cursor: str, border: str, chromeBg: str, fontFamily: str, fontSize: int, palette: List<str>) {
         this.name = name
         this.source = source
         this.bg = bg
@@ -52,7 +52,7 @@ func rgbToHex(r: int, g: int, b: int) -> str {
     return "#" + byteToHex2(r) + byteToHex2(g) + byteToHex2(b)
 }
 
-func parseHexRgb(hexStr: str) -> list<int> {
+func parseHexRgb(hexStr: str) -> List<int> {
     s = hexStr.trim()
     if s.startsWith("#") { s = s.readN(1, len(s) - 1).toStr() }
     if len(s) == 3 {
@@ -164,7 +164,7 @@ func themeTokyoNight() -> TermTheme {
     return TermTheme("tokyo-night", "builtin", "#1a1b26", "#c0caf5", "#c0caf5", "#292e42", "#16161e", "JetBrains Mono, ui-monospace, Menlo, Consolas, monospace", 14, pal)
 }
 
-func themeBuiltinNames() -> list<str> {
+func themeBuiltinNames() -> List<str> {
     return ["minimal-dark", "minimal-light", "nord", "dracula", "tokyo-night"]
 }
 

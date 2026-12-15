@@ -112,7 +112,7 @@ test "theme detection edge cases: iTerm2 DynamicProfiles scan, WT defaults/overr
 
     # 1. themeResolve256 with empty palette falls back to theme.fg
     emptyPal = themeMinimalDark()
-    emptyPal.palette = list<str>()
+    emptyPal.palette = List<str>()
     assertEq(themeResolve256(emptyPal, 2), emptyPal.fg)
 
     # 2. Windows Terminal defaults.colorScheme + direct profile background/foreground/cursorColor overrides
@@ -190,9 +190,9 @@ test "vt, svg, raster, gif, webp, cast, and cli edge branches" {
     assertTrue(len(rf.pixels) > 0)
 
     # 4. GIF LZW empty input and > 4096 dictionary clear-code reset
-    emptyLzw = gifLzwCompress(list<int>())
+    emptyLzw = gifLzwCompress(List<int>())
     assertTrue(len(emptyLzw) > 0)
-    noisy = list<int>()
+    noisy = List<int>()
     seed = 12345
     for i in range(18000) {
         seed = (seed * 1103515245 + 12345) & 2147483647

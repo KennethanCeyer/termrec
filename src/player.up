@@ -46,10 +46,10 @@ class CastEvent {
 
 class CastRecording {
     header: CastHeader
-    events: list<CastEvent>
+    events: List<CastEvent>
     duration: float
 
-    func init(header: CastHeader, events: list<CastEvent>, duration: float) {
+    func init(header: CastHeader, events: List<CastEvent>, duration: float) {
         this.header = header
         this.events = events
         this.duration = duration
@@ -84,10 +84,10 @@ func playerSkipWs(s: str, idx: int) -> int {
     return i
 }
 
-func playerParseJsonStringAt(s: str, startQuoteIdx: int) -> list<str> {
+func playerParseJsonStringAt(s: str, startQuoteIdx: int) -> List<str> {
     n = len(s)
     if startQuoteIdx < 0 || startQuoteIdx >= n || s.byteAt(startQuoteIdx) != 34 {
-        return list<str>()
+        return List<str>()
     }
     sb = StrBuf()
     i = startQuoteIdx + 1
@@ -97,7 +97,7 @@ func playerParseJsonStringAt(s: str, startQuoteIdx: int) -> list<str> {
             return [sb.str(), str(i + 1)]
         }
         if b == 92 {
-            if i + 1 >= n { return list<str>() }
+            if i + 1 >= n { return List<str>() }
             esc = s.byteAt(i + 1)
             if esc == 34 { sb.appendByte(byte(34)); i += 2 }
             else if esc == 92 { sb.appendByte(byte(92)); i += 2 }
@@ -109,7 +109,7 @@ func playerParseJsonStringAt(s: str, startQuoteIdx: int) -> list<str> {
             else if esc == 116 { sb.appendByte(byte(9)); i += 2 }
             else if esc == 117 {
                 u1 = playerParseHex4(s, i + 2)
-                if u1 < 0 { return list<str>() }
+                if u1 < 0 { return List<str>() }
                 i += 6
                 if u1 >= 0xD800 && u1 <= 0xDBFF && i + 6 <= n && s.byteAt(i) == 92 && s.byteAt(i + 1) == 117 {
                     u2 = playerParseHex4(s, i + 2)
@@ -130,13 +130,13 @@ func playerParseJsonStringAt(s: str, startQuoteIdx: int) -> list<str> {
             i += 1
         }
     }
-    return list<str>()
+    return List<str>()
 }
 
-func playerParseEventTuple(line: str) -> list<str> {
+func playerParseEventTuple(line: str) -> List<str> {
     n = len(line)
     i = playerSkipWs(line, 0)
-    if i >= n || line.byteAt(i) != 91 { return list<str>() }
+    if i >= n || line.byteAt(i) != 91 { return List<str>() }
     i = playerSkipWs(line, i + 1)
     tStart = i
     while i < n {
@@ -144,32 +144,32 @@ func playerParseEventTuple(line: str) -> list<str> {
         if b == 44 || b == 32 || b == 9 { break }
         i += 1
     }
-    if i <= tStart { return list<str>() }
+    if i <= tStart { return List<str>() }
     tStr = line.readN(tStart, i - tStart).toStr()
 
     i = playerSkipWs(line, i)
-    if i >= n || line.byteAt(i) != 44 { return list<str>() }
+    if i >= n || line.byteAt(i) != 44 { return List<str>() }
     i = playerSkipWs(line, i + 1)
 
     codeRes = playerParseJsonStringAt(line, i)
-    if len(codeRes) < 2 { return list<str>() }
+    if len(codeRes) < 2 { return List<str>() }
     code = codeRes[0]
-    if code != "o" && code != "i" && code != "r" { return list<str>() }
+    if code != "o" && code != "i" && code != "r" { return List<str>() }
     i = playerSkipWs(line, codeRes[1].toInt())
-    if i >= n || line.byteAt(i) != 44 { return list<str>() }
+    if i >= n || line.byteAt(i) != 44 { return List<str>() }
     i = playerSkipWs(line, i + 1)
 
     dataRes = playerParseJsonStringAt(line, i)
-    if len(dataRes) < 2 { return list<str>() }
+    if len(dataRes) < 2 { return List<str>() }
     return [tStr, code, dataRes[0]]
 }
 
-func playerParseResize(data: str) -> list<int> {
+func playerParseResize(data: str) -> List<int> {
     idx = data.indexOf("x")
-    if idx <= 0 { return list<int>() }
+    if idx <= 0 { return List<int>() }
     cols = data.readN(0, idx).toStr().trim().toInt()
     rows = data.readN(idx + 1, len(data) - idx - 1).toStr().trim().toInt()
-    if cols <= 0 || rows <= 0 { return list<int>() }
+    if cols <= 0 || rows <= 0 { return List<int>() }
     return [cols, rows]
 }
 
@@ -203,7 +203,7 @@ func playerFormatScreen(vt: VtScreen) -> str {
 func parseCast(text: str) -> CastRecording {
     defTheme = themeMinimalDark()
     defHdr = CastHeader(2, 80, 24, 0, 0.0, "", defTheme.name, defTheme.bg, defTheme.fg, defTheme.fontFamily, defTheme.fontSize)
-    emptyEv = list<CastEvent>()
+    emptyEv = List<CastEvent>()
 
     lines = text.split("\n")
     hdrIdx = -1
@@ -268,7 +268,7 @@ func parseCast(text: str) -> CastRecording {
     }
 
     hdr = CastHeader(ver, width, height, ts, idleLimit, title, tName, tBg, tFg, fFamily, fSize)
-    events = list<CastEvent>()
+    events = List<CastEvent>()
     prevRaw = 0.0
     clampedTime = 0.0
 

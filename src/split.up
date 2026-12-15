@@ -85,8 +85,8 @@ class SplitRect {
 class SplitLayout {
     cols: int
     rows: int
-    rects: list<SplitRect>
-    borderMask: list<int>
+    rects: List<SplitRect>
+    borderMask: List<int>
 
     ## Creates an empty split layout for a master terminal canvas.
     ## @param cols Total canvas width in columns.
@@ -94,7 +94,7 @@ class SplitLayout {
     func init(cols: int, rows: int) {
         this.cols = cols
         this.rows = rows
-        this.rects = list<SplitRect>()
+        this.rects = List<SplitRect>()
         this.borderMask = listFill(cols * rows, 0)
     }
 
@@ -161,8 +161,8 @@ func splitNormDir(dir: str) -> str {
 ## @param dir Normalized direction (`"h"` or `"v"`).
 ## @param paneCount Number of panes (`>= 1`).
 ## @returns Flat node array with root at the final element.
-func splitBuildSimple(dir: str, paneCount: int) -> list<SplitNode> {
-    nodes = list<SplitNode>()
+func splitBuildSimple(dir: str, paneCount: int) -> List<SplitNode> {
+    nodes = List<SplitNode>()
     if paneCount <= 0 { return nodes }
     d = splitNormDir(dir)
     if d == "" { d = "h" }
@@ -175,7 +175,7 @@ func splitBuildSimple(dir: str, paneCount: int) -> list<SplitNode> {
 ## @param startIdx First pane index.
 ## @param count Number of panes in this subtree.
 ## @returns Updated node array with subtree root at the final element.
-func splitBuildChain(nodes: list<SplitNode>, dir: str, startIdx: int, count: int) -> list<SplitNode> {
+func splitBuildChain(nodes: List<SplitNode>, dir: str, startIdx: int, count: int) -> List<SplitNode> {
     if count <= 1 {
         nodes.push(SplitNode("leaf", 0.5, -1, -1, startIdx))
         return nodes
@@ -194,7 +194,7 @@ class SplitDslParser {
     src: str
     pos: int
     ok: bool
-    nodes: list<SplitNode>
+    nodes: List<SplitNode>
 
     ## Creates a DSL parser over a layout expression such as `"h(0,v(1,2))"`.
     ## @param expr Compound layout expression.
@@ -202,7 +202,7 @@ class SplitDslParser {
         this.src = expr
         this.pos = 0
         this.ok = true
-        this.nodes = list<SplitNode>()
+        this.nodes = List<SplitNode>()
     }
 
     ## Advances past ASCII whitespace.
@@ -283,7 +283,7 @@ class SplitDslParser {
         }
         this.pos += 1
 
-        childIdxs = list<int>()
+        childIdxs = List<int>()
         while true {
             ci = this.parseNode()
             if !this.ok || ci < 0 { return -1 }
@@ -331,12 +331,12 @@ class SplitDslParser {
 ## Parses a compound split layout DSL expression such as `"h(0,v(1,2))"` or `"v:0.6(h(0,1),2)"`.
 ## @param expr Layout expression string.
 ## @returns Flat SplitNode tree with root at the final element, or empty list on parse error.
-func splitParseDsl(expr: str) -> list<SplitNode> {
+func splitParseDsl(expr: str) -> List<SplitNode> {
     p = SplitDslParser(expr)
     root = p.parseNode()
     p.skipWs()
     if !p.ok || root < 0 || p.pos != len(p.src) {
-        return list<SplitNode>()
+        return List<SplitNode>()
     }
     return p.nodes
 }
@@ -346,7 +346,7 @@ func splitParseDsl(expr: str) -> list<SplitNode> {
 ## @param nodes Output node array.
 ## @param panes Output leaf pane list.
 ## @returns Root node index in `nodes`, or `-1` on invalid schema.
-func splitParseJsonNode(obj: Json, nodes: list<SplitNode>, panes: list<SplitPaneSpec>) -> int {
+func splitParseJsonNode(obj: Json, nodes: List<SplitNode>, panes: List<SplitPaneSpec>) -> int {
     if !obj.isValid() || obj.kind() != "object" { return -1 }
     if obj.has("split") {
         dir = splitNormDir(obj.get("split").asStr())
@@ -361,7 +361,7 @@ func splitParseJsonNode(obj: Json, nodes: list<SplitNode>, panes: list<SplitPane
             if ratio > 0.85 { ratio = 0.85 }
             hasRatio = true
         }
-        childIdxs = list<int>()
+        childIdxs = List<int>()
         for i in range(ch.len()) {
             ci = splitParseJsonNode(ch.at(i), nodes, panes)
             if ci < 0 { return -1 }
@@ -401,11 +401,11 @@ func splitParseJsonNode(obj: Json, nodes: list<SplitNode>, panes: list<SplitPane
 ## @param rawJson JSON text describing nested horizontal/vertical splits and leaf panes.
 ## @param outPanes Output list populated with each leaf pane's title and command.
 ## @returns Flat SplitNode tree with root at the final element, or empty list on error.
-func splitParseJson(rawJson: str, outPanes: list<SplitPaneSpec>) -> list<SplitNode> {
+func splitParseJson(rawJson: str, outPanes: List<SplitPaneSpec>) -> List<SplitNode> {
     root = json.parse(rawJson)
-    nodes = list<SplitNode>()
+    nodes = List<SplitNode>()
     if splitParseJsonNode(root, nodes, outPanes) < 0 {
-        return list<SplitNode>()
+        return List<SplitNode>()
     }
     return nodes
 }
@@ -419,7 +419,7 @@ func splitParseJson(rawJson: str, outPanes: list<SplitPaneSpec>) -> list<SplitNo
 ## @param w Width of this region in columns.
 ## @param h Height of this region in rows.
 ## @param layout Target SplitLayout accumulator.
-func splitLayoutSubtree(nodes: list<SplitNode>, nodeIdx: int, panes: list<SplitPaneSpec>, x: int, y: int, w: int, h: int, layout: SplitLayout) {
+func splitLayoutSubtree(nodes: List<SplitNode>, nodeIdx: int, panes: List<SplitPaneSpec>, x: int, y: int, w: int, h: int, layout: SplitLayout) {
     if nodeIdx < 0 || nodeIdx >= len(nodes) { return }
     nd = nodes[nodeIdx]
     if nd.kind == "leaf" {
@@ -487,7 +487,7 @@ func splitLayoutSubtree(nodes: list<SplitNode>, nodeIdx: int, panes: list<SplitP
 ## @param cols Total canvas width in columns.
 ## @param rows Total canvas height in rows.
 ## @returns Resolved SplitLayout.
-func splitComputeLayout(nodes: list<SplitNode>, panes: list<SplitPaneSpec>, cols: int, rows: int) -> SplitLayout {
+func splitComputeLayout(nodes: List<SplitNode>, panes: List<SplitPaneSpec>, cols: int, rows: int) -> SplitLayout {
     layout = SplitLayout(cols, rows)
     if len(nodes) == 0 { return layout }
     splitLayoutSubtree(nodes, len(nodes) - 1, panes, 0, 0, cols, rows, layout)
@@ -555,7 +555,7 @@ func splitCellSgr(fg: str, bg: str, attr: int, theme: TermTheme) -> str {
 ## @param theme Theme used to map ANSI palette colors back to portable SGR codes.
 ## @param row Master canvas row index.
 ## @returns Theme-adaptive ANSI string for `row`.
-func splitRenderRowAnsi(layout: SplitLayout, panes: list<SplitPaneSpec>, screens: list<VtScreen>, theme: TermTheme, row: int) -> str {
+func splitRenderRowAnsi(layout: SplitLayout, panes: List<SplitPaneSpec>, screens: List<VtScreen>, theme: TermTheme, row: int) -> str {
     cols = layout.cols
     glyphs = listFill(cols, " ")
     fgs = listFill(cols, "")
@@ -658,7 +658,7 @@ func splitRenderRowAnsi(layout: SplitLayout, panes: list<SplitPaneSpec>, screens
 ## @param theme Active TermTheme.
 ## @param prevRows Previous row ANSI strings (updated in place).
 ## @param forceAll True on the initial frame to draw every row and hide the cursor.
-func splitEmitCompositeDiff(rec: CastRecording, tsMs: int, layout: SplitLayout, panes: list<SplitPaneSpec>, screens: list<VtScreen>, theme: TermTheme, prevRows: list<str>, forceAll: bool) {
+func splitEmitCompositeDiff(rec: CastRecording, tsMs: int, layout: SplitLayout, panes: List<SplitPaneSpec>, screens: List<VtScreen>, theme: TermTheme, prevRows: List<str>, forceAll: bool) {
     sb = StrBuf()
     if forceAll {
         sb.append("\x1b[?25l\x1b[2J")
@@ -686,15 +686,15 @@ func splitEmitCompositeDiff(rec: CastRecording, tsMs: int, layout: SplitLayout, 
 ## @param theme Active TermTheme.
 ## @param maxIdleMs Maximum idle gap cap in milliseconds (`<= 0` uses 2000ms).
 ## @returns Composite CastRecording ready for SVG, GIF, WebP, or lossless `.cast` export.
-func splitRecordSession(nodes: list<SplitNode>, panes: list<SplitPaneSpec>, cols: int, rows: int, title: str, theme: TermTheme, maxIdleMs: int) -> CastRecording {
+func splitRecordSession(nodes: List<SplitNode>, panes: List<SplitPaneSpec>, cols: int, rows: int, title: str, theme: TermTheme, maxIdleMs: int) -> CastRecording {
     rec = CastRecording(cols, rows, title, theme)
     layout = splitComputeLayout(nodes, panes, cols, rows)
     nPanes = len(layout.rects)
     if nPanes == 0 { return rec }
 
-    screens = list<VtScreen>()
-    handles = list<int>()
-    alive = list<bool>()
+    screens = List<VtScreen>()
+    handles = List<int>()
+    alive = List<bool>()
 
     for i in range(nPanes) {
         rc = layout.rects[i]
