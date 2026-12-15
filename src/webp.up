@@ -38,12 +38,16 @@ func webpExecBin(bin: str) -> str {
 }
 
 func webpHasCmd(bin: str) -> bool {
-    if bin.trim() == "" { return false }
-    if file.exists(bin) { return true }
-    if os.platform() == "windows" {
-        return process.exec("where " + webpShellQuote(bin) + " >NUL 2>&1") == 0
+    b = bin.trim()
+    if b == "" { return false }
+    if b.startsWith("/") || b.startsWith("\\\\") || (len(b) >= 2 && b.byteAt(1) == 58) {
+        return file.exists(b)
     }
-    return process.exec("command -v " + webpShellQuote(bin) + " >/dev/null 2>&1") == 0
+    if file.exists(b) { return true }
+    if os.platform() == "windows" {
+        return process.exec("where " + webpShellQuote(b) + " >NUL 2>&1") == 0
+    }
+    return process.exec("command -v " + webpShellQuote(b) + " >/dev/null 2>&1") == 0
 }
 
 func webpPythonBin() -> str {
