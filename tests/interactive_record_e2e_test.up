@@ -38,10 +38,14 @@ env["SHELL"] = "/bin/sh"
 env["PS1"] = "$ "
 env["LANG"] = "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8"
 
+def child_ctty():
+    os.setsid()
+    fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+
 proc = subprocess.Popen(
     [bin_path, "record", "--theme", "minimal-dark"],
     cwd=work_dir, stdin=slave_fd, stdout=slave_fd, stderr=slave_fd,
-    env=env, preexec_fn=os.setsid, close_fds=True
+    env=env, preexec_fn=child_ctty, close_fds=True
 )
 
 def drain(dur=0.25):
@@ -90,7 +94,8 @@ assert "live-default-ok" in svg_txt
 print("DEFAULT_PTY_OK")
 """
     file.writeAll(driver, pyCode)
-    out = process.capture("python3 " + irShellQuote(driver) + " " + irShellQuote(iso) + " " + irShellQuote(binPath)).trim()
+    out = process.capture("python3 " + irShellQuote(driver) + " " + irShellQuote(iso) + " " + irShellQuote(binPath) + " 2>&1").trim()
+    if out != "DEFAULT_PTY_OK" { print("drive_default output: " + out) }
     assertEq(out, "DEFAULT_PTY_OK")
     process.exec("rm -rf " + irShellQuote(iso))
 }
@@ -124,6 +129,10 @@ env["BASH_SILENCE_DEPRECATION_WARNING"] = "1"
 env["LANG"] = "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8"
 env["LC_ALL"] = "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8"
 
+def child_ctty():
+    os.setsid()
+    fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+
 proc = subprocess.Popen(
     [
         bin_path, "record", svg_path,
@@ -136,7 +145,7 @@ proc = subprocess.Popen(
         "--fps", "30"
     ],
     stdin=slave_fd, stdout=slave_fd, stderr=slave_fd,
-    env=env, preexec_fn=os.setsid, close_fds=True
+    env=env, preexec_fn=child_ctty, close_fds=True
 )
 os.close(slave_fd)
 
@@ -253,7 +262,8 @@ assert hangul_ha in all_svg_text, "intermediate IME composition syllable not cap
 print("IME_PTY_E2E_OK")
 """
     file.writeAll(driver, pyCode)
-    out = process.capture("python3 " + irShellQuote(driver) + " " + irShellQuote(binPath) + " " + irShellQuote(svgPath) + " " + irShellQuote(castPath)).trim()
+    out = process.capture("python3 " + irShellQuote(driver) + " " + irShellQuote(binPath) + " " + irShellQuote(svgPath) + " " + irShellQuote(castPath) + " 2>&1").trim()
+    if out != "IME_PTY_E2E_OK" { print("drive_ime output: " + out) }
     assertEq(out, "IME_PTY_E2E_OK")
 
     # Verify termrec's own VT replay on the recorded .cast matches every expected line
@@ -305,7 +315,10 @@ def run_pty(cmd_args, rows=14, cols=64):
     env["SHELL"] = "/bin/sh"
     env["PS1"] = "$ "
     env["LANG"] = "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8"
-    p = subprocess.Popen(cmd_args, stdin=sfd, stdout=sfd, stderr=sfd, env=env, preexec_fn=os.setsid, close_fds=True)
+    def child_ctty():
+        os.setsid()
+        fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+    p = subprocess.Popen(cmd_args, stdin=sfd, stdout=sfd, stderr=sfd, env=env, preexec_fn=child_ctty, close_fds=True)
     return p, mfd, sfd
 
 def drain(mfd, dur=0.25):
@@ -401,7 +414,8 @@ assert "20 84" in o_str3, f"child stty size did not reflect 20 84: {o_str3!r}"
 print("CTRLC_RESIZE_OK")
 """
     file.writeAll(driver, pyCode)
-    out = process.capture("python3 " + irShellQuote(driver) + " " + irShellQuote(iso) + " " + irShellQuote(binPath)).trim()
+    out = process.capture("python3 " + irShellQuote(driver) + " " + irShellQuote(iso) + " " + irShellQuote(binPath) + " 2>&1").trim()
+    if out != "CTRLC_RESIZE_OK" { print("drive_ctrlc_resize output: " + out) }
     assertEq(out, "CTRLC_RESIZE_OK")
 
     # CLI flag validation and non-TTY guard checks
@@ -444,6 +458,10 @@ env["BASH_SILENCE_DEPRECATION_WARNING"] = "1"
 env["LANG"] = "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8"
 env["LC_ALL"] = "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8"
 
+def child_ctty():
+    os.setsid()
+    fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+
 proc = subprocess.Popen(
     [
         bin_path, "record", svg_path,
@@ -455,7 +473,7 @@ proc = subprocess.Popen(
         "--no-color"
     ],
     stdin=sfd, stdout=sfd, stderr=sfd,
-    env=env, preexec_fn=os.setsid, close_fds=True
+    env=env, preexec_fn=child_ctty, close_fds=True
 )
 os.close(sfd)
 
@@ -575,7 +593,8 @@ except ImportError:
 print("COMPARE_100_PCT_OK")
 """
     file.writeAll(driver, pyCode)
-    out = process.capture("python3 " + irShellQuote(driver) + " " + irShellQuote(iso) + " " + irShellQuote(binPath)).trim()
+    out = process.capture("python3 " + irShellQuote(driver) + " " + irShellQuote(iso) + " " + irShellQuote(binPath) + " 2>&1").trim()
+    if out != "COMPARE_100_PCT_OK" { print("drive_compare output: " + out) }
     assertEq(out, "COMPARE_100_PCT_OK")
 
     process.exec("rm -rf " + irShellQuote(iso))
