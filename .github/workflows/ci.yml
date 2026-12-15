@@ -53,7 +53,7 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          brew install ffmpeg
+          brew install ffmpeg webp
 
       - name: Install ffmpeg for media verification (Windows)
         if: runner.os == 'Windows'
@@ -191,11 +191,19 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          failed=()
           for f in tests/*_test.up; do
             echo "=== Running $f ==="
-            up test "$f"
+            if ! up test "$f"; then
+              echo "::error::Test failed: $f"
+              failed+=("$f")
+            fi
           done
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "Failed test files: ${failed[*]}"
+            exit 1
+          fi
 
       - name: Run test suite (Windows)
         if: runner.os == 'Windows'

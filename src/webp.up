@@ -550,16 +550,32 @@ func webpWriteFileWithTitle(frames: List<VtFrame>, theme: TermTheme, title: str,
         return false
     }
 
-    ffmpeg = os.env("TERMREC_FFMPEG_BIN")
+    ffmpegOv = os.env("TERMREC_FFMPEG_BIN")
+    ffmpeg = ffmpegOv
     if ffmpeg == "" { ffmpeg = "ffmpeg" }
     hasFf = webpHasCmd(ffmpeg)
     if hasFf {
         cmd = webpExecBin(ffmpeg) + " -y -loglevel error -i " + webpShellQuote(tmpGif) + " -vcodec libwebp_anim -lossless 1 -compression_level 4 -loop 0 " + webpShellQuote(outPath) + webpNullRedir()
         rc = process.exec(cmd)
-        file.remove(tmpGif)
         if rc == 0 && file.exists(outPath) {
+            file.remove(tmpGif)
             return true
         }
+        if ffmpegOv != "" {
+            file.remove(tmpGif)
+            return false
+        }
+    }
+    if ffmpegOv == "" && webpHasCmd("gif2webp") {
+        gcmd = webpExecBin("gif2webp") + " -quiet -lossless " + webpShellQuote(tmpGif) + " -o " + webpShellQuote(outPath) + webpNullRedir()
+        grc = process.exec(gcmd)
+        if grc == 0 && file.exists(outPath) {
+            file.remove(tmpGif)
+            return true
+        }
+    }
+    if hasFf {
+        file.remove(tmpGif)
         return false
     }
     file.remove(tmpGif)
