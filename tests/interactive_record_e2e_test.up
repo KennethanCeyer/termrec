@@ -1,6 +1,7 @@
 # Real POSIX PTY end-to-end tests for live `termrec record` (Ctrl+C stop, IME/Unicode, forward mode, SIGWINCH, 1:1 comparison)
 
 import os
+import io
 import file
 import path
 import process
@@ -62,40 +63,57 @@ def drain(dur=0.25):
                 break
     return bytes(out)
 
-t_wait = time.time() + 2.5
-init_buf = bytearray()
-while time.time() < t_wait and b"$" not in init_buf:
-    init_buf.extend(drain(0.05))
-drain(0.15)
+def wait_for(needle, timeout=4.0, buf=None):
+    end = time.time() + timeout
+    out = bytearray() if buf is None else buf
+    while time.time() < end:
+        if needle in out:
+            return out
+        r, _, _ = select.select([master_fd], [], [], 0.02)
+        if r:
+            try:
+                d = os.read(master_fd, 4096)
+                if not d: break
+                out.extend(d)
+            except OSError:
+                break
+    return out
+
+init_buf = wait_for(b"$ ", 4.0)
+drain(0.1)
+cmd_buf = bytearray()
 for ch in "echo live-default-ok\\r":
     os.write(master_fd, ch.encode("utf-8"))
-    drain(0.015)
-drain(0.35)
+    cmd_buf.extend(drain(0.015))
+end_out = time.time() + 4.0
+while time.time() < end_out and cmd_buf.count(b"live-default-ok") < 2:
+    cmd_buf.extend(drain(0.03))
+drain(0.15)
 # Stop recording with Ctrl+C
 os.write(master_fd, b"\\x03")
-drain(0.6)
+drain(0.4)
 
 rc = proc.wait(timeout=8)
 after_attr = termios.tcgetattr(slave_fd)
 os.close(slave_fd)
 os.close(master_fd)
 
-assert rc == 0, f"expected rc=0, got {rc}"
+assert rc == 0, f"expected rc=0, got {rc}; init={init_buf!r}; cmd={cmd_buf!r}"
 # Verify outer TTY ECHO and ICANON flags were cleanly restored
-assert (after_attr[3] & termios.ECHO) == (orig_attr[3] & termios.ECHO), "ECHO not restored"
-assert (after_attr[3] & termios.ICANON) == (orig_attr[3] & termios.ICANON), "ICANON not restored"
+assert (after_attr[3] & termios.ECHO) == (orig_attr[3] & termios.ECHO), f"ECHO not restored: orig={orig_attr[3]:#x} after={after_attr[3]:#x}"
+assert (after_attr[3] & termios.ICANON) == (orig_attr[3] & termios.ICANON), f"ICANON not restored: orig={orig_attr[3]:#x} after={after_attr[3]:#x}"
 
 svgs = sorted(glob.glob(os.path.join(work_dir, "termrec-*.svg")))
-assert len(svgs) == 1, f"expected 1 auto-generated svg, found {svgs}"
+assert len(svgs) == 1, f"expected 1 auto-generated svg, found {svgs} in {os.listdir(work_dir)}"
 svg_txt = open(svgs[0], encoding="utf-8").read()
 ET.fromstring(svg_txt)
 assert "<script" not in svg_txt
-assert "live-default-ok" in svg_txt
+assert "live-default-ok" in svg_txt, f"live-default-ok missing from svg; init={init_buf!r}; cmd={cmd_buf!r}"
 print("DEFAULT_PTY_OK")
 """
     file.writeAll(driver, pyCode)
     out = process.capture("python3 " + irShellQuote(driver) + " " + irShellQuote(iso) + " " + irShellQuote(binPath) + " 2>&1").trim()
-    if out != "DEFAULT_PTY_OK" { print("drive_default output: " + out) }
+    if out != "DEFAULT_PTY_OK" { io.eprintln("drive_default output: " + out) }
     assertEq(out, "DEFAULT_PTY_OK")
     process.exec("rm -rf " + irShellQuote(iso))
 }
@@ -263,7 +281,7 @@ print("IME_PTY_E2E_OK")
 """
     file.writeAll(driver, pyCode)
     out = process.capture("python3 " + irShellQuote(driver) + " " + irShellQuote(binPath) + " " + irShellQuote(svgPath) + " " + irShellQuote(castPath) + " 2>&1").trim()
-    if out != "IME_PTY_E2E_OK" { print("drive_ime output: " + out) }
+    if out != "IME_PTY_E2E_OK" { io.eprintln("drive_ime output: " + out) }
     assertEq(out, "IME_PTY_E2E_OK")
 
     # Verify termrec's own VT replay on the recorded .cast matches every expected line
@@ -415,7 +433,7 @@ print("CTRLC_RESIZE_OK")
 """
     file.writeAll(driver, pyCode)
     out = process.capture("python3 " + irShellQuote(driver) + " " + irShellQuote(iso) + " " + irShellQuote(binPath) + " 2>&1").trim()
-    if out != "CTRLC_RESIZE_OK" { print("drive_ctrlc_resize output: " + out) }
+    if out != "CTRLC_RESIZE_OK" { io.eprintln("drive_ctrlc_resize output: " + out) }
     assertEq(out, "CTRLC_RESIZE_OK")
 
     # CLI flag validation and non-TTY guard checks
@@ -594,7 +612,7 @@ print("COMPARE_100_PCT_OK")
 """
     file.writeAll(driver, pyCode)
     out = process.capture("python3 " + irShellQuote(driver) + " " + irShellQuote(iso) + " " + irShellQuote(binPath) + " 2>&1").trim()
-    if out != "COMPARE_100_PCT_OK" { print("drive_compare output: " + out) }
+    if out != "COMPARE_100_PCT_OK" { io.eprintln("drive_compare output: " + out) }
     assertEq(out, "COMPARE_100_PCT_OK")
 
     process.exec("rm -rf " + irShellQuote(iso))
