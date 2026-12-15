@@ -14,6 +14,7 @@ func irShellQuote(s: str) -> str {
 }
 
 test "real PTY E2E: default `termrec record` auto-generates filename, captures shell, stops cleanly on Ctrl+C, and restores TTY" {
+    if os.platform() == "windows" { return }
     iso = path.join(file.tempDir(), "termrec_pty_def_" + str(os.pid()))
     process.exec("rm -rf " + irShellQuote(iso))
     file.mkdirAll(iso)
@@ -35,7 +36,7 @@ env["TERM"] = "xterm-256color"
 env["TERMREC_NO_OSC"] = "1"
 env["SHELL"] = "/bin/sh"
 env["PS1"] = "$ "
-env["LANG"] = "C.UTF-8"
+env["LANG"] = "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8"
 
 proc = subprocess.Popen(
     [bin_path, "record", "--theme", "minimal-dark"],
@@ -91,6 +92,7 @@ print("DEFAULT_PTY_OK")
 }
 
 test "real PTY E2E: Korean/Japanese/Chinese IME composition, arrow edits, 1:1 live vs recorded comparison, and SVG/GIF/WebP export" {
+    if os.platform() == "windows" { return }
     iso = path.join(file.tempDir(), "termrec_pty_ime_" + str(os.pid()))
     process.exec("rm -rf " + irShellQuote(iso))
     file.mkdirAll(iso)
@@ -114,8 +116,8 @@ env = os.environ.copy()
 env["TERM"] = "xterm-256color"
 env["TERMREC_NO_OSC"] = "1"
 env["SHELL"] = "/bin/bash"
-env["LANG"] = "C.UTF-8"
-env["LC_ALL"] = "C.UTF-8"
+env["LANG"] = "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8"
+env["LC_ALL"] = "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8"
 
 proc = subprocess.Popen(
     [
@@ -151,7 +153,10 @@ def send(seq, delay=0.03):
     os.write(master_fd, seq.encode("utf-8"))
     drain(delay)
 
-drain(0.5)
+t_wait = time.time() + 2.5
+while time.time() < t_wait and b"$" not in live_bytes:
+    drain(0.05)
+drain(0.15)
 # Set clean deterministic prompt
 send("PS1='$ '; clear\\r", 0.05)
 drain(0.35)
@@ -274,6 +279,7 @@ print("IME_PTY_E2E_OK")
 }
 
 test "real PTY E2E: --ctrl-c forward mode (single interrupts child, double stops) and live SIGWINCH resize" {
+    if os.platform() == "windows" { return }
     iso = path.join(file.tempDir(), "termrec_pty_ctrlc_" + str(os.pid()))
     process.exec("rm -rf " + irShellQuote(iso))
     file.mkdirAll(iso)
@@ -293,7 +299,7 @@ def run_pty(cmd_args, rows=14, cols=64):
     env["TERMREC_NO_OSC"] = "1"
     env["SHELL"] = "/bin/sh"
     env["PS1"] = "$ "
-    env["LANG"] = "C.UTF-8"
+    env["LANG"] = "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8"
     p = subprocess.Popen(cmd_args, stdin=sfd, stdout=sfd, stderr=sfd, env=env, preexec_fn=os.setsid, close_fds=True)
     return p, mfd, sfd
 
@@ -406,6 +412,7 @@ print("CTRLC_RESIZE_OK")
 }
 
 test "real PTY comparison: 100% live outer PTY vs recorded cast byte parity, SVG grid geometry, and lossless GIF/WebP parity" {
+    if os.platform() == "windows" { return }
     iso = path.join(file.tempDir(), "termrec_pty_cmp_" + str(os.pid()))
     process.exec("rm -rf " + irShellQuote(iso))
     file.mkdirAll(iso)
@@ -428,8 +435,8 @@ fcntl.ioctl(sfd, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
 env = os.environ.copy()
 env["TERM"] = "xterm-256color"
 env["TERMREC_NO_OSC"] = "1"
-env["LANG"] = "C.UTF-8"
-env["LC_ALL"] = "C.UTF-8"
+env["LANG"] = "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8"
+env["LC_ALL"] = "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8"
 
 proc = subprocess.Popen(
     [
@@ -463,7 +470,11 @@ def send(s, delay=0.035):
     os.write(mfd, s.encode("utf-8"))
     drain(delay)
 
-drain(0.45)
+# Wait until inner bash emits its initial prompt (ensures outer TTY is already in raw mode)
+t_wait = time.time() + 2.5
+while time.time() < t_wait and b"$" not in outer_raw:
+    drain(0.05)
+drain(0.15)
 send("PS1='$ '; clear\\r", 0.05)
 drain(0.35)
 

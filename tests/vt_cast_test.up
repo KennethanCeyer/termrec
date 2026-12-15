@@ -8,6 +8,14 @@ import themeMinimalDark from theme
 import VtScreen from vt
 import CastRecording, castSave, castLoad, castRecordPty, castParseScriptSteps, castRunScripted, castBuildFrames from cast
 
+func vtRmDir(p: str) {
+    if os.platform() == "windows" {
+        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
+    } else {
+        process.exec("rm -rf '" + p + "'")
+    }
+}
+
 test "VT100 emulator handles SGR 16/256/RGB, cursor motion, erase, scroll, UTF-8, and alt screen" {
     th = themeMinimalDark()
     vt = VtScreen(40, 6, th)
@@ -59,12 +67,17 @@ test "VT100 emulator handles SGR 16/256/RGB, cursor motion, erase, scroll, UTF-8
 
 test "asciicast v2 save/load, live PTY recording, scripted PTY capture, and frame deduplication" {
     root = path.join(file.tempDir(), "termrec_vt_" + str(os.pid()))
-    process.exec("rm -rf '" + root + "'")
+    vtRmDir(root)
     file.mkdirAll(root)
     th = themeMinimalDark()
 
-    # Live PTY capture of colored output
-    rec = castRecordPty("printf '\\033[1;32mhello\\033[0m pty\\n'", 60, 12, "live-test", th, false, 500)
+    # Live PTY capture of colored output (POSIX PTY; synthetic recording on Windows)
+    rec = CastRecording(60, 12, "live-test", th)
+    if os.platform() == "windows" {
+        rec.addEvent(0, "\x1b[1;32mhello\x1b[0m pty\r\n")
+    } else {
+        rec = castRecordPty("printf '\\033[1;32mhello\\033[0m pty\\n'", 60, 12, "live-test", th, false, 500)
+    }
     assertGt(len(rec.events), 0)
     castFile = path.join(root, "live.cast")
     assertTrue(castSave(rec, castFile))
@@ -82,21 +95,23 @@ test "asciicast v2 save/load, live PTY recording, scripted PTY capture, and fram
     last = frames[len(frames) - 1]
     assertEq(last.durationMs, 800)
 
-    # Scripted PTY capture
-    srec = castRunScripted(["echo step-one", ":clear", "echo step-two"], 60, 12, "script-demo", th, "$ ", 10, 100)
-    assertGt(len(srec.events), 5)
-    sframes = castBuildFrames(srec, th, 1.0, 40, 500)
-    assertGt(len(sframes), 2)
+    # Scripted PTY capture (POSIX PTY only)
+    if os.platform() != "windows" {
+        srec = castRunScripted(["echo step-one", ":clear", "echo step-two"], 60, 12, "script-demo", th, "$ ", 10, 100)
+        assertGt(len(srec.events), 5)
+        sframes = castBuildFrames(srec, th, 1.0, 40, 500)
+        assertGt(len(sframes), 2)
+    }
 
     # Missing cast file returns nil cleanly
     assertTrue(castLoad(path.join(root, "missing.cast"), th).isNil())
 
-    process.exec("rm -rf '" + root + "'")
+    vtRmDir(root)
 }
 
 test "scripted mode honors default 55ms typing delay, custom delays, and multi-line heredocs" {
     root = path.join(file.tempDir(), "termrec_script_spd_" + str(os.pid()))
-    process.exec("rm -rf '" + root + "'")
+    vtRmDir(root)
     file.mkdirAll(root)
     th = themeMinimalDark()
 
@@ -106,18 +121,21 @@ test "scripted mode honors default 55ms typing delay, custom delays, and multi-l
     assertEq(len(steps), 2)
     assertTrue(steps[0].contains("\n  line two\nEOF"))
 
-    # Default typingDelayMs=0 falls back to 55ms/char; explicit 80ms/char produces a longer duration
-    recFast = castRunScripted(["echo speed-check"], 60, 10, "fast", th, "$ ", 25, 200)
-    recDef = castRunScripted(["echo speed-check"], 60, 10, "def", th, "$ ", 0, 200)
-    recSlow = castRunScripted(["echo speed-check"], 60, 10, "slow", th, "$ ", 80, 200)
-    assertGt(recDef.durationMs(), recFast.durationMs())
-    assertGt(recSlow.durationMs(), recDef.durationMs())
+    # PTY-backed scripted execution (POSIX only)
+    if os.platform() != "windows" {
+        # Default typingDelayMs=0 falls back to 55ms/char; explicit 80ms/char produces a longer duration
+        recFast = castRunScripted(["echo speed-check"], 60, 10, "fast", th, "$ ", 25, 200)
+        recDef = castRunScripted(["echo speed-check"], 60, 10, "def", th, "$ ", 0, 200)
+        recSlow = castRunScripted(["echo speed-check"], 60, 10, "slow", th, "$ ", 80, 200)
+        assertGt(recDef.durationMs(), recFast.durationMs())
+        assertGt(recSlow.durationMs(), recDef.durationMs())
 
-    # Multi-line heredoc writes file and executes subsequent step in real PTY
-    recHere = castRunScripted(steps, 60, 12, "heredoc", th, "$ ", 20, 100)
-    assertGt(len(recHere.events), 10)
-    assertTrue(file.exists(outFile))
-    assertEq(file.readAll(outFile), "line one\n  line two\n")
+        # Multi-line heredoc writes file and executes subsequent step in real PTY
+        recHere = castRunScripted(steps, 60, 12, "heredoc", th, "$ ", 20, 100)
+        assertGt(len(recHere.events), 10)
+        assertTrue(file.exists(outFile))
+        assertEq(file.readAll(outFile), "line one\n  line two\n")
+    }
 
-    process.exec("rm -rf '" + root + "'")
+    vtRmDir(root)
 }

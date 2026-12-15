@@ -13,7 +13,29 @@ import webpWriteFile from webp
 import RasterPalette, rasterFrame from raster
 
 func shQuote(s: str) -> str {
+    if os.platform() == "windows" { return "\"" + s + "\"" }
     return "'" + s.replace("'", "'\"'\"'") + "'"
+}
+
+func uniRmDir(p: str) {
+    if os.platform() == "windows" {
+        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
+    } else {
+        process.exec("rm -rf " + shQuote(p))
+    }
+}
+
+func uniNullRedir() -> str {
+    if os.platform() == "windows" { return " >NUL 2>&1" }
+    return " >/dev/null 2>&1"
+}
+
+func uniPythonBin() -> str {
+    if os.platform() == "windows" {
+        if process.exec("where python >NUL 2>&1") == 0 { return "python" }
+        return "python3"
+    }
+    return "python3"
 }
 
 test "Unicode wcwidth covers ASCII, Hangul, NFD Jamo, CJK, combining marks, halfwidth katakana, and emoji" {
@@ -122,7 +144,7 @@ test "VT100 reassembles split UTF-8 chunks and handles IME composition, combinin
 
 test "RFC 8259 asciicast v2 save/load preserves ANSI escapes, UTF-8, input events, resize events, and external \\uXXXX" {
     root = path.join(file.tempDir(), "termrec_rfc8259_" + str(os.pid()))
-    process.exec("rm -rf " + shQuote(root))
+    uniRmDir(root)
     file.mkdirAll(root)
     th = themeMinimalDark()
 
@@ -149,7 +171,8 @@ test "RFC 8259 asciicast v2 save/load preserves ANSI escapes, UTF-8, input event
     assertTrue(castSave(rec, castPath))
 
     # Validate EVERY line of the saved .cast file with Python's strict RFC 8259 json.loads()
-    pyCheck = "python3 -c \"import json; lines=[l for l in open(" + shQuote(castPath) + ", encoding='utf-8').read().splitlines() if l.strip()]; objs=[json.loads(l) for l in lines]; print(len(objs), objs[0]['version'], sum(1 for o in objs[1:] if o[1]=='o'), sum(1 for o in objs[1:] if o[1]=='i'), sum(1 for o in objs[1:] if o[1]=='r'))\""
+    pyCast = castPath.replace("\\", "/")
+    pyCheck = uniPythonBin() + " -c \"import json; lines=[l for l in open('" + pyCast + "', encoding='utf-8').read().splitlines() if l.strip()]; objs=[json.loads(l) for l in lines]; print(len(objs), objs[0]['version'], sum(1 for o in objs[1:] if o[1]=='o'), sum(1 for o in objs[1:] if o[1]=='i'), sum(1 for o in objs[1:] if o[1]=='r'))\""
     pyOut = process.capture(pyCheck).trim()
     assertEq(pyOut, "7 2 4 1 1")
 
@@ -180,12 +203,12 @@ test "RFC 8259 asciicast v2 save/load preserves ANSI escapes, UTF-8, input event
     # Invalid event line parsing safely returns empty
     assertEq(len(castParseEventLine("not-json")), 0)
 
-    process.exec("rm -rf " + shQuote(root))
+    uniRmDir(root)
 }
 
 test "SVG column alignment, Hangul GIF/WebP rasterization, and UTF-8 scripted typing" {
     root = path.join(file.tempDir(), "termrec_render_uni_" + str(os.pid()))
-    process.exec("rm -rf " + shQuote(root))
+    uniRmDir(root)
     file.mkdirAll(root)
     th = themeMinimalDark()
     lt = themeMinimalLight()
@@ -209,7 +232,8 @@ test "SVG column alignment, Hangul GIF/WebP rasterization, and UTF-8 scripted ty
     assertTrue(svgTxt.contains(hangul.readN(0, 3).toStr()))
     assertTrue(svgTxt.contains(emoji))
     assertFalse(svgTxt.contains("<script"))
-    xmlCheck = process.capture("python3 -c \"import xml.etree.ElementTree as ET; ET.fromstring(open(" + shQuote(svgPath) + ", encoding='utf-8').read()); print('XML_OK')\"").trim()
+    pySvg = svgPath.replace("\\", "/")
+    xmlCheck = process.capture(uniPythonBin() + " -c \"import xml.etree.ElementTree as ET; ET.fromstring(open('" + pySvg + "', encoding='utf-8').read()); print('XML_OK')\"").trim()
     assertEq(xmlCheck, "XML_OK")
 
     # 2. GIF89a & WebP rasterize wide Hangul syllables across 2 cells with non-blank foreground pixels
@@ -220,14 +244,17 @@ test "SVG column alignment, Hangul GIF/WebP rasterization, and UTF-8 scripted ty
     webpPath = path.join(root, "unicode.webp")
     assertTrue(gifWriteFile(frames, th, 2, true, gifPath))
     assertTrue(webpWriteFile(frames, th, 2, true, webpPath))
-    assertEq(process.exec("ffmpeg -v error -i " + shQuote(gifPath) + " -f null - >/dev/null 2>&1"), 0)
+    assertEq(process.exec("ffmpeg -v error -i " + shQuote(gifPath) + " -f null -" + uniNullRedir()), 0)
 
-    # 3. Scripted mode steps by full UTF-8 codepoints (no split UTF-8 bytes)
-    srec = castRunScripted(["echo " + hangul], 48, 8, "utf8-script", th, "$ ", 15, 100)
-    sCast = path.join(root, "scripted_utf8.cast")
-    assertTrue(castSave(srec, sCast))
-    pyUtf8 = process.capture("python3 -c \"import json; rows=[json.loads(l) for l in open(" + shQuote(sCast) + ", encoding='utf-8').read().splitlines() if l.strip()]; joined=''.join(r[2] for r in rows[1:] if r[1]=='o'); print('OK' if '" + hangul + "' in joined else 'FAIL')\"").trim()
-    assertEq(pyUtf8, "OK")
+    # 3. Scripted mode steps by full UTF-8 codepoints (no split UTF-8 bytes; POSIX PTY only)
+    if os.platform() != "windows" {
+        srec = castRunScripted(["echo " + hangul], 48, 8, "utf8-script", th, "$ ", 15, 100)
+        sCast = path.join(root, "scripted_utf8.cast")
+        assertTrue(castSave(srec, sCast))
+        pySCast = sCast.replace("\\", "/")
+        pyUtf8 = process.capture(uniPythonBin() + " -c \"import json; rows=[json.loads(l) for l in open('" + pySCast + "', encoding='utf-8').read().splitlines() if l.strip()]; joined=''.join(r[2] for r in rows[1:] if r[1]=='o'); print('OK' if '" + hangul + "' in joined else 'FAIL')\"").trim()
+        assertEq(pyUtf8, "OK")
+    }
 
-    process.exec("rm -rf " + shQuote(root))
+    uniRmDir(root)
 }

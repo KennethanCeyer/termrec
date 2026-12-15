@@ -12,7 +12,16 @@ import RasterPalette, rasterFrame, rasterDrawHangul, rasterJongToChoseong from r
 import cliDispatch, cliShellQuote, cliDefaultOutputPath from cli
 
 func v2Quote(s: str) -> str {
+    if os.platform() == "windows" { return "\"" + s + "\"" }
     return "'" + s.replace("'", "'\"'\"'") + "'"
+}
+
+func v2RmDir(p: str) {
+    if os.platform() == "windows" {
+        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
+    } else {
+        process.exec("rm -rf " + v2Quote(p))
+    }
 }
 
 test "Hangul algorithmic rasterizer covers all 19 choseong, 21 jungseong, 27 jongseong, and compatibility Jamo" {
@@ -106,7 +115,7 @@ test "VT100 v0.2.0 edge cases: wide wrap, right-edge clip, resize clip, invalid 
 
 test "cast v0.2.0 helpers, RFC 8259 edge cases, interactive loop, and CLI v0.2.0 flags" {
     root = path.join(file.tempDir(), "termrec_v02_cli_" + str(os.pid()))
-    process.exec("rm -rf " + v2Quote(root))
+    v2RmDir(root)
     file.mkdirAll(root)
     th = themeMinimalDark()
 
@@ -129,17 +138,19 @@ test "cast v0.2.0 helpers, RFC 8259 edge cases, interactive loop, and CLI v0.2.0
     recDur.addResizeEvent(180, 60, 12)
     assertEq(recDur.durationMs(), 250)
 
-    # 2. Direct in-process interactive loop check (non-TTY mode exits cleanly when child completes)
-    recLoop = CastRecording(40, 8, "loop", th)
-    h = term.ptySpawn("echo interactive-loop-ok", 40, 8)
-    assertGt(h, 0)
-    castRunInteractiveLoop(recLoop, h, 40, 8, false, 1000, "stop", true, false, false)
-    term.ptyClose(h)
-    assertGt(len(recLoop.events), 0)
+    # 2. Direct in-process interactive loop check (POSIX PTY only)
+    if os.platform() != "windows" {
+        recLoop = CastRecording(40, 8, "loop", th)
+        h = term.ptySpawn("echo interactive-loop-ok", 40, 8)
+        assertGt(h, 0)
+        castRunInteractiveLoop(recLoop, h, 40, 8, false, 1000, "stop", true, false, false)
+        term.ptyClose(h)
+        assertGt(len(recLoop.events), 0)
 
-    # castRecordSession with negative idleCap defaults safely
-    recSess = castRecordSession("echo sess-ok", 40, 8, "sess", th, false, -1, "stop", false, false)
-    assertGt(len(recSess.events), 0)
+        # castRecordSession with negative idleCap defaults safely
+        recSess = castRecordSession("echo sess-ok", 40, 8, "sess", th, false, -1, "stop", false, false)
+        assertGt(len(recSess.events), 0)
+    }
 
     # 3. CLI v0.2.0 flags: inspect inputs/resizes, auto output filename, --max-idle, --fps, record/export aliases
     castPath = path.join(root, "with_meta.cast")
@@ -153,13 +164,15 @@ test "cast v0.2.0 helpers, RFC 8259 edge cases, interactive loop, and CLI v0.2.0
 
     assertEq(cliDispatch(["record", path.join(root, "bad.svg"), "--format", "invalid_fmt", "-c", "echo a", "-q"]), 1)
 
-    svgFps = path.join(root, "fps.svg")
-    assertEq(cliDispatch(["record", "-o", svgFps, "-c", "echo v02-ok", "--max-idle", "0", "--max-idle", "1.5", "--fps", "20", "--record-input", "--ctrl-c", "forward", "-q"]), 0)
-    assertTrue(file.exists(svgFps))
+    if os.platform() != "windows" {
+        svgFps = path.join(root, "fps.svg")
+        assertEq(cliDispatch(["record", "-o", svgFps, "-c", "echo v02-ok", "--max-idle", "0", "--max-idle", "1.5", "--fps", "20", "--record-input", "--ctrl-c", "forward", "-q"]), 0)
+        assertTrue(file.exists(svgFps))
+    }
 
     expSvg = path.join(root, "exported.svg")
     assertEq(cliDispatch(["export", castPath, expSvg, "--fps", "24", "--theme", "minimal-light"]), 0)
     assertTrue(file.exists(expSvg))
 
-    process.exec("rm -rf " + v2Quote(root))
+    v2RmDir(root)
 }

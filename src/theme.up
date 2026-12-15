@@ -445,6 +445,7 @@ func themeFindWindowsTerminalConfig() -> str {
 
 func themeDetect() -> TermTheme {
     home = os.env("HOME")
+    if home == "" { home = os.env("USERPROFILE") }
     if home == "" { home = file.tempDir() }
     termProg = os.env("TERM_PROGRAM").toLower()
 

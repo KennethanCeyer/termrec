@@ -1,7 +1,9 @@
 ##! Unit and E2E tests for horizontal, vertical, and compound nested split-view recording and rendering.
 
+import os
 import file
 import path
+import process
 import time
 import theme
 import vt
@@ -114,71 +116,84 @@ test "split layout geometry computes exact borders and T/cross junctions for hor
     assertEq(lq.borderGlyph(40, 10), "┼")
 }
 
+func splitTestRmDir(p: str) {
+    if os.platform() == "windows" {
+        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
+    } else {
+        process.exec("rm -rf '" + p + "'")
+    }
+}
+
 test "live concurrent multi-PTY split recording exports theme-adaptive cast and SVG across h, v, and compound layouts" {
-    base = "/tmp/termrec_split_e2e_" + str(time.nowMs())
+    base = path.join(file.tempDir(), "termrec_split_e2e_" + str(time.nowMs()))
+    splitTestRmDir(base)
     file.mkdirAll(base)
 
-    # 1. Horizontal split via CLI (--split h --pane ... --save-cast ...)
-    hDark = path.join(base, "h_dark.svg")
-    hCast = path.join(base, "h.cast")
-    hLight = path.join(base, "h_light.svg")
-    rc1 = cliDispatch([
-        "rec", hDark,
-        "--split", "h",
-        "--pane", "Host A::printf '\\033[36mhost-ready\\033[0m\\n'",
-        "--pane", "Client B::printf '\\033[32mclient-joined\\033[0m\\n'",
-        "--cols", "72", "--rows", "12",
-        "--theme", "minimal-dark",
-        "--save-cast", hCast
-    ])
-    assertEq(rc1, 0)
-    assertTrue(file.exists(hDark))
-    assertTrue(file.exists(hCast))
-    svgDark = file.readAll(hDark)
-    assertTrue(svgDark.contains("Host A"))
-    assertTrue(svgDark.contains("Client B"))
-    assertTrue(svgDark.contains("host-ready"))
-    assertTrue(svgDark.contains("client-joined"))
-    assertTrue(svgDark.contains("│"))
+    # Concurrent multi-PTY split recording requires POSIX PTYs
+    if os.platform() != "windows" {
+        # 1. Horizontal split via CLI (--split h --pane ... --save-cast ...)
+        hDark = path.join(base, "h_dark.svg")
+        hCast = path.join(base, "h.cast")
+        hLight = path.join(base, "h_light.svg")
+        rc1 = cliDispatch([
+            "rec", hDark,
+            "--split", "h",
+            "--pane", "Host A::printf '\\033[36mhost-ready\\033[0m\\n'",
+            "--pane", "Client B::printf '\\033[32mclient-joined\\033[0m\\n'",
+            "--cols", "72", "--rows", "12",
+            "--theme", "minimal-dark",
+            "--save-cast", hCast
+        ])
+        assertEq(rc1, 0)
+        assertTrue(file.exists(hDark))
+        assertTrue(file.exists(hCast))
+        svgDark = file.readAll(hDark)
+        assertTrue(svgDark.contains("Host A"))
+        assertTrue(svgDark.contains("Client B"))
+        assertTrue(svgDark.contains("host-ready"))
+        assertTrue(svgDark.contains("client-joined"))
+        assertTrue(svgDark.contains("│"))
 
-    # Re-render saved split cast in minimal-light and verify theme switches cleanly
-    rcRender = cliDispatch(["render", hCast, hLight, "--theme", "minimal-light"])
-    assertEq(rcRender, 0)
-    svgLight = file.readAll(hLight)
-    assertTrue(svgLight.contains("#ffffff"))
-    assertTrue(svgLight.contains("host-ready"))
+        # Re-render saved split cast in minimal-light and verify theme switches cleanly
+        rcRender = cliDispatch(["render", hCast, hLight, "--theme", "minimal-light"])
+        assertEq(rcRender, 0)
+        svgLight = file.readAll(hLight)
+        assertTrue(svgLight.contains("#ffffff"))
+        assertTrue(svgLight.contains("host-ready"))
 
-    # 2. Compound 3-pane split via --layout DSL h(0,v(1,2))
-    cSvg = path.join(base, "compound.svg")
-    rc2 = cliDispatch([
-        "rec", cSvg,
-        "--layout", "h(0,v(1,2))",
-        "--pane", "Main::echo PANE_ZERO",
-        "--pane", "TopRight::echo PANE_ONE",
-        "--pane", "BotRight::echo PANE_TWO",
-        "--cols", "74", "--rows", "14",
-        "--theme", "minimal-dark"
-    ])
-    assertEq(rc2, 0)
-    cOut = file.readAll(cSvg)
-    assertTrue(cOut.contains("PANE_ZERO"))
-    assertTrue(cOut.contains("PANE_ONE"))
-    assertTrue(cOut.contains("PANE_TWO"))
-    assertTrue(cOut.contains("├"))
+        # 2. Compound 3-pane split via --layout DSL h(0,v(1,2))
+        cSvg = path.join(base, "compound.svg")
+        rc2 = cliDispatch([
+            "rec", cSvg,
+            "--layout", "h(0,v(1,2))",
+            "--pane", "Main::echo PANE_ZERO",
+            "--pane", "TopRight::echo PANE_ONE",
+            "--pane", "BotRight::echo PANE_TWO",
+            "--cols", "74", "--rows", "14",
+            "--theme", "minimal-dark"
+        ])
+        assertEq(rc2, 0)
+        cOut = file.readAll(cSvg)
+        assertTrue(cOut.contains("PANE_ZERO"))
+        assertTrue(cOut.contains("PANE_ONE"))
+        assertTrue(cOut.contains("PANE_TWO"))
+        assertTrue(cOut.contains("├"))
 
-    # 3. Vertical split via JSON layout file
-    jFile = path.join(base, "layout.json")
-    file.writeAll(jFile, "{\"split\":\"v\",\"ratio\":0.5,\"children\":[{\"title\":\"Top\",\"cmd\":\"echo TOP_OK\"},{\"title\":\"Bottom\",\"cmd\":\"echo BOT_OK\"}]}")
-    vSvg = path.join(base, "vert.svg")
-    rc3 = cliDispatch(["rec", vSvg, "--layout", jFile, "--cols", "60", "--rows", "12", "--theme", "minimal-dark"])
-    assertEq(rc3, 0)
-    vOut = file.readAll(vSvg)
-    assertTrue(vOut.contains("TOP_OK"))
-    assertTrue(vOut.contains("BOT_OK"))
-    assertTrue(vOut.contains("─"))
+        # 3. Vertical split via JSON layout file
+        jFile = path.join(base, "layout.json")
+        file.writeAll(jFile, "{\"split\":\"v\",\"ratio\":0.5,\"children\":[{\"title\":\"Top\",\"cmd\":\"echo TOP_OK\"},{\"title\":\"Bottom\",\"cmd\":\"echo BOT_OK\"}]}")
+        vSvg = path.join(base, "vert.svg")
+        rc3 = cliDispatch(["rec", vSvg, "--layout", jFile, "--cols", "60", "--rows", "12", "--theme", "minimal-dark"])
+        assertEq(rc3, 0)
+        vOut = file.readAll(vSvg)
+        assertTrue(vOut.contains("TOP_OK"))
+        assertTrue(vOut.contains("BOT_OK"))
+        assertTrue(vOut.contains("─"))
+    }
 
     # 4. Invalid CLI split options return exit code 1 cleanly
     assertEq(cliDispatch(["rec", path.join(base, "bad1.svg"), "--split", "diag", "--pane", "echo a", "--pane", "echo b"]), 1)
     assertEq(cliDispatch(["rec", path.join(base, "bad2.svg"), "--split", "h", "--pane", "echo only-one"]), 1)
     assertEq(cliDispatch(["rec", path.join(base, "bad3.svg"), "--layout", "invalid("]), 1)
+    splitTestRmDir(base)
 }

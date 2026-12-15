@@ -6,6 +6,14 @@ import path
 import process
 import rgbToHex, parseHexRgb, isValidHexColor, parseOscRgb, parsePuttyTriple, themeBuiltinNames, themeByName, themeResolve256, themeParseWindowsTerminal, themeParseUpterm, themeParsePutty, themeParseItermJson, themeDetect, themeMinimalDark from theme
 
+func tdRmDir(p: str) {
+    if os.platform() == "windows" {
+        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
+    } else {
+        process.exec("rm -rf '" + p + "'")
+    }
+}
+
 func clearThemeEnv() {
     os.setEnv("TERMREC_UPTERM_CONFIG", "")
     os.setEnv("TERMREC_ITERM_PROFILE", "")
@@ -60,9 +68,10 @@ test "color helpers, hex parsing, OSC reply parsing, and 256-color palette" {
 
 test "detects Windows Terminal, iTerm2, PuTTY, upterm, and COLORFGBG configs" {
     root = path.join(file.tempDir(), "termrec_th_" + str(os.pid()))
-    process.exec("rm -rf '" + root + "'")
+    tdRmDir(root)
     file.mkdirAll(root)
     os.setEnv("HOME", path.join(root, "emptyhome"))
+    os.setEnv("USERPROFILE", path.join(root, "emptyhome"))
     file.mkdirAll(path.join(root, "emptyhome"))
     clearThemeEnv()
 
@@ -170,5 +179,5 @@ test "detects Windows Terminal, iTerm2, PuTTY, upterm, and COLORFGBG configs" {
     assertTrue(themeParseItermJson(path.join(root, "missing.iterm")).isNil())
 
     clearThemeEnv()
-    process.exec("rm -rf '" + root + "'")
+    tdRmDir(root)
 }

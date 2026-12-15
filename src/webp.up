@@ -11,6 +11,9 @@ import VtFrame from vt
 import gifWriteFile from gif
 
 func webpShellQuote(s: str) -> str {
+    if os.platform() == "windows" {
+        return "\"" + s + "\""
+    }
     sb = StrBuf()
     sb.append("'")
     for i in range(len(s)) {
@@ -20,6 +23,36 @@ func webpShellQuote(s: str) -> str {
     }
     sb.append("'")
     return sb.str()
+}
+
+func webpNullRedir() -> str {
+    if os.platform() == "windows" { return " >NUL 2>&1" }
+    return " >/dev/null 2>&1"
+}
+
+func webpExecBin(bin: str) -> str {
+    if os.platform() == "windows" {
+        return "call " + webpShellQuote(bin)
+    }
+    return webpShellQuote(bin)
+}
+
+func webpHasCmd(bin: str) -> bool {
+    if bin.trim() == "" { return false }
+    if file.exists(bin) { return true }
+    if os.platform() == "windows" {
+        return process.exec("where " + webpShellQuote(bin) + " >NUL 2>&1") == 0
+    }
+    return process.exec("command -v " + webpShellQuote(bin) + " >/dev/null 2>&1") == 0
+}
+
+func webpPythonBin() -> str {
+    if os.platform() == "windows" {
+        if process.exec("where python >NUL 2>&1") == 0 { return "python" }
+        if process.exec("where python3 >NUL 2>&1") == 0 { return "python3" }
+        return ""
+    }
+    return "python3"
 }
 
 func webpHexChar(v: int) -> str {
@@ -211,7 +244,11 @@ func webpTryTrueTypeRender(frames: List<VtFrame>, theme: TermTheme, title: str, 
     if os.env("TERMREC_NO_TT_WEBP") == "1" || os.env("TERMREC_FFMPEG_BIN") != "" {
         return false
     }
-    if process.exec("python3 -c 'from PIL import Image, ImageDraw, ImageFont, features; assert features.check(\"webp_anim\") and features.check(\"freetype2\")' >/dev/null 2>&1") != 0 {
+    pyBin = webpPythonBin()
+    if pyBin == "" {
+        return false
+    }
+    if process.exec(webpExecBin(pyBin) + " -c \"from PIL import Image, ImageDraw, ImageFont, features; assert features.check('webp_anim') and features.check('freetype2')\"" + webpNullRedir()) != 0 {
         return false
     }
 
@@ -246,6 +283,8 @@ def pick(cands):
 mono_reg = pick([
     "/System/Library/Fonts/Menlo.ttc",
     os.path.expanduser("~/.local/share/fonts/MesloLGMNerdFontMono-Regular.ttf"),
+    "C:/Windows/Fonts/CascadiaMono.ttf",
+    "C:/Windows/Fonts/consola.ttf",
     "/mnt/c/Windows/Fonts/MesloLGMNerdFontMono-Regular.ttf",
     "/usr/share/fonts/truetype/roboto/RobotoMono-Regular.ttf",
     "/mnt/c/Windows/Fonts/CascadiaMono.ttf",
@@ -255,6 +294,7 @@ mono_reg = pick([
 ])
 mono_bold = pick([
     os.path.expanduser("~/.local/share/fonts/MesloLGMNerdFontMono-Bold.ttf"),
+    "C:/Windows/Fonts/consolab.ttf",
     "/mnt/c/Windows/Fonts/MesloLGMNerdFontMono-Bold.ttf",
     "/usr/share/fonts/truetype/roboto/RobotoMono-Bold.ttf",
     "/mnt/c/Windows/Fonts/consolab.ttf",
@@ -263,22 +303,29 @@ mono_bold = pick([
 ]) or mono_reg
 mono_ital = pick([
     os.path.expanduser("~/.local/share/fonts/MesloLGMNerdFontMono-Italic.ttf"),
+    "C:/Windows/Fonts/consolai.ttf",
     "/mnt/c/Windows/Fonts/MesloLGMNerdFontMono-Italic.ttf",
     "/mnt/c/Windows/Fonts/consolai.ttf",
     "/usr/share/fonts/truetype/liberation/LiberationMono-Italic.ttf",
 ]) or mono_reg
 cjk_reg = pick([
+    "/System/Library/Fonts/AppleSDGothicNeo.ttc",
+    "C:/Windows/Fonts/malgun.ttf",
     "/mnt/c/Windows/Fonts/NanumBarunGothic.ttf",
     "/mnt/c/Windows/Fonts/malgun.ttf",
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
     "/usr/share/fonts/truetype/nanum/NanumGothic.ttf",
 ]) or mono_reg
 cjk_bold = pick([
+    "C:/Windows/Fonts/malgunbd.ttf",
     "/mnt/c/Windows/Fonts/NanumBarunGothicBold.ttf",
     "/mnt/c/Windows/Fonts/malgunbd.ttf",
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
 ]) or cjk_reg
 ui_font_p = pick([
+    "/System/Library/Fonts/SFNS.ttf",
+    "/System/Library/Fonts/Supplemental/Arial.ttf",
+    "C:/Windows/Fonts/segoeui.ttf",
     "/mnt/c/Windows/Fonts/segoeui.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
@@ -481,7 +528,7 @@ else:
         return false
     }
 
-    cmd = "python3 " + webpShellQuote(pyPath) + " " + webpShellQuote(specPath) + " " + webpShellQuote(outPath) + " >/dev/null 2>&1"
+    cmd = webpExecBin(pyBin) + " " + webpShellQuote(pyPath) + " " + webpShellQuote(specPath) + " " + webpShellQuote(outPath) + webpNullRedir()
     rc = process.exec(cmd)
     file.remove(specPath)
     file.remove(pyPath)
@@ -501,9 +548,9 @@ func webpWriteFileWithTitle(frames: List<VtFrame>, theme: TermTheme, title: str,
 
     ffmpeg = os.env("TERMREC_FFMPEG_BIN")
     if ffmpeg == "" { ffmpeg = "ffmpeg" }
-    hasFf = process.exec("command -v " + webpShellQuote(ffmpeg) + " >/dev/null 2>&1") == 0
+    hasFf = webpHasCmd(ffmpeg)
     if hasFf {
-        cmd = webpShellQuote(ffmpeg) + " -y -loglevel error -i " + webpShellQuote(tmpGif) + " -vcodec libwebp_anim -lossless 1 -compression_level 4 -loop 0 " + webpShellQuote(outPath) + " >/dev/null 2>&1"
+        cmd = webpExecBin(ffmpeg) + " -y -loglevel error -i " + webpShellQuote(tmpGif) + " -vcodec libwebp_anim -lossless 1 -compression_level 4 -loop 0 " + webpShellQuote(outPath) + webpNullRedir()
         rc = process.exec(cmd)
         file.remove(tmpGif)
         if rc == 0 && file.exists(outPath) {

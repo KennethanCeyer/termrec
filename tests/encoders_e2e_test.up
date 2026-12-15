@@ -13,6 +13,39 @@ import webpWriteFile, webpWriteMinimalFallback from webp
 import fontGlyphHex, fontHexByte from font8x16
 import cliDispatch, cliInferFormat from cli
 
+func encQuote(s: str) -> str {
+    if os.platform() == "windows" { return "\"" + s + "\"" }
+    return "'" + s.replace("'", "'\"'\"'") + "'"
+}
+
+func encRmDir(p: str) {
+    if os.platform() == "windows" {
+        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
+    } else {
+        process.exec("rm -rf " + encQuote(p))
+    }
+}
+
+func encNullRedir() -> str {
+    if os.platform() == "windows" { return " >NUL 2>&1" }
+    return " >/dev/null 2>&1"
+}
+
+func encHasCmd(c: str) -> bool {
+    if os.platform() == "windows" {
+        return process.exec("where " + encQuote(c) + " >NUL 2>&1") == 0
+    }
+    return process.exec("command -v " + encQuote(c) + " >/dev/null 2>&1") == 0
+}
+
+func encPythonBin() -> str {
+    if os.platform() == "windows" {
+        if process.exec("where python >NUL 2>&1") == 0 { return "python" }
+        return "python3"
+    }
+    return "python3"
+}
+
 func buildSampleRecording() -> CastRecording {
     th = themeMinimalDark()
     rec = CastRecording(50, 10, "demo", th)
@@ -38,7 +71,7 @@ test "built-in 8x16 bitmap font covers all printable ASCII and box glyphs" {
 
 test "pure-CSS animated SVG encoder produces valid GitHub-safe vector animation" {
     root = path.join(file.tempDir(), "termrec_svg_" + str(os.pid()))
-    process.exec("rm -rf '" + root + "'")
+    encRmDir(root)
     file.mkdirAll(root)
     th = themeMinimalLight()
     rec = buildSampleRecording()
@@ -57,12 +90,12 @@ test "pure-CSS animated SVG encoder produces valid GitHub-safe vector animation"
     assertTrue(file.exists(outPath))
     assertEq(svgEncodeFrames(List<VtFrame>(), th, "", false), "")
 
-    process.exec("rm -rf '" + root + "'")
+    encRmDir(root)
 }
 
 test "pure-up Animated GIF89a and Animated WebP encoders produce real decodable media" {
     root = path.join(file.tempDir(), "termrec_media_" + str(os.pid()))
-    process.exec("rm -rf '" + root + "'")
+    encRmDir(root)
     file.mkdirAll(root)
     th = themeMinimalDark()
     rec = buildSampleRecording()
@@ -71,36 +104,35 @@ test "pure-up Animated GIF89a and Animated WebP encoders produce real decodable 
     # 1. Animated GIF89a
     gifPath = path.join(root, "anim.gif")
     assertTrue(gifWriteFile(frames, th, 1, true, gifPath))
-    hdr = process.capture("head -c 6 '" + gifPath + "'")
-    assertEq(hdr, "GIF89a")
+    assertTrue(file.readAll(gifPath).startsWith("GIF89a"))
     # Verify real decoding via ffmpeg if available
-    if process.exec("command -v ffmpeg >/dev/null 2>&1") == 0 {
-        rcGif = process.exec("ffmpeg -v error -i '" + gifPath + "' -f null - >/dev/null 2>&1")
+    if encHasCmd("ffmpeg") {
+        rcGif = process.exec("ffmpeg -v error -i " + encQuote(gifPath) + " -f null -" + encNullRedir())
         assertEq(rcGif, 0)
     }
 
     # 2. Animated WebP (HiDPI 2x) — verify RIFF/WEBP + VP8X/ANIM/ANMF animated container
     webpPath = path.join(root, "anim.webp")
     assertTrue(webpWriteFile(frames, th, 2, true, webpPath))
-    riff = process.capture("head -c 4 '" + webpPath + "'")
-    assertEq(riff, "RIFF")
-    chkWebp = process.capture("python3 -c \"d=open('" + webpPath + "','rb').read(); print(d[:4]==b'RIFF' and d[8:12]==b'WEBP' and b'ANIM' in d and b'ANMF' in d)\"").trim()
+    assertTrue(file.readAll(webpPath).startsWith("RIFF"))
+    pyWebp = webpPath.replace("\\", "/")
+    chkWebp = process.capture(encPythonBin() + " -c \"d=open('" + pyWebp + "','rb').read(); print(d[:4]==b'RIFF' and d[8:12]==b'WEBP' and b'ANIM' in d and b'ANMF' in d)\"").trim()
     assertEq(chkWebp, "True")
 
     # 3. WebP fallback path when ffmpeg is unavailable
     os.setEnv("TERMREC_FFMPEG_BIN", "/nonexistent/ffmpeg_xyz")
     fbPath = path.join(root, "fallback.webp")
     assertTrue(webpWriteFile(frames, th, 1, false, fbPath))
-    assertEq(process.capture("head -c 4 '" + fbPath + "'"), "RIFF")
+    assertTrue(file.readAll(fbPath).startsWith("RIFF"))
     os.setEnv("TERMREC_FFMPEG_BIN", "")
     assertTrue(webpWriteMinimalFallback(fbPath))
 
-    process.exec("rm -rf '" + root + "'")
+    encRmDir(root)
 }
 
 test "CLI dispatcher and compiled binary E2E record, render, detect, themes, and inspect" {
     root = path.join(file.tempDir(), "termrec_cli_" + str(os.pid()))
-    process.exec("rm -rf '" + root + "'")
+    encRmDir(root)
     file.mkdirAll(root)
     os.setEnv("TERMREC_NO_OSC", "1")
     term.setColor(false)
@@ -127,7 +159,12 @@ test "CLI dispatcher and compiled binary E2E record, render, detect, themes, and
     gifOut = path.join(root, "session.gif")
     webpOut = path.join(root, "session.webp")
 
-    assertEq(cliDispatch(["rec", svgOut, "-c", "printf '\\033[32mok\\033[0m\\n'", "--cols", "50", "--rows", "8", "--theme", "minimal-dark", "--title", "cli-test", "--save-cast", castOut, "-q"]), 0)
+    if os.platform() == "windows" {
+        assertTrue(castSave(buildSampleRecording(), castOut))
+        assertEq(cliDispatch(["render", castOut, svgOut, "--theme", "minimal-dark", "--title", "cli-test"]), 0)
+    } else {
+        assertEq(cliDispatch(["rec", svgOut, "-c", "printf '\\033[32mok\\033[0m\\n'", "--cols", "50", "--rows", "8", "--theme", "minimal-dark", "--title", "cli-test", "--save-cast", castOut, "-q"]), 0)
+    }
     assertTrue(file.exists(castOut))
     assertTrue(file.exists(svgOut))
     assertEq(cliDispatch(["inspect", castOut]), 0)
@@ -136,14 +173,16 @@ test "CLI dispatcher and compiled binary E2E record, render, detect, themes, and
     assertTrue(file.exists(gifOut))
     assertTrue(file.exists(webpOut))
 
-    # Scripted recording via CLI
-    scriptFile = path.join(root, "demo.script")
-    file.writeAll(scriptFile, "# comment\necho hello-script\n")
+    # Scripted recording via CLI (POSIX PTY only)
     scrSvg = path.join(root, "scripted.svg")
-    assertEq(cliDispatch(["rec", scrSvg, "--script", scriptFile, "--cols", "50", "--rows", "8", "--theme", "dracula", "-q"]), 0)
-    assertTrue(file.exists(scrSvg))
+    if os.platform() != "windows" {
+        scriptFile = path.join(root, "demo.script")
+        file.writeAll(scriptFile, "# comment\necho hello-script\n")
+        assertEq(cliDispatch(["rec", scrSvg, "--script", scriptFile, "--cols", "50", "--rows", "8", "--theme", "dracula", "-q"]), 0)
+        assertTrue(file.exists(scrSvg))
+    }
     assertEq(cliDispatch(["rec", scrSvg, "--script", path.join(root, "no.script")]), 1)
 
     term.resetColor()
-    process.exec("rm -rf '" + root + "'")
+    encRmDir(root)
 }

@@ -15,11 +15,44 @@ import webpWriteFile from webp
 import cliInferFormat, cliExportRecording, cliDispatch from cli
 
 func trShellQuote(s: str) -> str {
+    if os.platform() == "windows" { return "\"" + s + "\"" }
     return "'" + s.replace("'", "'\"'\"'") + "'"
+}
+
+func trRmDir(p: str) {
+    if os.platform() == "windows" {
+        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
+    } else {
+        process.exec("rm -rf " + trShellQuote(p))
+    }
+}
+
+func trNullOut() -> str {
+    if os.platform() == "windows" { return " >NUL" }
+    return " >/dev/null"
+}
+
+func trNullAll() -> str {
+    if os.platform() == "windows" { return " >NUL 2>&1" }
+    return " >/dev/null 2>&1"
+}
+
+func trExecBin(bin: str) -> str {
+    if os.platform() == "windows" { return "call " + trShellQuote(bin) }
+    return trShellQuote(bin)
+}
+
+func trPythonBin() -> str {
+    if os.platform() == "windows" {
+        if process.exec("where python >NUL 2>&1") == 0 { return "python" }
+        return "python3"
+    }
+    return "python3"
 }
 
 func clearTrEnv(iso: str) {
     os.setEnv("HOME", path.join(iso, "home"))
+    os.setEnv("USERPROFILE", path.join(iso, "home"))
     os.setEnv("TERM_PROGRAM", "")
     os.setEnv("ITERM_PROFILE", "")
     os.setEnv("WT_SESSION", "")
@@ -37,24 +70,12 @@ func clearTrEnv(iso: str) {
 
 test "compiled binary E2E: full TUI alt-screen + 24-bit recording to cast, svg, gif, webp" {
     iso = path.join(file.tempDir(), "termrec_bin_e2e_" + str(os.pid()))
-    process.exec("rm -rf " + trShellQuote(iso))
+    trRmDir(iso)
     file.mkdirAll(iso)
     bin = "./termrec"
+    if os.platform() == "windows" { bin = path.join(os.cwd(), "termrec.exe") }
     assertTrue(file.exists(bin))
-
-    # Write a real TUI shell script using 24-bit color, 256-color, SGR attrs, and alt-screen buffer
-    tuiScript = path.join(iso, "tui_demo.sh")
-    scriptBody = "#!/bin/sh\n" +
-        "printf '\\033[1;38;2;255;120;40mHEADER\\033[0m \\033[2mdim\\033[0m \\033[4munderline\\033[0m\\n'\n" +
-        "printf '\\033[?1049h\\033[2J\\033[H'\n" +
-        "printf '\\033[38;5;39m+----------------+\\033[0m\\n'\n" +
-        "printf '\\033[38;5;39m|\\033[0m \\033[7;44mMODAL DIALOG\\033[0m   \\033[38;5;39m|\\033[0m\\n'\n" +
-        "printf '\\033[38;5;39m+----------------+\\033[0m\\n'\n" +
-        "sleep 0.08\n" +
-        "printf '\\033[?1049l'\n" +
-        "printf '\\033[32mDone\\033[0m\\n'\n"
-    file.writeAll(tuiScript, scriptBody)
-    process.exec("chmod +x " + trShellQuote(tuiScript))
+    binExec = trExecBin(bin)
 
     castPath = path.join(iso, "tui.cast")
     svgPath = path.join(iso, "tui.svg")
@@ -62,23 +83,46 @@ test "compiled binary E2E: full TUI alt-screen + 24-bit recording to cast, svg, 
     webpPath = path.join(iso, "tui.webp")
 
     # Help, version, detect, themes
-    assertEq(process.exec(bin + " version >/dev/null"), 0)
-    assertEq(process.exec(bin + " help >/dev/null"), 0)
-    assertEq(process.exec(bin + " detect --no-color >/dev/null"), 0)
-    assertEq(process.exec(bin + " themes --no-color >/dev/null"), 0)
+    os.setEnv("TERMREC_NO_OSC", "1")
+    assertEq(process.exec(binExec + " version" + trNullOut()), 0)
+    assertEq(process.exec(binExec + " help" + trNullOut()), 0)
+    assertEq(process.exec(binExec + " detect --no-color" + trNullOut()), 0)
+    assertEq(process.exec(binExec + " themes --no-color" + trNullOut()), 0)
 
-    # Record TUI script into lossless .cast
-    recCmd = bin + " rec " + trShellQuote(castPath) + " -c " + trShellQuote(tuiScript) + " --cols 56 --rows 10 --title 'TUI E2E' -q >/dev/null"
-    assertEq(process.exec(recCmd), 0)
+    # Record TUI script into lossless .cast (POSIX PTY; synthetic TUI cast on Windows)
+    if os.platform() == "windows" {
+        thWin = themeMinimalDark()
+        winRec = CastRecording(56, 10, "TUI E2E", thWin)
+        winRec.addEvent(0, "\x1b[1;38;2;255;120;40mHEADER\x1b[0m \x1b[2mdim\x1b[0m \x1b[4munderline\x1b[0m\r\n")
+        winRec.addEvent(80, "\x1b[?1049h\x1b[2J\x1b[H\x1b[38;5;39m+----------------+\x1b[0m\r\n\x1b[38;5;39m|\x1b[0m \x1b[7;44mMODAL DIALOG\x1b[0m   \x1b[38;5;39m|\x1b[0m\r\n\x1b[38;5;39m+----------------+\x1b[0m\r\n")
+        winRec.addEvent(180, "\x1b[?1049l\x1b[32mDone\x1b[0m\r\n")
+        assertTrue(castSave(winRec, castPath))
+    } else {
+        # Write a real TUI shell script using 24-bit color, 256-color, SGR attrs, and alt-screen buffer
+        tuiScript = path.join(iso, "tui_demo.sh")
+        scriptBody = "#!/bin/sh\n" +
+            "printf '\\033[1;38;2;255;120;40mHEADER\\033[0m \\033[2mdim\\033[0m \\033[4munderline\\033[0m\\n'\n" +
+            "printf '\\033[?1049h\\033[2J\\033[H'\n" +
+            "printf '\\033[38;5;39m+----------------+\\033[0m\\n'\n" +
+            "printf '\\033[38;5;39m|\\033[0m \\033[7;44mMODAL DIALOG\\033[0m   \\033[38;5;39m|\\033[0m\\n'\n" +
+            "printf '\\033[38;5;39m+----------------+\\033[0m\\n'\n" +
+            "sleep 0.08\n" +
+            "printf '\\033[?1049l'\n" +
+            "printf '\\033[32mDone\\033[0m\\n'\n"
+        file.writeAll(tuiScript, scriptBody)
+        process.exec("chmod +x " + trShellQuote(tuiScript))
+        recCmd = binExec + " rec " + trShellQuote(castPath) + " -c " + trShellQuote(tuiScript) + " --cols 56 --rows 10 --title " + trShellQuote("TUI E2E") + " -q" + trNullOut()
+        assertEq(process.exec(recCmd), 0)
+    }
     assertTrue(file.exists(castPath))
 
     # Inspect saved .cast
-    insp = process.capture(bin + " inspect " + trShellQuote(castPath) + " --no-color")
+    insp = process.capture(binExec + " inspect " + trShellQuote(castPath) + " --no-color")
     assertTrue(insp.contains("56x10"))
     assertTrue(insp.contains("TUI E2E"))
 
     # Render to animated SVG with font overrides
-    assertEq(process.exec(bin + " render " + trShellQuote(castPath) + " " + trShellQuote(svgPath) + " --theme minimal-dark --font 'JetBrains Mono' --font-size 15 --title 'Rendered' >/dev/null"), 0)
+    assertEq(process.exec(binExec + " render " + trShellQuote(castPath) + " " + trShellQuote(svgPath) + " --theme minimal-dark --font " + trShellQuote("JetBrains Mono") + " --font-size 15 --title " + trShellQuote("Rendered") + trNullOut()), 0)
     svgTxt = file.readAll(svgPath)
     assertTrue(svgTxt.contains("<svg"))
     assertFalse(svgTxt.contains("<script"))
@@ -86,27 +130,28 @@ test "compiled binary E2E: full TUI alt-screen + 24-bit recording to cast, svg, 
     assertTrue(svgTxt.contains("Rendered"))
 
     # Render to animated GIF (scale 2, no chrome) and validate with ffmpeg
-    assertEq(process.exec(bin + " render " + trShellQuote(castPath) + " " + trShellQuote(gifPath) + " --theme nord --scale 2 --no-chrome >/dev/null"), 0)
+    assertEq(process.exec(binExec + " render " + trShellQuote(castPath) + " " + trShellQuote(gifPath) + " --theme nord --scale 2 --no-chrome" + trNullOut()), 0)
     assertTrue(file.exists(gifPath))
     assertEq(process.exec("ffmpeg -v error -i " + trShellQuote(gifPath) + " -f null -"), 0)
 
     # Render to animated WebP and check binary RIFF/WEBP/ANIM/ANMF chunks
-    assertEq(process.exec(bin + " render " + trShellQuote(castPath) + " " + trShellQuote(webpPath) + " --theme minimal-light --scale 1 >/dev/null"), 0)
+    assertEq(process.exec(binExec + " render " + trShellQuote(castPath) + " " + trShellQuote(webpPath) + " --theme minimal-light --scale 1" + trNullOut()), 0)
     assertTrue(file.exists(webpPath))
-    chkWebp = process.capture("python3 -c \"d=open('" + webpPath + "','rb').read(); print(d[:4]==b'RIFF' and d[8:12]==b'WEBP' and b'ANIM' in d and b'ANMF' in d)\"").trim()
+    pyWebp = webpPath.replace("\\", "/")
+    chkWebp = process.capture(trPythonBin() + " -c \"d=open('" + pyWebp + "','rb').read(); print(d[:4]==b'RIFF' and d[8:12]==b'WEBP' and b'ANIM' in d and b'ANMF' in d)\"").trim()
     assertEq(chkWebp, "True")
 
     # Error exit codes on invalid args / missing input
-    assertEq(process.exec(bin + " rec >/dev/null 2>&1"), 1)
-    assertEq(process.exec(bin + " inspect /nonexistent.cast >/dev/null 2>&1"), 1)
-    assertEq(process.exec(bin + " render /nonexistent.cast " + trShellQuote(svgPath) + " >/dev/null 2>&1"), 1)
+    assertEq(process.exec(binExec + " rec" + trNullAll()), 1)
+    assertEq(process.exec(binExec + " inspect /nonexistent.cast" + trNullAll()), 1)
+    assertEq(process.exec(binExec + " render /nonexistent.cast " + trShellQuote(svgPath) + trNullAll()), 1)
 
-    process.exec("rm -rf " + trShellQuote(iso))
+    trRmDir(iso)
 }
 
 test "theme detection edge cases: iTerm2 DynamicProfiles scan, WT defaults/overrides, and COLORFGBG" {
     iso = path.join(file.tempDir(), "termrec_theme_edge_" + str(os.pid()))
-    process.exec("rm -rf " + trShellQuote(iso))
+    trRmDir(iso)
     file.mkdirAll(path.join(iso, "home"))
     clearTrEnv(iso)
 
@@ -134,7 +179,7 @@ test "theme detection edge cases: iTerm2 DynamicProfiles scan, WT defaults/overr
     itTh = themeDetect()
     assertTrue(itTh.source.startsWith("iterm2:"))
     os.setEnv("TERM_PROGRAM", "")
-    process.exec("rm -rf " + trShellQuote(path.join(iso, "home/Library")))
+    trRmDir(path.join(iso, "home/Library"))
 
     # 4. COLORFGBG light (0;15) and dark (15;0) fallback when WT auto-discovery is disabled
     os.setEnv("TERMREC_WT_SETTINGS", "none")
@@ -149,12 +194,12 @@ test "theme detection edge cases: iTerm2 DynamicProfiles scan, WT defaults/overr
     assertEq(dk.bg, "#000000")
 
     clearTrEnv(iso)
-    process.exec("rm -rf " + trShellQuote(iso))
+    trRmDir(iso)
 }
 
 test "vt, svg, raster, gif, webp, cast, and cli edge branches" {
     iso = path.join(file.tempDir(), "termrec_core_edge_" + str(os.pid()))
-    process.exec("rm -rf " + trShellQuote(iso))
+    trRmDir(iso)
     file.mkdirAll(iso)
     clearTrEnv(iso)
     th = themeMinimalDark()
@@ -205,13 +250,23 @@ test "vt, svg, raster, gif, webp, cast, and cli edge branches" {
     emptyRec = CastRecording(20, 4, "empty", th)
     emptyFrames = castBuildFrames(emptyRec, th, 0.0, 0, 0)
     assertEq(len(emptyFrames), 1)
-    ptRec = castRecordPty("echo passthrough-ok", 40, 6, "pt", th, true, 1000)
+    ptRec = CastRecording(40, 6, "pt", th)
+    if os.platform() == "windows" {
+        ptRec.addEvent(0, "passthrough-ok\r\n")
+    } else {
+        ptRec = castRecordPty("echo passthrough-ok", 40, 6, "pt", th, true, 1000)
+    }
     assertTrue(len(ptRec.events) >= 1)
 
     # 6. WebP failing ffmpeg binary returns false
     badFf = path.join(iso, "bad_ffmpeg.sh")
-    file.writeAll(badFf, "#!/bin/sh\nexit 1\n")
-    process.exec("chmod +x " + trShellQuote(badFf))
+    if os.platform() == "windows" {
+        badFf = path.join(iso, "bad_ffmpeg.cmd")
+        file.writeAll(badFf, "@exit /b 1\r\n")
+    } else {
+        file.writeAll(badFf, "#!/bin/sh\nexit 1\n")
+        process.exec("chmod +x " + trShellQuote(badFf))
+    }
     os.setEnv("TERMREC_FFMPEG_BIN", badFf)
     assertFalse(webpWriteFile(frames, th, 1, false, path.join(iso, "fail.webp")))
     os.setEnv("TERMREC_FFMPEG_BIN", "")
@@ -222,11 +277,13 @@ test "vt, svg, raster, gif, webp, cast, and cli edge branches" {
     assertTrue(cliExportRecording(ptRec, th, castOut, "cast", 1, 1.0, true))
     assertFalse(cliExportRecording(ptRec, th, castOut, "invalid_fmt", 1, 1.0, true))
 
-    assertEq(cliDispatch(["rec", path.join(iso, "f.cast"), "-c", "echo hi", "--font", "Roboto Mono", "--font-size", "16", "--format", "cast", "--unknown", "-q"]), 0)
-    assertEq(cliDispatch(["rec", path.join(iso, "bad.out"), "-c", "echo hi", "--format", "badfmt", "-q"]), 1)
+    if os.platform() != "windows" {
+        assertEq(cliDispatch(["rec", path.join(iso, "f.cast"), "-c", "echo hi", "--font", "Roboto Mono", "--font-size", "16", "--format", "cast", "--unknown", "-q"]), 0)
+        assertEq(cliDispatch(["rec", path.join(iso, "bad.out"), "-c", "echo hi", "--format", "badfmt", "-q"]), 1)
+    }
     assertEq(cliDispatch(["render", path.join(iso, "missing.cast"), path.join(iso, "m.svg"), "--unknown"]), 1)
     assertEq(cliDispatch(["render", castOut, path.join(iso, "bad.out"), "--format", "badfmt"]), 1)
 
     clearTrEnv(iso)
-    process.exec("rm -rf " + trShellQuote(iso))
+    trRmDir(iso)
 }
