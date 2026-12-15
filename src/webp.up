@@ -567,7 +567,7 @@ func webpWriteFileWithTitle(frames: List<VtFrame>, theme: TermTheme, title: str,
         }
     }
     if ffmpegOv == "" && webpHasCmd("gif2webp") {
-        gcmd = webpExecBin("gif2webp") + " -quiet -lossless " + webpShellQuote(tmpGif) + " -o " + webpShellQuote(outPath) + webpNullRedir()
+        gcmd = webpExecBin("gif2webp") + " -quiet -m 4 " + webpShellQuote(tmpGif) + " -o " + webpShellQuote(outPath) + webpNullRedir()
         grc = process.exec(gcmd)
         if grc == 0 && file.exists(outPath) {
             file.remove(tmpGif)
