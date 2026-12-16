@@ -94,7 +94,10 @@ os.write(master_fd, b"\\x03")
 drain(0.4)
 
 rc = proc.wait(timeout=8)
-after_attr = termios.tcgetattr(slave_fd)
+try:
+    after_attr = termios.tcgetattr(slave_fd)
+except termios.error:
+    after_attr = termios.tcgetattr(master_fd)
 os.close(slave_fd)
 os.close(master_fd)
 
