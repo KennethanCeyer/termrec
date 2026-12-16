@@ -1,7 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 84" width="96" height="84" role="img" aria-label="termrec icon">
-  <rect x="7" y="9" width="82" height="66" rx="13" fill="none" stroke="#ffffff" stroke-width="5.5"/>
-  <circle cx="72" cy="25" r="8" fill="none" stroke="#8c8c8c" stroke-width="2.2"/>
-  <circle cx="72" cy="25" r="4.2" fill="#ffffff"/>
-  <path d="M 24 37 L 37 48 L 24 59" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <line x1="45" y1="59" x2="62" y2="59" stroke="#8c8c8c" stroke-width="5.5" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 744 132" width="744" height="132" role="img" aria-label="termrec logo">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&amp;display=swap');
+    .g { font-family: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; font-weight: 500; white-space: pre; }
+  </style>
+  <rect width="744" height="132" fill="#000000" />
+  <g transform="translate(28 19) scale(1.12)" fill="none">
+    <rect x="7" y="9" width="82" height="66" rx="13" stroke="#ffffff" stroke-width="5.5" />
+    <circle cx="72" cy="25" r="8" stroke="#8c8c8c" stroke-width="2.2" />
+    <circle cx="72" cy="25" r="4.2" fill="#ffffff" />
+    <path d="M 24 37 L 37 48 L 24 59" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+    <line x1="45" y1="59" x2="62" y2="59" stroke="#8c8c8c" stroke-width="5.5" stroke-linecap="round" />
+  </g>
+  <text x="158" y="34.5" class="g" fill="#ffffff" xml:space="preserve">██████  ███████  ██████▄  ██▄   ▄██  ██████▄  ███████   ▄█████</text>
+  <text x="158" y="49.125" class="g" fill="#ffffff" xml:space="preserve">  ██    ██       ██   ██  ████▄████  ██   ██  ██       ██▀    </text>
+  <text x="158" y="63.75" class="g" fill="#ffffff" xml:space="preserve">  ██    █████    ██████▀  ██▀███▀██  ██████▀  █████    ██     </text>
+  <text x="158" y="78.375" class="g" fill="#ffffff" xml:space="preserve">  ██    ██       ██  ▀██  ██  ▀  ██  ██  ▀██  ██       ██     </text>
+  <text x="158" y="93" class="g" fill="#ffffff" xml:space="preserve">  ██    ██       ██   ██  ██     ██  ██   ██  ██       ██▄    </text>
+  <text x="158" y="107.625" class="g" fill="#ffffff" xml:space="preserve">  ██    ███████  ██   ██  ██     ██  ██   ██  ███████   ▀█████</text>
 </svg>

@@ -1,9 +1,7 @@
 <p align="center">
-  <img src="./docs/assets/logo_dark.svg#gh-dark-mode-only" width="76" alt="termrec icon" />
-  <img src="./docs/assets/logo_light.svg#gh-light-mode-only" width="76" alt="termrec icon" />
+  <img src="./docs/assets/logo_dark.svg#gh-dark-mode-only" width="440" alt="termrec logo" />
+  <img src="./docs/assets/logo_light.svg#gh-light-mode-only" width="440" alt="termrec logo" />
 </p>
-
-<h1 align="center">termrec</h1>
 
 <p align="center">
   Record your terminal session into animated WebP, GIF, or SVG.
