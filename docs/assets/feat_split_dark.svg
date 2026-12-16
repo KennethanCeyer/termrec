@@ -1,0 +1,224 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 718 406" width="718" height="406" role="img" aria-label="termrec split-view layout">
+<style>
+text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; white-space: pre; }
+.b { font-weight: 600; } .d { opacity: 0.58; } .i { font-style: italic; } .u { text-decoration: underline; }
+.fr { opacity: 0; }
+@keyframes k0 { 0%, 3.909% { opacity: 1; } 3.910%, 100% { opacity: 0; } }
+#f0 { animation: k0 5.115s linear infinite; }
+@keyframes k1 { 0%, 3.909% { opacity: 0; } 3.910%, 4.984% { opacity: 1; } 4.985%, 100% { opacity: 0; } }
+#f1 { animation: k1 5.115s linear infinite; }
+@keyframes k2 { 0%, 4.984% { opacity: 0; } 4.985%, 6.060% { opacity: 1; } 6.061%, 100% { opacity: 0; } }
+#f2 { animation: k2 5.115s linear infinite; }
+@keyframes k3 { 0%, 6.060% { opacity: 0; } 6.061%, 7.135% { opacity: 1; } 7.136%, 100% { opacity: 0; } }
+#f3 { animation: k3 5.115s linear infinite; }
+@keyframes k4 { 0%, 7.135% { opacity: 0; } 7.136%, 8.210% { opacity: 1; } 8.211%, 100% { opacity: 0; } }
+#f4 { animation: k4 5.115s linear infinite; }
+@keyframes k5 { 0%, 8.210% { opacity: 0; } 8.211%, 9.285% { opacity: 1; } 9.286%, 100% { opacity: 0; } }
+#f5 { animation: k5 5.115s linear infinite; }
+@keyframes k6 { 0%, 9.285% { opacity: 0; } 9.286%, 10.361% { opacity: 1; } 10.362%, 100% { opacity: 0; } }
+#f6 { animation: k6 5.115s linear infinite; }
+@keyframes k7 { 0%, 10.361% { opacity: 0; } 10.362%, 11.436% { opacity: 1; } 11.437%, 100% { opacity: 0; } }
+#f7 { animation: k7 5.115s linear infinite; }
+@keyframes k8 { 0%, 11.436% { opacity: 0; } 11.437%, 12.511% { opacity: 1; } 12.512%, 100% { opacity: 0; } }
+#f8 { animation: k8 5.115s linear infinite; }
+@keyframes k9 { 0%, 12.511% { opacity: 0; } 12.512%, 13.586% { opacity: 1; } 13.587%, 100% { opacity: 0; } }
+#f9 { animation: k9 5.115s linear infinite; }
+@keyframes k10 { 0%, 13.586% { opacity: 0; } 13.587%, 14.662% { opacity: 1; } 14.663%, 100% { opacity: 0; } }
+#f10 { animation: k10 5.115s linear infinite; }
+@keyframes k11 { 0%, 14.662% { opacity: 0; } 14.663%, 15.737% { opacity: 1; } 15.738%, 100% { opacity: 0; } }
+#f11 { animation: k11 5.115s linear infinite; }
+@keyframes k12 { 0%, 15.737% { opacity: 0; } 15.738%, 16.812% { opacity: 1; } 16.813%, 100% { opacity: 0; } }
+#f12 { animation: k12 5.115s linear infinite; }
+@keyframes k13 { 0%, 16.812% { opacity: 0; } 16.813%, 17.888% { opacity: 1; } 17.889%, 100% { opacity: 0; } }
+#f13 { animation: k13 5.115s linear infinite; }
+@keyframes k14 { 0%, 17.888% { opacity: 0; } 17.889%, 18.963% { opacity: 1; } 18.964%, 100% { opacity: 0; } }
+#f14 { animation: k14 5.115s linear infinite; }
+@keyframes k15 { 0%, 18.963% { opacity: 0; } 18.964%, 20.038% { opacity: 1; } 20.039%, 100% { opacity: 0; } }
+#f15 { animation: k15 5.115s linear infinite; }
+@keyframes k16 { 0%, 20.038% { opacity: 0; } 20.039%, 21.113% { opacity: 1; } 21.114%, 100% { opacity: 0; } }
+#f16 { animation: k16 5.115s linear infinite; }
+@keyframes k17 { 0%, 21.113% { opacity: 0; } 21.114%, 22.189% { opacity: 1; } 22.190%, 100% { opacity: 0; } }
+#f17 { animation: k17 5.115s linear infinite; }
+@keyframes k18 { 0%, 22.189% { opacity: 0; } 22.190%, 23.264% { opacity: 1; } 23.265%, 100% { opacity: 0; } }
+#f18 { animation: k18 5.115s linear infinite; }
+@keyframes k19 { 0%, 23.264% { opacity: 0; } 23.265%, 26.685% { opacity: 1; } 26.686%, 100% { opacity: 0; } }
+#f19 { animation: k19 5.115s linear infinite; }
+@keyframes k20 { 0%, 26.685% { opacity: 0; } 26.686%, 29.422% { opacity: 1; } 29.423%, 100% { opacity: 0; } }
+#f20 { animation: k20 5.115s linear infinite; }
+@keyframes k21 { 0%, 29.422% { opacity: 0; } 29.423%, 33.332% { opacity: 1; } 33.333%, 100% { opacity: 0; } }
+#f21 { animation: k21 5.115s linear infinite; }
+@keyframes k22 { 0%, 33.332% { opacity: 0; } 33.333%, 37.633% { opacity: 1; } 37.634%, 100% { opacity: 0; } }
+#f22 { animation: k22 5.115s linear infinite; }
+@keyframes k23 { 0%, 37.633% { opacity: 0; } 37.634%, 41.934% { opacity: 1; } 41.935%, 100% { opacity: 0; } }
+#f23 { animation: k23 5.115s linear infinite; }
+@keyframes k24 { 0%, 41.934% { opacity: 0; } 41.935%, 46.236% { opacity: 1; } 46.237%, 100% { opacity: 0; } }
+#f24 { animation: k24 5.115s linear infinite; }
+@keyframes k25 { 0%, 46.236% { opacity: 0; } 46.237%, 51.123% { opacity: 1; } 51.124%, 100% { opacity: 0; } }
+#f25 { animation: k25 5.115s linear infinite; }
+@keyframes k26 { 0%, 51.123% { opacity: 0; } 51.124%, 56.011% { opacity: 1; } 56.012%, 100% { opacity: 0; } }
+#f26 { animation: k26 5.115s linear infinite; }
+@keyframes k27 { 0%, 56.011% { opacity: 0; } 56.012%, 64.808% { opacity: 1; } 64.809%, 100% { opacity: 0; } }
+#f27 { animation: k27 5.115s linear infinite; }
+@keyframes k28 { 0%, 64.808% { opacity: 0; } 64.809%, 100% { opacity: 1; } }
+#f28 { animation: k28 5.115s linear infinite; }
+</style>
+<rect x="0.5" y="0.5" width="717" height="405" rx="10" fill="#000000" stroke="#262626" stroke-width="1"/>
+<path d="M 1 10.5 Q 1 1 10.5 1 L 707 1 Q 717 1 717 10.5 L 717 38 L 1 38 Z" fill="#111111"/>
+<line x1="1" y1="38" x2="717" y2="38" stroke="#262626" stroke-width="1"/>
+<circle cx="20" cy="19" r="4.5" fill="#ffffff" opacity="0.22"/>
+<circle cx="35" cy="19" r="4.5" fill="#ffffff" opacity="0.22"/>
+<circle cx="50" cy="19" r="4.5" fill="#ffffff" opacity="0.22"/>
+<text x="359" y="23" text-anchor="middle" fill="#ffffff" opacity="0.62" font-size="12">termrec split-view layout</text>
+<g id="f0" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$</text>
+<rect x="38.9" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f1" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">term</text>
+<rect x="72.6" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f2" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec</text>
+<rect x="106.3" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f3" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec</text>
+<rect x="140.0" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f4" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec spli</text>
+<rect x="173.7" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f5" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.sv</text>
+<rect x="207.4" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f6" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --</text>
+<rect x="241.1" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f7" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layo</text>
+<rect x="274.8" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f8" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;</text>
+<rect x="308.6" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f9" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.</text>
+<rect x="342.3" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f10" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0</text>
+<rect x="376.0" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f11" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0</text>
+<rect x="409.7" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f12" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0.5(1</text>
+<rect x="443.4" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f13" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0.5(1,2))</text>
+<rect x="477.1" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f14" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0.5(1,2))&#39; --</text>
+<rect x="510.8" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f15" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0.5(1,2))&#39; --save</text>
+<rect x="544.5" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f16" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0.5(1,2))&#39; --save-cas</text>
+<rect x="578.2" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f17" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0.5(1,2))&#39; --save-cast sp</text>
+<rect x="612.0" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f18" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0.5(1,2))&#39; --save-cast split.</text>
+<rect x="645.7" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f19" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0.5(1,2))&#39; --save-cast split.cast</text>
+<rect x="679.4" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f20" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0.5(1,2))&#39; --save-cast split.cast</text>
+<rect x="22.0" y="78.7" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f21" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0.5(1,2))&#39; --save-cast split.cast</text>
+<text x="22.0" y="90.7" fill="#ffffff" class="d">+-- Server (0) -----------------------+-- Client (1) ------------------------+</text>
+<rect x="22.0" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f22" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0.5(1,2))&#39; --save-cast split.cast</text>
+<text x="22.0" y="90.7" fill="#ffffff" class="d">+-- Server (0) -----------------------+-- Client (1) ------------------------+</text>
+<text x="22.0" y="111.4" fill="#ffffff" class="d">|</text><text x="30.4" y="111.4" fill="#ffffff"> </text><text x="38.9" y="111.4" fill="#22c55e">listening</text><text x="114.7" y="111.4" fill="#ffffff"> 127.0.0.1:8080            </text><text x="342.3" y="111.4" fill="#ffffff" class="d">|</text><text x="350.7" y="111.4" fill="#ffffff"> $ curl -s localhost:8080/health     </text><text x="662.5" y="111.4" fill="#ffffff" class="d">|</text>
+<rect x="22.0" y="120.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f23" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0.5(1,2))&#39; --save-cast split.cast</text>
+<text x="22.0" y="90.7" fill="#ffffff" class="d">+-- Server (0) -----------------------+-- Client (1) ------------------------+</text>
+<text x="22.0" y="111.4" fill="#ffffff" class="d">|</text><text x="30.4" y="111.4" fill="#ffffff"> </text><text x="38.9" y="111.4" fill="#22c55e">listening</text><text x="114.7" y="111.4" fill="#ffffff"> 127.0.0.1:8080            </text><text x="342.3" y="111.4" fill="#ffffff" class="d">|</text><text x="350.7" y="111.4" fill="#ffffff"> $ curl -s localhost:8080/health     </text><text x="662.5" y="111.4" fill="#ffffff" class="d">|</text>
+<text x="22.0" y="132.2" fill="#ffffff" class="d">|</text><text x="30.4" y="132.2" fill="#ffffff"> GET /health  </text><text x="148.4" y="132.2" fill="#22c55e">200</text><text x="173.7" y="132.2" fill="#ffffff">  0.3ms             </text><text x="342.3" y="132.2" fill="#ffffff" class="d">|</text><text x="350.7" y="132.2" fill="#ffffff"> </text><text x="359.1" y="132.2" fill="#22d3ee">{&quot;status&quot;:&quot;ok&quot;,&quot;rps&quot;:42100}</text><text x="586.7" y="132.2" fill="#ffffff">       </text><text x="645.7" y="132.2" fill="#ffffff" class="d">|</text>
+<rect x="22.0" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f24" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0.5(1,2))&#39; --save-cast split.cast</text>
+<text x="22.0" y="90.7" fill="#ffffff" class="d">+-- Server (0) -----------------------+-- Client (1) ------------------------+</text>
+<text x="22.0" y="111.4" fill="#ffffff" class="d">|</text><text x="30.4" y="111.4" fill="#ffffff"> </text><text x="38.9" y="111.4" fill="#22c55e">listening</text><text x="114.7" y="111.4" fill="#ffffff"> 127.0.0.1:8080            </text><text x="342.3" y="111.4" fill="#ffffff" class="d">|</text><text x="350.7" y="111.4" fill="#ffffff"> $ curl -s localhost:8080/health     </text><text x="662.5" y="111.4" fill="#ffffff" class="d">|</text>
+<text x="22.0" y="132.2" fill="#ffffff" class="d">|</text><text x="30.4" y="132.2" fill="#ffffff"> GET /health  </text><text x="148.4" y="132.2" fill="#22c55e">200</text><text x="173.7" y="132.2" fill="#ffffff">  0.3ms             </text><text x="342.3" y="132.2" fill="#ffffff" class="d">|</text><text x="350.7" y="132.2" fill="#ffffff"> </text><text x="359.1" y="132.2" fill="#22d3ee">{&quot;status&quot;:&quot;ok&quot;,&quot;rps&quot;:42100}</text><text x="586.7" y="132.2" fill="#ffffff">       </text><text x="645.7" y="132.2" fill="#ffffff" class="d">|</text>
+<text x="22.0" y="152.9" fill="#ffffff" class="d">|</text><text x="30.4" y="152.9" fill="#ffffff"> GET /api/v1  </text><text x="148.4" y="152.9" fill="#22c55e">200</text><text x="173.7" y="152.9" fill="#ffffff">  0.6ms             </text><text x="342.3" y="152.9" fill="#ffffff" class="d">+-- Monitor (2) -----------------------+</text>
+<rect x="22.0" y="161.6" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f25" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0.5(1,2))&#39; --save-cast split.cast</text>
+<text x="22.0" y="90.7" fill="#ffffff" class="d">+-- Server (0) -----------------------+-- Client (1) ------------------------+</text>
+<text x="22.0" y="111.4" fill="#ffffff" class="d">|</text><text x="30.4" y="111.4" fill="#ffffff"> </text><text x="38.9" y="111.4" fill="#22c55e">listening</text><text x="114.7" y="111.4" fill="#ffffff"> 127.0.0.1:8080            </text><text x="342.3" y="111.4" fill="#ffffff" class="d">|</text><text x="350.7" y="111.4" fill="#ffffff"> $ curl -s localhost:8080/health     </text><text x="662.5" y="111.4" fill="#ffffff" class="d">|</text>
+<text x="22.0" y="132.2" fill="#ffffff" class="d">|</text><text x="30.4" y="132.2" fill="#ffffff"> GET /health  </text><text x="148.4" y="132.2" fill="#22c55e">200</text><text x="173.7" y="132.2" fill="#ffffff">  0.3ms             </text><text x="342.3" y="132.2" fill="#ffffff" class="d">|</text><text x="350.7" y="132.2" fill="#ffffff"> </text><text x="359.1" y="132.2" fill="#22d3ee">{&quot;status&quot;:&quot;ok&quot;,&quot;rps&quot;:42100}</text><text x="586.7" y="132.2" fill="#ffffff">       </text><text x="645.7" y="132.2" fill="#ffffff" class="d">|</text>
+<text x="22.0" y="152.9" fill="#ffffff" class="d">|</text><text x="30.4" y="152.9" fill="#ffffff"> GET /api/v1  </text><text x="148.4" y="152.9" fill="#22c55e">200</text><text x="173.7" y="152.9" fill="#ffffff">  0.6ms             </text><text x="342.3" y="152.9" fill="#ffffff" class="d">+-- Monitor (2) -----------------------+</text>
+<text x="22.0" y="173.6" fill="#ffffff" class="d">|</text><text x="30.4" y="173.6" fill="#ffffff"> POST /jobs   </text><text x="148.4" y="173.6" fill="#22c55e">201</text><text x="173.7" y="173.6" fill="#ffffff">  1.1ms             </text><text x="342.3" y="173.6" fill="#ffffff" class="d">|</text><text x="350.7" y="173.6" fill="#ffffff"> cpu 1.4%   rss 4.8 MB   p99 0.9ms   </text><text x="662.5" y="173.6" fill="#ffffff" class="d">|</text>
+<rect x="22.0" y="182.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f26" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0.5(1,2))&#39; --save-cast split.cast</text>
+<text x="22.0" y="90.7" fill="#ffffff" class="d">+-- Server (0) -----------------------+-- Client (1) ------------------------+</text>
+<text x="22.0" y="111.4" fill="#ffffff" class="d">|</text><text x="30.4" y="111.4" fill="#ffffff"> </text><text x="38.9" y="111.4" fill="#22c55e">listening</text><text x="114.7" y="111.4" fill="#ffffff"> 127.0.0.1:8080            </text><text x="342.3" y="111.4" fill="#ffffff" class="d">|</text><text x="350.7" y="111.4" fill="#ffffff"> $ curl -s localhost:8080/health     </text><text x="662.5" y="111.4" fill="#ffffff" class="d">|</text>
+<text x="22.0" y="132.2" fill="#ffffff" class="d">|</text><text x="30.4" y="132.2" fill="#ffffff"> GET /health  </text><text x="148.4" y="132.2" fill="#22c55e">200</text><text x="173.7" y="132.2" fill="#ffffff">  0.3ms             </text><text x="342.3" y="132.2" fill="#ffffff" class="d">|</text><text x="350.7" y="132.2" fill="#ffffff"> </text><text x="359.1" y="132.2" fill="#22d3ee">{&quot;status&quot;:&quot;ok&quot;,&quot;rps&quot;:42100}</text><text x="586.7" y="132.2" fill="#ffffff">       </text><text x="645.7" y="132.2" fill="#ffffff" class="d">|</text>
+<text x="22.0" y="152.9" fill="#ffffff" class="d">|</text><text x="30.4" y="152.9" fill="#ffffff"> GET /api/v1  </text><text x="148.4" y="152.9" fill="#22c55e">200</text><text x="173.7" y="152.9" fill="#ffffff">  0.6ms             </text><text x="342.3" y="152.9" fill="#ffffff" class="d">+-- Monitor (2) -----------------------+</text>
+<text x="22.0" y="173.6" fill="#ffffff" class="d">|</text><text x="30.4" y="173.6" fill="#ffffff"> POST /jobs   </text><text x="148.4" y="173.6" fill="#22c55e">201</text><text x="173.7" y="173.6" fill="#ffffff">  1.1ms             </text><text x="342.3" y="173.6" fill="#ffffff" class="d">|</text><text x="350.7" y="173.6" fill="#ffffff"> cpu 1.4%   rss 4.8 MB   p99 0.9ms   </text><text x="662.5" y="173.6" fill="#ffffff" class="d">|</text>
+<text x="22.0" y="194.3" fill="#ffffff" class="d">+-------------------------------------+--------------------------------------+</text>
+<rect x="22.0" y="203.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f27" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0.5(1,2))&#39; --save-cast split.cast</text>
+<text x="22.0" y="90.7" fill="#ffffff" class="d">+-- Server (0) -----------------------+-- Client (1) ------------------------+</text>
+<text x="22.0" y="111.4" fill="#ffffff" class="d">|</text><text x="30.4" y="111.4" fill="#ffffff"> </text><text x="38.9" y="111.4" fill="#22c55e">listening</text><text x="114.7" y="111.4" fill="#ffffff"> 127.0.0.1:8080            </text><text x="342.3" y="111.4" fill="#ffffff" class="d">|</text><text x="350.7" y="111.4" fill="#ffffff"> $ curl -s localhost:8080/health     </text><text x="662.5" y="111.4" fill="#ffffff" class="d">|</text>
+<text x="22.0" y="132.2" fill="#ffffff" class="d">|</text><text x="30.4" y="132.2" fill="#ffffff"> GET /health  </text><text x="148.4" y="132.2" fill="#22c55e">200</text><text x="173.7" y="132.2" fill="#ffffff">  0.3ms             </text><text x="342.3" y="132.2" fill="#ffffff" class="d">|</text><text x="350.7" y="132.2" fill="#ffffff"> </text><text x="359.1" y="132.2" fill="#22d3ee">{&quot;status&quot;:&quot;ok&quot;,&quot;rps&quot;:42100}</text><text x="586.7" y="132.2" fill="#ffffff">       </text><text x="645.7" y="132.2" fill="#ffffff" class="d">|</text>
+<text x="22.0" y="152.9" fill="#ffffff" class="d">|</text><text x="30.4" y="152.9" fill="#ffffff"> GET /api/v1  </text><text x="148.4" y="152.9" fill="#22c55e">200</text><text x="173.7" y="152.9" fill="#ffffff">  0.6ms             </text><text x="342.3" y="152.9" fill="#ffffff" class="d">+-- Monitor (2) -----------------------+</text>
+<text x="22.0" y="173.6" fill="#ffffff" class="d">|</text><text x="30.4" y="173.6" fill="#ffffff"> POST /jobs   </text><text x="148.4" y="173.6" fill="#22c55e">201</text><text x="173.7" y="173.6" fill="#ffffff">  1.1ms             </text><text x="342.3" y="173.6" fill="#ffffff" class="d">|</text><text x="350.7" y="173.6" fill="#ffffff"> cpu 1.4%   rss 4.8 MB   p99 0.9ms   </text><text x="662.5" y="173.6" fill="#ffffff" class="d">|</text>
+<text x="22.0" y="194.3" fill="#ffffff" class="d">+-------------------------------------+--------------------------------------+</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#22c55e">[ok]</text><text x="72.6" y="215.0" fill="#ffffff"> split.svg  21.3 KB  </text><text x="249.6" y="215.0" fill="#ffffff" class="d">(3 synchronized PTYs, pure CSS vector)</text>
+<rect x="22.0" y="223.8" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f28" class="fr">
+<text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec rec split.svg --layout &#39;h:0.46(0,v:0.5(1,2))&#39; --save-cast split.cast</text>
+<text x="22.0" y="90.7" fill="#ffffff" class="d">+-- Server (0) -----------------------+-- Client (1) ------------------------+</text>
+<text x="22.0" y="111.4" fill="#ffffff" class="d">|</text><text x="30.4" y="111.4" fill="#ffffff"> </text><text x="38.9" y="111.4" fill="#22c55e">listening</text><text x="114.7" y="111.4" fill="#ffffff"> 127.0.0.1:8080            </text><text x="342.3" y="111.4" fill="#ffffff" class="d">|</text><text x="350.7" y="111.4" fill="#ffffff"> $ curl -s localhost:8080/health     </text><text x="662.5" y="111.4" fill="#ffffff" class="d">|</text>
+<text x="22.0" y="132.2" fill="#ffffff" class="d">|</text><text x="30.4" y="132.2" fill="#ffffff"> GET /health  </text><text x="148.4" y="132.2" fill="#22c55e">200</text><text x="173.7" y="132.2" fill="#ffffff">  0.3ms             </text><text x="342.3" y="132.2" fill="#ffffff" class="d">|</text><text x="350.7" y="132.2" fill="#ffffff"> </text><text x="359.1" y="132.2" fill="#22d3ee">{&quot;status&quot;:&quot;ok&quot;,&quot;rps&quot;:42100}</text><text x="586.7" y="132.2" fill="#ffffff">       </text><text x="645.7" y="132.2" fill="#ffffff" class="d">|</text>
+<text x="22.0" y="152.9" fill="#ffffff" class="d">|</text><text x="30.4" y="152.9" fill="#ffffff"> GET /api/v1  </text><text x="148.4" y="152.9" fill="#22c55e">200</text><text x="173.7" y="152.9" fill="#ffffff">  0.6ms             </text><text x="342.3" y="152.9" fill="#ffffff" class="d">+-- Monitor (2) -----------------------+</text>
+<text x="22.0" y="173.6" fill="#ffffff" class="d">|</text><text x="30.4" y="173.6" fill="#ffffff"> POST /jobs   </text><text x="148.4" y="173.6" fill="#22c55e">201</text><text x="173.7" y="173.6" fill="#ffffff">  1.1ms             </text><text x="342.3" y="173.6" fill="#ffffff" class="d">|</text><text x="350.7" y="173.6" fill="#ffffff"> cpu 1.4%   rss 4.8 MB   p99 0.9ms   </text><text x="662.5" y="173.6" fill="#ffffff" class="d">|</text>
+<text x="22.0" y="194.3" fill="#ffffff" class="d">+-------------------------------------+--------------------------------------+</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#22c55e">[ok]</text><text x="72.6" y="215.0" fill="#ffffff"> split.svg  21.3 KB  </text><text x="249.6" y="215.0" fill="#ffffff" class="d">(3 synchronized PTYs, pure CSS vector)</text>
+<text x="22.0" y="235.8" fill="#ffffff" class="b">$</text>
+<rect x="38.9" y="223.8" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+</svg>

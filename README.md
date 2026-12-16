@@ -17,8 +17,8 @@
 </p>
 
 <p align="center">
-  <img src="./docs/assets/hero_dark.webp#gh-dark-mode-only" width="720" alt="termrec live demo" />
-  <img src="./docs/assets/hero_light.webp#gh-light-mode-only" width="720" alt="termrec live demo" />
+  <img src="./docs/assets/hero_dark.svg#gh-dark-mode-only" width="720" alt="termrec live demo" />
+  <img src="./docs/assets/hero_light.svg#gh-light-mode-only" width="720" alt="termrec live demo" />
 </p>
 
 ## Install
@@ -81,8 +81,8 @@ Run `termrec record`, operate your terminal normally, and press `Ctrl+C` when fi
 termrec record session.webp --save-cast session.cast
 ```
 
-<img src="./docs/assets/feat_live_dark.webp#gh-dark-mode-only" width="720" alt="Live interactive recording" />
-<img src="./docs/assets/feat_live_light.webp#gh-light-mode-only" width="720" alt="Live interactive recording" />
+<img src="./docs/assets/feat_live_dark.svg#gh-dark-mode-only" width="720" alt="Live interactive recording" />
+<img src="./docs/assets/feat_live_light.svg#gh-light-mode-only" width="720" alt="Live interactive recording" />
 
 </details>
 
@@ -95,8 +95,8 @@ Multibyte input, live [IME](https://en.wikipedia.org/wiki/Input_method) syllable
 termrec record ime.webp --record-input --save-cast ime.cast
 ```
 
-<img src="./docs/assets/feat_ime_dark.webp#gh-dark-mode-only" width="720" alt="IME and Unicode typing" />
-<img src="./docs/assets/feat_ime_light.webp#gh-light-mode-only" width="720" alt="IME and Unicode typing" />
+<img src="./docs/assets/feat_ime_dark.svg#gh-dark-mode-only" width="720" alt="IME and Unicode typing" />
+<img src="./docs/assets/feat_ime_light.svg#gh-light-mode-only" width="720" alt="IME and Unicode typing" />
 
 </details>
 
@@ -110,8 +110,8 @@ termrec themes
 termrec render session.cast out.webp --theme tokyo-night
 ```
 
-<img src="./docs/assets/feat_themes_dark.webp#gh-dark-mode-only" width="720" alt="Themes and instant re-rendering" />
-<img src="./docs/assets/feat_themes_light.webp#gh-light-mode-only" width="720" alt="Themes and instant re-rendering" />
+<img src="./docs/assets/feat_themes_dark.svg#gh-dark-mode-only" width="720" alt="Themes and instant re-rendering" />
+<img src="./docs/assets/feat_themes_light.svg#gh-light-mode-only" width="720" alt="Themes and instant re-rendering" />
 
 </details>
 
@@ -132,8 +132,8 @@ termrec record relaxed.svg --script demo.script --typing-delay 75 --step-pause 1
 termrec render session.cast faster.svg --speed 1.5
 ```
 
-<img src="./docs/assets/feat_script_dark.webp#gh-dark-mode-only" width="720" alt="Scripted demos" />
-<img src="./docs/assets/feat_script_light.webp#gh-light-mode-only" width="720" alt="Scripted demos" />
+<img src="./docs/assets/feat_script_dark.svg#gh-dark-mode-only" width="720" alt="Scripted demos" />
+<img src="./docs/assets/feat_script_light.svg#gh-light-mode-only" width="720" alt="Scripted demos" />
 
 </details>
 
@@ -163,8 +163,8 @@ termrec rec compound.webp --layout "h:0.46(0,v:0.5(1,2))" \
 
 Saving `--save-cast` produces a standard theme-adaptive `.cast` recording so `termrec render` can re-export the split view in any light or dark preset or format.
 
-<img src="./docs/assets/feat_split_dark.webp#gh-dark-mode-only" width="720" alt="Split-view recording with compound nested layout" />
-<img src="./docs/assets/feat_split_light.webp#gh-light-mode-only" width="720" alt="Split-view recording with compound nested layout" />
+<img src="./docs/assets/feat_split_dark.svg#gh-dark-mode-only" width="720" alt="Split-view recording with compound nested layout" />
+<img src="./docs/assets/feat_split_light.svg#gh-light-mode-only" width="720" alt="Split-view recording with compound nested layout" />
 
 </details>
 
@@ -177,8 +177,8 @@ Full-screen [TUI](https://en.wikipedia.org/wiki/Text-based_user_interface) apps,
 termrec record tui.webp -c "./monitor.sh"
 ```
 
-<img src="./docs/assets/feat_tui_dark.webp#gh-dark-mode-only" width="720" alt="Full-screen TUI capture" />
-<img src="./docs/assets/feat_tui_light.webp#gh-light-mode-only" width="720" alt="Full-screen TUI capture" />
+<img src="./docs/assets/feat_tui_dark.svg#gh-dark-mode-only" width="720" alt="Full-screen TUI capture" />
+<img src="./docs/assets/feat_tui_light.svg#gh-light-mode-only" width="720" alt="Full-screen TUI capture" />
 
 </details>
 

@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 701 385" width="701" height="385" role="img" aria-label="termrec full-screen TUI capture">
+<style>
+text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; white-space: pre; }
+.b { font-weight: 600; } .d { opacity: 0.58; } .i { font-style: italic; } .u { text-decoration: underline; }
+.fr { opacity: 0; }
+@keyframes k0 { 0%, 4.576% { opacity: 1; } 4.577%, 100% { opacity: 0; } }
+#f0 { animation: k0 4.370s linear infinite; }
+@keyframes k1 { 0%, 4.576% { opacity: 0; } 4.577%, 5.834% { opacity: 1; } 5.835%, 100% { opacity: 0; } }
+#f1 { animation: k1 4.370s linear infinite; }
+@keyframes k2 { 0%, 5.834% { opacity: 0; } 5.835%, 7.093% { opacity: 1; } 7.094%, 100% { opacity: 0; } }
+#f2 { animation: k2 4.370s linear infinite; }
+@keyframes k3 { 0%, 7.093% { opacity: 0; } 7.094%, 8.351% { opacity: 1; } 8.352%, 100% { opacity: 0; } }
+#f3 { animation: k3 4.370s linear infinite; }
+@keyframes k4 { 0%, 8.351% { opacity: 0; } 8.352%, 9.610% { opacity: 1; } 9.611%, 100% { opacity: 0; } }
+#f4 { animation: k4 4.370s linear infinite; }
+@keyframes k5 { 0%, 9.610% { opacity: 0; } 9.611%, 10.869% { opacity: 1; } 10.870%, 100% { opacity: 0; } }
+#f5 { animation: k5 4.370s linear infinite; }
+@keyframes k6 { 0%, 10.869% { opacity: 0; } 10.870%, 12.127% { opacity: 1; } 12.128%, 100% { opacity: 0; } }
+#f6 { animation: k6 4.370s linear infinite; }
+@keyframes k7 { 0%, 12.127% { opacity: 0; } 12.128%, 13.386% { opacity: 1; } 13.387%, 100% { opacity: 0; } }
+#f7 { animation: k7 4.370s linear infinite; }
+@keyframes k8 { 0%, 13.386% { opacity: 0; } 13.387%, 14.644% { opacity: 1; } 14.645%, 100% { opacity: 0; } }
+#f8 { animation: k8 4.370s linear infinite; }
+@keyframes k9 { 0%, 14.644% { opacity: 0; } 14.645%, 15.903% { opacity: 1; } 15.904%, 100% { opacity: 0; } }
+#f9 { animation: k9 4.370s linear infinite; }
+@keyframes k10 { 0%, 15.903% { opacity: 0; } 15.904%, 17.161% { opacity: 1; } 17.162%, 100% { opacity: 0; } }
+#f10 { animation: k10 4.370s linear infinite; }
+@keyframes k11 { 0%, 17.161% { opacity: 0; } 17.162%, 18.420% { opacity: 1; } 18.421%, 100% { opacity: 0; } }
+#f11 { animation: k11 4.370s linear infinite; }
+@keyframes k12 { 0%, 18.420% { opacity: 0; } 18.421%, 19.679% { opacity: 1; } 19.680%, 100% { opacity: 0; } }
+#f12 { animation: k12 4.370s linear infinite; }
+@keyframes k13 { 0%, 19.679% { opacity: 0; } 19.680%, 20.937% { opacity: 1; } 20.938%, 100% { opacity: 0; } }
+#f13 { animation: k13 4.370s linear infinite; }
+@keyframes k14 { 0%, 20.937% { opacity: 0; } 20.938%, 22.196% { opacity: 1; } 22.197%, 100% { opacity: 0; } }
+#f14 { animation: k14 4.370s linear infinite; }
+@keyframes k15 { 0%, 22.196% { opacity: 0; } 22.197%, 23.454% { opacity: 1; } 23.455%, 100% { opacity: 0; } }
+#f15 { animation: k15 4.370s linear infinite; }
+@keyframes k16 { 0%, 23.454% { opacity: 0; } 23.455%, 27.459% { opacity: 1; } 27.460%, 100% { opacity: 0; } }
+#f16 { animation: k16 4.370s linear infinite; }
+@keyframes k17 { 0%, 27.459% { opacity: 0; } 27.460%, 30.663% { opacity: 1; } 30.664%, 100% { opacity: 0; } }
+#f17 { animation: k17 4.370s linear infinite; }
+@keyframes k18 { 0%, 30.663% { opacity: 0; } 30.664%, 35.697% { opacity: 1; } 35.698%, 100% { opacity: 0; } }
+#f18 { animation: k18 4.370s linear infinite; }
+@keyframes k19 { 0%, 35.697% { opacity: 0; } 35.698%, 42.104% { opacity: 1; } 42.105%, 100% { opacity: 0; } }
+#f19 { animation: k19 4.370s linear infinite; }
+@keyframes k20 { 0%, 42.104% { opacity: 0; } 42.105%, 48.512% { opacity: 1; } 48.513%, 100% { opacity: 0; } }
+#f20 { animation: k20 4.370s linear infinite; }
+@keyframes k21 { 0%, 48.512% { opacity: 0; } 48.513%, 58.809% { opacity: 1; } 58.810%, 100% { opacity: 0; } }
+#f21 { animation: k21 4.370s linear infinite; }
+@keyframes k22 { 0%, 58.809% { opacity: 0; } 58.810%, 100% { opacity: 1; } }
+#f22 { animation: k22 4.370s linear infinite; }
+</style>
+<rect x="0.5" y="0.5" width="700" height="384" rx="10" fill="#ffffff" stroke="#eaeaea" stroke-width="1"/>
+<path d="M 1 10.5 Q 1 1 10.5 1 L 690 1 Q 700 1 700 10.5 L 700 38 L 1 38 Z" fill="#fafafa"/>
+<line x1="1" y1="38" x2="700" y2="38" stroke="#eaeaea" stroke-width="1"/>
+<circle cx="20" cy="19" r="4.5" fill="#101216" opacity="0.22"/>
+<circle cx="35" cy="19" r="4.5" fill="#101216" opacity="0.22"/>
+<circle cx="50" cy="19" r="4.5" fill="#101216" opacity="0.22"/>
+<text x="350" y="23" text-anchor="middle" fill="#101216" opacity="0.62" font-size="12">termrec full-screen TUI capture</text>
+<g id="f0" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$</text>
+<rect x="38.9" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f1" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">term</text>
+<rect x="72.6" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f2" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec</text>
+<rect x="106.3" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f3" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec reco</text>
+<rect x="140.0" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f4" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record t</text>
+<rect x="173.7" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f5" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.s</text>
+<rect x="207.4" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f6" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -</text>
+<rect x="241.1" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f7" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;.</text>
+<rect x="274.8" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f8" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./mon</text>
+<rect x="308.6" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f9" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor</text>
+<rect x="342.3" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f10" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor.sh&#39;</text>
+<rect x="376.0" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f11" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor.sh&#39; --s</text>
+<rect x="409.7" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f12" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor.sh&#39; --save-</text>
+<rect x="443.4" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f13" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor.sh&#39; --save-cast</text>
+<rect x="477.1" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f14" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor.sh&#39; --save-cast tui</text>
+<rect x="510.8" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f15" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor.sh&#39; --save-cast tui.cas</text>
+<rect x="544.5" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f16" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor.sh&#39; --save-cast tui.cast</text>
+<rect x="553.0" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f17" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor.sh&#39; --save-cast tui.cast</text>
+<rect x="22.0" y="78.7" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f18" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor.sh&#39; --save-cast tui.cast</text>
+<text x="22.0" y="90.7" fill="#101216" class="b"> SYSTEM MONITOR</text><text x="148.4" y="90.7" fill="#101216">  </text><text x="165.3" y="90.7" fill="#101216" class="d">uptime 14d 06h   load 0.18 0.21 0.19</text>
+<rect x="22.0" y="99.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f19" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor.sh&#39; --save-cast tui.cast</text>
+<text x="22.0" y="90.7" fill="#101216" class="b"> SYSTEM MONITOR</text><text x="148.4" y="90.7" fill="#101216">  </text><text x="165.3" y="90.7" fill="#101216" class="d">uptime 14d 06h   load 0.18 0.21 0.19</text>
+<text x="22.0" y="111.4" fill="#101216">  CPU  </text><text x="81.0" y="111.4" fill="#16a34a">[||||||||||||........]</text><text x="266.4" y="111.4" fill="#101216">  61%   MEM  </text><text x="376.0" y="111.4" fill="#0891b2">[|||||||.............]</text><text x="561.4" y="111.4" fill="#101216">  34%</text>
+<rect x="22.0" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f20" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor.sh&#39; --save-cast tui.cast</text>
+<text x="22.0" y="90.7" fill="#101216" class="b"> SYSTEM MONITOR</text><text x="148.4" y="90.7" fill="#101216">  </text><text x="165.3" y="90.7" fill="#101216" class="d">uptime 14d 06h   load 0.18 0.21 0.19</text>
+<text x="22.0" y="111.4" fill="#101216">  CPU  </text><text x="81.0" y="111.4" fill="#16a34a">[||||||||||||........]</text><text x="266.4" y="111.4" fill="#101216">  61%   MEM  </text><text x="376.0" y="111.4" fill="#0891b2">[|||||||.............]</text><text x="561.4" y="111.4" fill="#101216">  34%</text>
+<text x="22.0" y="132.2" fill="#101216">  NET  rx 14.2 MB/s  tx 4.8 MB/s     QUEUE  active=2  pending=0</text>
+<rect x="22.0" y="140.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f21" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor.sh&#39; --save-cast tui.cast</text>
+<text x="22.0" y="90.7" fill="#101216" class="b"> SYSTEM MONITOR</text><text x="148.4" y="90.7" fill="#101216">  </text><text x="165.3" y="90.7" fill="#101216" class="d">uptime 14d 06h   load 0.18 0.21 0.19</text>
+<text x="22.0" y="111.4" fill="#101216">  CPU  </text><text x="81.0" y="111.4" fill="#16a34a">[||||||||||||........]</text><text x="266.4" y="111.4" fill="#101216">  61%   MEM  </text><text x="376.0" y="111.4" fill="#0891b2">[|||||||.............]</text><text x="561.4" y="111.4" fill="#101216">  34%</text>
+<text x="22.0" y="132.2" fill="#101216">  NET  rx 14.2 MB/s  tx 4.8 MB/s     QUEUE  active=2  pending=0</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#16a34a">[ok]</text><text x="72.6" y="152.9" fill="#101216"> tui.svg  16.9 KB  </text><text x="232.7" y="152.9" fill="#101216" class="d">(deduplicated alt-screen keyframes)</text>
+<rect x="22.0" y="161.6" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f22" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor.sh&#39; --save-cast tui.cast</text>
+<text x="22.0" y="90.7" fill="#101216" class="b"> SYSTEM MONITOR</text><text x="148.4" y="90.7" fill="#101216">  </text><text x="165.3" y="90.7" fill="#101216" class="d">uptime 14d 06h   load 0.18 0.21 0.19</text>
+<text x="22.0" y="111.4" fill="#101216">  CPU  </text><text x="81.0" y="111.4" fill="#16a34a">[||||||||||||........]</text><text x="266.4" y="111.4" fill="#101216">  61%   MEM  </text><text x="376.0" y="111.4" fill="#0891b2">[|||||||.............]</text><text x="561.4" y="111.4" fill="#101216">  34%</text>
+<text x="22.0" y="132.2" fill="#101216">  NET  rx 14.2 MB/s  tx 4.8 MB/s     QUEUE  active=2  pending=0</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#16a34a">[ok]</text><text x="72.6" y="152.9" fill="#101216"> tui.svg  16.9 KB  </text><text x="232.7" y="152.9" fill="#101216" class="d">(deduplicated alt-screen keyframes)</text>
+<text x="22.0" y="173.6" fill="#101216" class="b">$</text>
+<rect x="38.9" y="161.6" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+</svg>

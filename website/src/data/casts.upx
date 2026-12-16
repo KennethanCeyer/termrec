@@ -62,3 +62,32 @@ export const TERMREC_HOME_CAST = buildCast("termrec - asciicast v2", 80, 16, [
     { kind: "cmd", text: "termrec inspect demo.cast" },
     { kind: "out", text: "  " + CYAN + "80x16" + RESET + "  events=68 (o=68 i=0 r=0)  duration=5.8s  theme=minimal-dark", delay: 0.4 }
 ])
+
+export const TERMREC_SPLIT_CAST = buildCast("split.cast", 80, 16, [
+    { kind: "cmd", text: "termrec rec split.svg --layout \"h:0.46(0,v:0.5(1,2))\" --save-cast split.cast" },
+    { kind: "out", text: DIM + "+-- Server (0) -----------------------+-- Client (1) ------------------------+" + RESET, delay: 0.2 },
+    { kind: "out", text: DIM + "|" + RESET + " " + GREEN + "listening" + RESET + " 127.0.0.1:8080            " + DIM + "|" + RESET + " $ curl -s localhost:8080/health    " + DIM + "|" + RESET, delay: 0.22 },
+    { kind: "out", text: DIM + "|" + RESET + " GET /health  " + GREEN + "200" + RESET + "  0.3ms             " + DIM + "|" + RESET + " " + CYAN + "{\"status\":\"ok\",\"rps\":42100}" + RESET + "      " + DIM + "|" + RESET, delay: 0.22 },
+    { kind: "out", text: DIM + "|" + RESET + " GET /api/v1  " + GREEN + "200" + RESET + "  0.6ms             " + DIM + "+-- Monitor (2) -----------------------+" + RESET, delay: 0.22 },
+    { kind: "out", text: DIM + "|" + RESET + " POST /jobs   " + GREEN + "201" + RESET + "  1.1ms             " + DIM + "|" + RESET + " cpu 1.4%  rss 4.8 MB  p99 0.9ms    " + DIM + "|" + RESET, delay: 0.24 },
+    { kind: "out", text: DIM + "+-------------------------------------+--------------------------------------+" + RESET, delay: 0.24 },
+    { kind: "out", text: "  " + GREEN + "[ok]" + RESET + " split.cast  2.4 KB  " + DIM + "(3 synchronized PTYs, RFC 8259 v2)" + RESET, delay: 0.45 }
+])
+
+export const TERMREC_IME_CAST = buildCast("ime.cast", 80, 16, [
+    { kind: "cmd", text: "termrec detect && termrec record ime.cast --record-input" },
+    { kind: "out", text: "  " + DIM + "palette:" + RESET + " OSC 10/11 synced  " + CYAN + "minimal-dark" + RESET + "  UTF-8 wide glyphs enabled", delay: 0.35 },
+    { kind: "cmd", text: "echo 'Hello from termrec (UTF-8 + CJK/IME ready)'" },
+    { kind: "out", text: "  Hello from termrec (UTF-8 + CJK/IME ready)", delay: 0.3 },
+    { kind: "cmd", text: "termrec inspect ime.cast" },
+    { kind: "out", text: "  " + CYAN + "80x16" + RESET + "  events=54 (o=38 i=16 r=0)  utf8=valid  duration=4.2s", delay: 0.45 }
+])
+
+export const TERMREC_SCRIPT_CAST = buildCast("scripted-ci.cast", 80, 16, [
+    { kind: "cmd", text: "termrec record demo.svg --script demo.script --typing-speed 22 --save-cast ci.cast" },
+    { kind: "out", text: "  " + DIM + "[script]" + RESET + " step 1/3  up build -O3 src/main.up", delay: 0.3 },
+    { kind: "out", text: "  " + DIM + "[script]" + RESET + " step 2/3  up test tests/", delay: 0.3 },
+    { kind: "out", text: "  " + DIM + "[script]" + RESET + " step 3/3  ./dist/app --version", delay: 0.3 },
+    { kind: "out", text: "  " + GREEN + "[ok]" + RESET + " demo.svg  15.6 KB  " + DIM + "(deterministic CI build, 0 browser deps)" + RESET, delay: 0.25 },
+    { kind: "out", text: "  " + GREEN + "[ok]" + RESET + " ci.cast    1.8 KB  " + DIM + "(re-renderable across all built-in themes)" + RESET, delay: 0.45 }
+])

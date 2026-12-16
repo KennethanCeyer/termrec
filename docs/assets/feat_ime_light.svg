@@ -1,0 +1,379 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 701 385" width="701" height="385" role="img" aria-label="termrec IME &amp; UTF-8 input">
+<style>
+text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; white-space: pre; }
+.b { font-weight: 600; } .d { opacity: 0.58; } .i { font-style: italic; } .u { text-decoration: underline; }
+.fr { opacity: 0; }
+@keyframes k0 { 0%, 3.164% { opacity: 1; } 3.165%, 100% { opacity: 0; } }
+#f0 { animation: k0 6.320s linear infinite; }
+@keyframes k1 { 0%, 3.164% { opacity: 0; } 3.165%, 4.034% { opacity: 1; } 4.035%, 100% { opacity: 0; } }
+#f1 { animation: k1 6.320s linear infinite; }
+@keyframes k2 { 0%, 4.034% { opacity: 0; } 4.035%, 4.904% { opacity: 1; } 4.905%, 100% { opacity: 0; } }
+#f2 { animation: k2 6.320s linear infinite; }
+@keyframes k3 { 0%, 4.904% { opacity: 0; } 4.905%, 5.774% { opacity: 1; } 5.775%, 100% { opacity: 0; } }
+#f3 { animation: k3 6.320s linear infinite; }
+@keyframes k4 { 0%, 5.774% { opacity: 0; } 5.775%, 6.645% { opacity: 1; } 6.646%, 100% { opacity: 0; } }
+#f4 { animation: k4 6.320s linear infinite; }
+@keyframes k5 { 0%, 6.645% { opacity: 0; } 6.646%, 7.515% { opacity: 1; } 7.516%, 100% { opacity: 0; } }
+#f5 { animation: k5 6.320s linear infinite; }
+@keyframes k6 { 0%, 7.515% { opacity: 0; } 7.516%, 8.385% { opacity: 1; } 8.386%, 100% { opacity: 0; } }
+#f6 { animation: k6 6.320s linear infinite; }
+@keyframes k7 { 0%, 8.385% { opacity: 0; } 8.386%, 9.255% { opacity: 1; } 9.256%, 100% { opacity: 0; } }
+#f7 { animation: k7 6.320s linear infinite; }
+@keyframes k8 { 0%, 9.255% { opacity: 0; } 9.256%, 10.126% { opacity: 1; } 10.127%, 100% { opacity: 0; } }
+#f8 { animation: k8 6.320s linear infinite; }
+@keyframes k9 { 0%, 10.126% { opacity: 0; } 10.127%, 10.996% { opacity: 1; } 10.997%, 100% { opacity: 0; } }
+#f9 { animation: k9 6.320s linear infinite; }
+@keyframes k10 { 0%, 10.996% { opacity: 0; } 10.997%, 11.866% { opacity: 1; } 11.867%, 100% { opacity: 0; } }
+#f10 { animation: k10 6.320s linear infinite; }
+@keyframes k11 { 0%, 11.866% { opacity: 0; } 11.867%, 12.736% { opacity: 1; } 12.737%, 100% { opacity: 0; } }
+#f11 { animation: k11 6.320s linear infinite; }
+@keyframes k12 { 0%, 12.736% { opacity: 0; } 12.737%, 13.607% { opacity: 1; } 13.608%, 100% { opacity: 0; } }
+#f12 { animation: k12 6.320s linear infinite; }
+@keyframes k13 { 0%, 13.607% { opacity: 0; } 13.608%, 14.477% { opacity: 1; } 14.478%, 100% { opacity: 0; } }
+#f13 { animation: k13 6.320s linear infinite; }
+@keyframes k14 { 0%, 14.477% { opacity: 0; } 14.478%, 15.347% { opacity: 1; } 15.348%, 100% { opacity: 0; } }
+#f14 { animation: k14 6.320s linear infinite; }
+@keyframes k15 { 0%, 15.347% { opacity: 0; } 15.348%, 16.217% { opacity: 1; } 16.218%, 100% { opacity: 0; } }
+#f15 { animation: k15 6.320s linear infinite; }
+@keyframes k16 { 0%, 16.217% { opacity: 0; } 16.218%, 17.088% { opacity: 1; } 17.089%, 100% { opacity: 0; } }
+#f16 { animation: k16 6.320s linear infinite; }
+@keyframes k17 { 0%, 17.088% { opacity: 0; } 17.089%, 17.958% { opacity: 1; } 17.959%, 100% { opacity: 0; } }
+#f17 { animation: k17 6.320s linear infinite; }
+@keyframes k18 { 0%, 17.958% { opacity: 0; } 17.959%, 18.828% { opacity: 1; } 18.829%, 100% { opacity: 0; } }
+#f18 { animation: k18 6.320s linear infinite; }
+@keyframes k19 { 0%, 18.828% { opacity: 0; } 18.829%, 21.597% { opacity: 1; } 21.598%, 100% { opacity: 0; } }
+#f19 { animation: k19 6.320s linear infinite; }
+@keyframes k20 { 0%, 21.597% { opacity: 0; } 21.598%, 23.812% { opacity: 1; } 23.813%, 100% { opacity: 0; } }
+#f20 { animation: k20 6.320s linear infinite; }
+@keyframes k21 { 0%, 23.812% { opacity: 0; } 23.813%, 29.350% { opacity: 1; } 29.351%, 100% { opacity: 0; } }
+#f21 { animation: k21 6.320s linear infinite; }
+@keyframes k22 { 0%, 29.350% { opacity: 0; } 29.351%, 32.515% { opacity: 1; } 32.516%, 100% { opacity: 0; } }
+#f22 { animation: k22 6.320s linear infinite; }
+@keyframes k23 { 0%, 32.515% { opacity: 0; } 32.516%, 33.385% { opacity: 1; } 33.386%, 100% { opacity: 0; } }
+#f23 { animation: k23 6.320s linear infinite; }
+@keyframes k24 { 0%, 33.385% { opacity: 0; } 33.386%, 34.255% { opacity: 1; } 34.256%, 100% { opacity: 0; } }
+#f24 { animation: k24 6.320s linear infinite; }
+@keyframes k25 { 0%, 34.255% { opacity: 0; } 34.256%, 35.126% { opacity: 1; } 35.127%, 100% { opacity: 0; } }
+#f25 { animation: k25 6.320s linear infinite; }
+@keyframes k26 { 0%, 35.126% { opacity: 0; } 35.127%, 35.996% { opacity: 1; } 35.997%, 100% { opacity: 0; } }
+#f26 { animation: k26 6.320s linear infinite; }
+@keyframes k27 { 0%, 35.996% { opacity: 0; } 35.997%, 36.866% { opacity: 1; } 36.867%, 100% { opacity: 0; } }
+#f27 { animation: k27 6.320s linear infinite; }
+@keyframes k28 { 0%, 36.866% { opacity: 0; } 36.867%, 37.736% { opacity: 1; } 37.737%, 100% { opacity: 0; } }
+#f28 { animation: k28 6.320s linear infinite; }
+@keyframes k29 { 0%, 37.736% { opacity: 0; } 37.737%, 38.607% { opacity: 1; } 38.608%, 100% { opacity: 0; } }
+#f29 { animation: k29 6.320s linear infinite; }
+@keyframes k30 { 0%, 38.607% { opacity: 0; } 38.608%, 39.477% { opacity: 1; } 39.478%, 100% { opacity: 0; } }
+#f30 { animation: k30 6.320s linear infinite; }
+@keyframes k31 { 0%, 39.477% { opacity: 0; } 39.478%, 40.347% { opacity: 1; } 40.348%, 100% { opacity: 0; } }
+#f31 { animation: k31 6.320s linear infinite; }
+@keyframes k32 { 0%, 40.347% { opacity: 0; } 40.348%, 41.217% { opacity: 1; } 41.218%, 100% { opacity: 0; } }
+#f32 { animation: k32 6.320s linear infinite; }
+@keyframes k33 { 0%, 41.217% { opacity: 0; } 41.218%, 42.088% { opacity: 1; } 42.089%, 100% { opacity: 0; } }
+#f33 { animation: k33 6.320s linear infinite; }
+@keyframes k34 { 0%, 42.088% { opacity: 0; } 42.089%, 42.958% { opacity: 1; } 42.959%, 100% { opacity: 0; } }
+#f34 { animation: k34 6.320s linear infinite; }
+@keyframes k35 { 0%, 42.958% { opacity: 0; } 42.959%, 45.727% { opacity: 1; } 45.728%, 100% { opacity: 0; } }
+#f35 { animation: k35 6.320s linear infinite; }
+@keyframes k36 { 0%, 45.727% { opacity: 0; } 45.728%, 47.942% { opacity: 1; } 47.943%, 100% { opacity: 0; } }
+#f36 { animation: k36 6.320s linear infinite; }
+@keyframes k37 { 0%, 47.942% { opacity: 0; } 47.943%, 52.689% { opacity: 1; } 52.690%, 100% { opacity: 0; } }
+#f37 { animation: k37 6.320s linear infinite; }
+@keyframes k38 { 0%, 52.689% { opacity: 0; } 52.690%, 55.853% { opacity: 1; } 55.854%, 100% { opacity: 0; } }
+#f38 { animation: k38 6.320s linear infinite; }
+@keyframes k39 { 0%, 55.853% { opacity: 0; } 55.854%, 56.724% { opacity: 1; } 56.725%, 100% { opacity: 0; } }
+#f39 { animation: k39 6.320s linear infinite; }
+@keyframes k40 { 0%, 56.724% { opacity: 0; } 56.725%, 57.594% { opacity: 1; } 57.595%, 100% { opacity: 0; } }
+#f40 { animation: k40 6.320s linear infinite; }
+@keyframes k41 { 0%, 57.594% { opacity: 0; } 57.595%, 58.464% { opacity: 1; } 58.465%, 100% { opacity: 0; } }
+#f41 { animation: k41 6.320s linear infinite; }
+@keyframes k42 { 0%, 58.464% { opacity: 0; } 58.465%, 59.334% { opacity: 1; } 59.335%, 100% { opacity: 0; } }
+#f42 { animation: k42 6.320s linear infinite; }
+@keyframes k43 { 0%, 59.334% { opacity: 0; } 59.335%, 60.205% { opacity: 1; } 60.206%, 100% { opacity: 0; } }
+#f43 { animation: k43 6.320s linear infinite; }
+@keyframes k44 { 0%, 60.205% { opacity: 0; } 60.206%, 62.974% { opacity: 1; } 62.975%, 100% { opacity: 0; } }
+#f44 { animation: k44 6.320s linear infinite; }
+@keyframes k45 { 0%, 62.974% { opacity: 0; } 62.975%, 65.189% { opacity: 1; } 65.190%, 100% { opacity: 0; } }
+#f45 { animation: k45 6.320s linear infinite; }
+@keyframes k46 { 0%, 65.189% { opacity: 0; } 65.190%, 71.518% { opacity: 1; } 71.519%, 100% { opacity: 0; } }
+#f46 { animation: k46 6.320s linear infinite; }
+@keyframes k47 { 0%, 71.518% { opacity: 0; } 71.519%, 100% { opacity: 1; } }
+#f47 { animation: k47 6.320s linear infinite; }
+</style>
+<rect x="0.5" y="0.5" width="700" height="384" rx="10" fill="#ffffff" stroke="#eaeaea" stroke-width="1"/>
+<path d="M 1 10.5 Q 1 1 10.5 1 L 690 1 Q 700 1 700 10.5 L 700 38 L 1 38 Z" fill="#fafafa"/>
+<line x1="1" y1="38" x2="700" y2="38" stroke="#eaeaea" stroke-width="1"/>
+<circle cx="20" cy="19" r="4.5" fill="#101216" opacity="0.22"/>
+<circle cx="35" cy="19" r="4.5" fill="#101216" opacity="0.22"/>
+<circle cx="50" cy="19" r="4.5" fill="#101216" opacity="0.22"/>
+<text x="350" y="23" text-anchor="middle" fill="#101216" opacity="0.62" font-size="12">termrec IME &amp; UTF-8 input</text>
+<g id="f0" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$</text>
+<rect x="38.9" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f1" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">term</text>
+<rect x="72.6" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f2" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec</text>
+<rect x="106.3" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f3" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec dete</text>
+<rect x="140.0" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f4" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;</text>
+<rect x="173.7" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f5" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; te</text>
+<rect x="207.4" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f6" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termre</text>
+<rect x="241.1" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f7" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec re</text>
+<rect x="274.8" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f8" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record</text>
+<rect x="308.6" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f9" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime</text>
+<rect x="342.3" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f10" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg</text>
+<rect x="376.0" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f11" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --r</text>
+<rect x="409.7" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f12" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --recor</text>
+<rect x="443.4" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f13" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-in</text>
+<rect x="477.1" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f14" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input</text>
+<rect x="510.8" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f15" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --sa</text>
+<rect x="544.5" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f16" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-c</text>
+<rect x="578.2" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f17" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast</text>
+<rect x="612.0" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f18" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.</text>
+<rect x="645.7" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f19" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<rect x="671.0" y="58.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f20" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<rect x="22.0" y="78.7" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f21" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<rect x="22.0" y="99.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f22" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$</text>
+<rect x="38.9" y="99.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f23" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo</text>
+<rect x="72.6" y="99.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f24" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;He</text>
+<rect x="106.3" y="99.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f25" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello</text>
+<rect x="140.0" y="99.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f26" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from</text>
+<rect x="173.7" y="99.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f27" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from ter</text>
+<rect x="207.4" y="99.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f28" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec</text>
+<rect x="241.1" y="99.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f29" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UT</text>
+<rect x="274.8" y="99.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f30" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8</text>
+<rect x="308.6" y="99.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f31" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8 + CJ</text>
+<rect x="342.3" y="99.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f32" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8 + CJK/IM</text>
+<rect x="376.0" y="99.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f33" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8 + CJK/IME re</text>
+<rect x="409.7" y="99.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f34" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8 + CJK/IME ready)</text>
+<rect x="443.4" y="99.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f35" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8 + CJK/IME ready)&#39;</text>
+<rect x="451.8" y="99.4" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f36" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8 + CJK/IME ready)&#39;</text>
+<rect x="22.0" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f37" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8 + CJK/IME ready)&#39;</text>
+<text x="22.0" y="132.2" fill="#101216">  Hello from termrec (UTF-8 + CJK/IME ready)</text>
+<rect x="22.0" y="140.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f38" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8 + CJK/IME ready)&#39;</text>
+<text x="22.0" y="132.2" fill="#101216">  Hello from termrec (UTF-8 + CJK/IME ready)</text>
+<text x="22.0" y="152.9" fill="#101216" class="b">$</text>
+<rect x="38.9" y="140.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f39" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8 + CJK/IME ready)&#39;</text>
+<text x="22.0" y="132.2" fill="#101216">  Hello from termrec (UTF-8 + CJK/IME ready)</text>
+<text x="22.0" y="152.9" fill="#101216" class="b">$ </text><text x="38.9" y="152.9" fill="#101216">term</text>
+<rect x="72.6" y="140.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f40" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8 + CJK/IME ready)&#39;</text>
+<text x="22.0" y="132.2" fill="#101216">  Hello from termrec (UTF-8 + CJK/IME ready)</text>
+<text x="22.0" y="152.9" fill="#101216" class="b">$ </text><text x="38.9" y="152.9" fill="#101216">termrec</text>
+<rect x="106.3" y="140.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f41" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8 + CJK/IME ready)&#39;</text>
+<text x="22.0" y="132.2" fill="#101216">  Hello from termrec (UTF-8 + CJK/IME ready)</text>
+<text x="22.0" y="152.9" fill="#101216" class="b">$ </text><text x="38.9" y="152.9" fill="#101216">termrec insp</text>
+<rect x="140.0" y="140.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f42" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8 + CJK/IME ready)&#39;</text>
+<text x="22.0" y="132.2" fill="#101216">  Hello from termrec (UTF-8 + CJK/IME ready)</text>
+<text x="22.0" y="152.9" fill="#101216" class="b">$ </text><text x="38.9" y="152.9" fill="#101216">termrec inspect</text>
+<rect x="173.7" y="140.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f43" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8 + CJK/IME ready)&#39;</text>
+<text x="22.0" y="132.2" fill="#101216">  Hello from termrec (UTF-8 + CJK/IME ready)</text>
+<text x="22.0" y="152.9" fill="#101216" class="b">$ </text><text x="38.9" y="152.9" fill="#101216">termrec inspect ime.</text>
+<rect x="207.4" y="140.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f44" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8 + CJK/IME ready)&#39;</text>
+<text x="22.0" y="132.2" fill="#101216">  Hello from termrec (UTF-8 + CJK/IME ready)</text>
+<text x="22.0" y="152.9" fill="#101216" class="b">$ </text><text x="38.9" y="152.9" fill="#101216">termrec inspect ime.cast</text>
+<rect x="241.1" y="140.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f45" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8 + CJK/IME ready)&#39;</text>
+<text x="22.0" y="132.2" fill="#101216">  Hello from termrec (UTF-8 + CJK/IME ready)</text>
+<text x="22.0" y="152.9" fill="#101216" class="b">$ </text><text x="38.9" y="152.9" fill="#101216">termrec inspect ime.cast</text>
+<rect x="22.0" y="161.6" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f46" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8 + CJK/IME ready)&#39;</text>
+<text x="22.0" y="132.2" fill="#101216">  Hello from termrec (UTF-8 + CJK/IME ready)</text>
+<text x="22.0" y="152.9" fill="#101216" class="b">$ </text><text x="38.9" y="152.9" fill="#101216">termrec inspect ime.cast</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#0891b2">78x15</text><text x="81.0" y="173.6" fill="#101216">  events=54 (o=38 i=16 r=0)  utf8=valid  duration=4.2s</text>
+<rect x="22.0" y="182.3" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+<g id="f47" class="fr">
+<text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect &amp;&amp; termrec record ime.svg --record-input --save-cast ime.cast</text>
+<text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">palette:</text><text x="106.3" y="90.7" fill="#101216"> OSC 10/11 synced  </text><text x="266.4" y="90.7" fill="#0891b2">minimal-dark</text><text x="367.5" y="90.7" fill="#101216">  UTF-8 wide glyphs enabled</text>
+<text x="22.0" y="111.4" fill="#101216" class="b">$ </text><text x="38.9" y="111.4" fill="#101216">echo &#39;Hello from termrec (UTF-8 + CJK/IME ready)&#39;</text>
+<text x="22.0" y="132.2" fill="#101216">  Hello from termrec (UTF-8 + CJK/IME ready)</text>
+<text x="22.0" y="152.9" fill="#101216" class="b">$ </text><text x="38.9" y="152.9" fill="#101216">termrec inspect ime.cast</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#0891b2">78x15</text><text x="81.0" y="173.6" fill="#101216">  events=54 (o=38 i=16 r=0)  utf8=valid  duration=4.2s</text>
+<text x="22.0" y="194.3" fill="#101216" class="b">$</text>
+<rect x="38.9" y="182.3" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
+</g>
+</svg>

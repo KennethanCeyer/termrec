@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { TermrecCastPlayer } from './TermrecCastPlayer.upx'
-import { TERMREC_HOME_CAST } from '../data/casts.upx'
+import { TERMREC_HOME_CAST, TERMREC_SPLIT_CAST, TERMREC_IME_CAST, TERMREC_SCRIPT_CAST } from '../data/casts.upx'
 
 const TOUR_CHAPTERS = [
     {
@@ -10,6 +10,8 @@ const TOUR_CHAPTERS = [
         title: "Interactive .cast playback.",
         summary: "Scrub, change speed, copy output, and sync light/dark themes live.",
         kind: "player",
+        cast: TERMREC_HOME_CAST,
+        castTitle: "termrec.cast",
         cmd: "termrec record demo.svg --save-cast demo.cast",
         callouts: [
             {
@@ -88,11 +90,10 @@ const TOUR_CHAPTERS = [
         tab: "Split-View",
         title: "Synchronized multi-pane recordings.",
         summary: "Compose horizontal, vertical, or nested PTY grids on one canvas.",
-        kind: "media",
-        darkSrc: "/assets/feat_split_dark.webp",
-        lightSrc: "/assets/feat_split_light.webp",
-        alt: "Synchronized split-view multi-pane terminal recording",
-        cmd: "termrec rec split.webp --layout \"h:0.46(0,v:0.5(1,2))\"",
+        kind: "player",
+        cast: TERMREC_SPLIT_CAST,
+        castTitle: "split.cast",
+        cmd: "termrec rec split.svg --layout \"h:0.46(0,v:0.5(1,2))\" --save-cast split.cast",
         callouts: [
             {
                 id: "layout",
@@ -129,11 +130,10 @@ const TOUR_CHAPTERS = [
         tab: "Themes & IME",
         title: "Auto theme detection and CJK IME.",
         summary: "Matches your active terminal colors and preserves Hangul and CJK input.",
-        kind: "media",
-        darkSrc: "/assets/feat_ime_dark.webp",
-        lightSrc: "/assets/feat_ime_light.webp",
-        alt: "CJK and Hangul IME terminal recording",
-        cmd: "termrec detect && termrec record ime.webp --record-input",
+        kind: "player",
+        cast: TERMREC_IME_CAST,
+        castTitle: "ime.cast",
+        cmd: "termrec detect && termrec record ime.cast --record-input",
         callouts: [
             {
                 id: "osc",
@@ -170,10 +170,9 @@ const TOUR_CHAPTERS = [
         tab: "Scripted CI",
         title: "Deterministic demos in CI.",
         summary: "Drive repeatable recordings from plain .script files on every release.",
-        kind: "media",
-        darkSrc: "/assets/feat_script_dark.webp",
-        lightSrc: "/assets/feat_script_light.webp",
-        alt: "Deterministic scripted terminal recording",
+        kind: "player",
+        cast: TERMREC_SCRIPT_CAST,
+        castTitle: "scripted-ci.cast",
         cmd: "termrec record demo.svg --script demo.script --typing-speed 22",
         callouts: [
             {
@@ -384,8 +383,9 @@ export func TermrecScrollShowcase({ theme }) {
                                 <div className={active.kind === "player" ? "tr-tour-stage is-player" : "tr-tour-stage"}>
                                     {active.kind === "player"
                                         ? <TermrecCastPlayer
-                                            cast={TERMREC_HOME_CAST}
-                                            title="termrec.cast"
+                                            key={active.id}
+                                            cast={active.cast || TERMREC_HOME_CAST}
+                                            title={active.castTitle || "termrec.cast"}
                                             autoplay={true}
                                             loop={true}
                                             themeOverride={null}
