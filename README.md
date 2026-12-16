@@ -182,6 +182,23 @@ termrec record tui.webp -c "./monitor.sh"
 
 </details>
 
+## Upgrading & Auto-Update
+
+`termrec` includes a built-in `upgrade` command (SHA256-verified prebuilt release download with automatic `--from-source` fallback) and a non-intrusive, 24-hour cached background update check on `stderr` (automatically suppressed during `termrec record`, pipes, `--json`, and CI).
+
+<p align="center">
+  <img src="./docs/assets/upgrade-demo.svg" width="800" alt="termrec auto-update notice and upgrade demo" />
+</p>
+
+```bash
+termrec upgrade --check       # check latest CLI release (ignores player-v* tags)
+termrec upgrade               # upgrade in place with SHA256 verification
+termrec upgrade --version 0.2.0
+TERMREC_NO_UPDATE_CHECK=1 termrec themes   # disable auto-update notice
+```
+
+See the full guide in [`docs/UPGRADING.md`](./docs/UPGRADING.md).
+
 ## Guides
 
 - [Interactive Recording Guide](./docs/INTERACTIVE_RECORDING.md): `Ctrl+C` modes, IME details, resize tracking, and timing flags

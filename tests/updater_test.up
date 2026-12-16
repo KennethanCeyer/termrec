@@ -1,0 +1,386 @@
+import os
+import file
+import path
+import time
+import process
+import UpdReleaseInfo, UpdCacheState, updShellQuote, updIsDigits, updNormalizeVersion, updIsValidSemver, updParseSemverParts, updCompareSemver, updNormalizeOs, updNormalizeArch, updDetectOs, updDetectArch, updAssetName, updBinName, updHomeDir, updCacheFilePath, updInstallDir, updRepoSlug, updReleasesApiUrl, updTtlSecs, updIsTruthy, updIsCliTag, updParseReleasesJson, updParseSha256Sums, updComputeFileSha256, updLoadCache, updSaveCache, updShouldSkipAutoCheck, updFormatNotice, updFetchText, updDownloadFile, updRefreshCacheSync, updMaybeNotify, updRemoveTree, updExtractArchive, updLocateExtractedBin, updAtomicInstallBin, updPrintHelp, updFormatJsonReport, updCmdUpgrade from updater
+import cliDispatch from cli
+
+func testMakeTmpDir(tag: str) -> str {
+    d = path.join(file.tempDir(), "termrec-upd-test-" + tag + "-" + str(os.pid()) + "-" + str(time.nowMs()))
+    _ = file.mkdirAll(d)
+    return d
+}
+
+func testClearUpdEnv() -> nil {
+    _ = os.setEnv("TERMREC_NO_UPDATE_CHECK", "")
+    _ = os.setEnv("UP_NO_UPDATE_CHECK", "")
+    _ = os.setEnv("TERMREC_FORCE_UPDATE_NOTICE", "")
+    _ = os.setEnv("TERMREC_UPDATE_CHECK_SYNC", "")
+    _ = os.setEnv("TERMREC_UPDATE_MOCK_JSON", "")
+    _ = os.setEnv("TERMREC_UPDATE_CACHE_FILE", "")
+    _ = os.setEnv("TERMREC_UPDATE_CHECK_TTL_SECS", "")
+    _ = os.setEnv("TERMREC_INSTALL_DIR", "")
+    _ = os.setEnv("TERMREC_RELEASES_API_URL", "")
+    _ = os.setEnv("TERMREC_RELEASE_BASE_URL", "")
+    _ = os.setEnv("TERMREC_REPO", "")
+    _ = os.setEnv("TERMREC_TEST_OS", "")
+    _ = os.setEnv("TERMREC_TEST_ARCH", "")
+    _ = os.setEnv("TERMREC_REPO_URL", "")
+}
+
+test "updater: semver parsing, validation, comparison, and platform normalization" {
+    assert(updIsDigits("12345"))
+    assert(!updIsDigits(""))
+    assert(!updIsDigits("12a"))
+
+    assertEq(updNormalizeVersion("v0.2.0"), "0.2.0")
+    assertEq(updNormalizeVersion(" V1.3.4 "), "1.3.4")
+    assertEq(updNormalizeVersion("0.2.0"), "0.2.0")
+
+    assert(updIsValidSemver("0.2.0"))
+    assert(updIsValidSemver("v1.2.3-rc.1"))
+    assert(!updIsValidSemver(""))
+    assert(!updIsValidSemver("player-v0.1.2"))
+    assert(!updIsValidSemver("1.2"))
+    assert(!updIsValidSemver("1.2.3-"))
+    assert(!updIsValidSemver("a.b.c"))
+
+    assert(updIsCliTag("v0.2.0"))
+    assert(!updIsCliTag("player-v0.1.2"))
+    assert(!updIsCliTag("0.2.0"))
+
+    p = updParseSemverParts("v1.2.3-beta")
+    assertEq(p[0], 1)
+    assertEq(p[1], 2)
+    assertEq(p[2], 3)
+    assertEq(p[3], 1)
+    bad = updParseSemverParts("nope")
+    assertEq(bad[0], 0)
+
+    assertEq(updCompareSemver("0.1.0", "0.2.0"), -1)
+    assertEq(updCompareSemver("0.2.0", "0.1.0"), 1)
+    assertEq(updCompareSemver("0.2.0", "v0.2.0"), 0)
+    assertEq(updCompareSemver("0.2.0-rc1", "0.2.0"), -1)
+    assertEq(updCompareSemver("0.2.0", "0.2.0-rc1"), 1)
+    assertEq(updCompareSemver("1.0.0", "0.9.9"), 1)
+    assertEq(updCompareSemver("0.2.1", "0.2.2"), -1)
+
+    assertEq(updNormalizeOs("macos"), "darwin")
+    assertEq(updNormalizeOs("Darwin"), "darwin")
+    assertEq(updNormalizeOs("windows"), "windows")
+    assertEq(updNormalizeOs("linux"), "linux")
+    assertEq(updNormalizeArch("darwin", "arm64"), "arm64")
+    assertEq(updNormalizeArch("linux", "aarch64"), "aarch64")
+    assertEq(updNormalizeArch("linux", "amd64"), "x86_64")
+
+    assertEq(updAssetName("v0.3.0", "linux", "x86_64"), "termrec-v0.3.0-linux-x86_64.tar.gz")
+    assertEq(updBinName("windows"), "termrec.exe")
+    assertEq(updBinName("linux"), "termrec")
+    assert(updIsTruthy("1"))
+    assert(updIsTruthy("true"))
+    assert(!updIsTruthy("0"))
+    assert(updShellQuote("a b'c").contains("a b"))
+    assert(updHomeDir() != "")
+}
+
+test "updater: GitHub releases JSON filtering ignores player-v tags, drafts, and prereleases" {
+    testClearUpdEnv()
+    sample = """[
+        {"tag_name":"player-v0.1.2","draft":false,"prerelease":false,"html_url":"https://example.com/player","assets":[{"name":"kennethanceyer-termrec-player-0.1.2.tgz","browser_download_url":"https://example.com/p.tgz"}]},
+        {"tag_name":"v0.9.0","draft":true,"prerelease":false,"html_url":"https://example.com/draft","assets":[]},
+        {"tag_name":"v0.4.0-rc1","draft":false,"prerelease":true,"html_url":"https://example.com/rc","assets":[{"name":"termrec-v0.4.0-rc1-linux-x86_64.tar.gz","browser_download_url":"https://example.com/rc.tar.gz"}]},
+        {"tag_name":"v0.1.0","draft":false,"prerelease":false,"html_url":"https://example.com/v0.1.0","assets":[{"name":"termrec-v0.1.0-linux-x86_64.tar.gz","browser_download_url":"https://example.com/v010.tar.gz"}]},
+        {"tag_name":"v0.3.0","draft":false,"prerelease":false,"html_url":"https://example.com/v0.3.0","assets":[{"name":"termrec-v0.3.0-linux-x86_64.tar.gz","browser_download_url":"https://example.com/v030.tar.gz"},{"name":"SHA256SUMS.txt","browser_download_url":"https://example.com/SHA256SUMS.txt"}]}
+    ]"""
+
+    r = updParseReleasesJson(sample, "latest", "linux", "x86_64", false)
+    assert(r.ok)
+    assertEq(r.tag, "v0.3.0")
+    assertEq(r.version, "0.3.0")
+    assertEq(r.assetUrl, "https://example.com/v030.tar.gz")
+    assertEq(r.checksumsUrl, "https://example.com/SHA256SUMS.txt")
+
+    rPre = updParseReleasesJson(sample, "latest", "linux", "x86_64", true)
+    assert(rPre.ok)
+    assertEq(rPre.version, "0.4.0-rc1")
+
+    rPin = updParseReleasesJson(sample, "0.1.0", "linux", "x86_64", false)
+    assert(rPin.ok)
+    assertEq(rPin.version, "0.1.0")
+
+    rMiss = updParseReleasesJson(sample, "9.9.9", "linux", "x86_64", false)
+    assert(!rMiss.ok)
+
+    singleObj = """{"tag_name":"v0.5.0","draft":false,"prerelease":false,"assets":[{"name":"termrec-v0.5.0-windows-x86_64.zip","browser_download_url":"https://example.com/win.zip"}]}"""
+    rSingle = updParseReleasesJson(singleObj, "latest", "windows", "x86_64", false)
+    assert(rSingle.ok)
+    assertEq(rSingle.assetName, "termrec-v0.5.0-windows-x86_64.zip")
+
+    assert(!updParseReleasesJson(singleObj, "0.2.0", "windows", "x86_64", false).ok)
+    assert(!updParseReleasesJson("""{"tag_name":"v0.5.0","draft":true,"prerelease":false}""", "latest", "linux", "x86_64", false).ok)
+    assert(!updParseReleasesJson("""{"tag_name":"v0.5.0-rc1","draft":false,"prerelease":true}""", "latest", "linux", "x86_64", false).ok)
+    assert(!updParseReleasesJson("""{"tag_name":"player-v1.0.0","draft":false,"prerelease":false}""", "latest", "linux", "x86_64", false).ok)
+    assert(!updParseReleasesJson("", "latest", "linux", "x86_64", false).ok)
+    assert(!updParseReleasesJson("123", "latest", "linux", "x86_64", false).ok)
+    assert(!updParseReleasesJson("[]", "latest", "linux", "x86_64", false).ok)
+}
+
+test "updater: cache roundtrip, auto-check guardrails, and sha256 parsing" {
+    testClearUpdEnv()
+    savedCi = os.env("CI")
+    savedGha = os.env("GITHUB_ACTIONS")
+    _ = os.setEnv("CI", "")
+    _ = os.setEnv("GITHUB_ACTIONS", "")
+
+    tmp = testMakeTmpDir("cache")
+    cachePath = path.join(tmp, "sub/update-check.json")
+    assert(!updLoadCache(cachePath).valid)
+
+    st = UpdCacheState()
+    st.valid = true
+    st.checkedAt = time.nowSec()
+    st.latest = "0.3.5"
+    st.tag = "v0.3.5"
+    st.releaseUrl = "https://example.com/v0.3.5"
+    assert(updSaveCache(cachePath, st))
+
+    loaded = updLoadCache(cachePath)
+    assert(loaded.valid)
+    assertEq(loaded.latest, "0.3.5")
+    assertEq(loaded.tag, "v0.3.5")
+
+    badPath = path.join(tmp, "bad.json")
+    _ = file.writeAll(badPath, "{\"latest\":\"not-semver\"}")
+    assert(!updLoadCache(badPath).valid)
+
+    assert(!updShouldSkipAutoCheck(["themes"], true))
+    assert(updShouldSkipAutoCheck(["themes"], false))
+    assert(updShouldSkipAutoCheck(["rec", "out.svg"], true))
+    assert(updShouldSkipAutoCheck(["record"], true))
+    assert(updShouldSkipAutoCheck(["upgrade"], true))
+    assert(updShouldSkipAutoCheck(["version"], true))
+    assert(updShouldSkipAutoCheck(["help"], true))
+    assert(updShouldSkipAutoCheck(["detect", "--json"], true))
+
+    _ = os.setEnv("TERMREC_NO_UPDATE_CHECK", "1")
+    assert(updShouldSkipAutoCheck(["themes"], true))
+    _ = os.setEnv("TERMREC_NO_UPDATE_CHECK", "")
+    _ = os.setEnv("UP_NO_UPDATE_CHECK", "1")
+    assert(updShouldSkipAutoCheck(["themes"], true))
+    _ = os.setEnv("UP_NO_UPDATE_CHECK", "")
+    _ = os.setEnv("TERMREC_FORCE_UPDATE_NOTICE", "1")
+    assert(!updShouldSkipAutoCheck(["themes"], false))
+
+    notice = updFormatNotice("0.2.0", "0.3.5")
+    assert(notice.contains("0.2.0"))
+    assert(notice.contains("0.3.5"))
+    assert(notice.contains("termrec upgrade"))
+
+    _ = os.setEnv("TERMREC_UPDATE_CACHE_FILE", cachePath)
+    _ = os.setEnv("TERMREC_UPDATE_CHECK_TTL_SECS", "86400")
+    assert(updMaybeNotify(["themes"]))
+
+    st.latest = "0.2.0"
+    _ = updSaveCache(cachePath, st)
+    assert(!updMaybeNotify(["themes"]))
+
+    st.checkedAt = 100
+    _ = updSaveCache(cachePath, st)
+    _ = os.setEnv("TERMREC_UPDATE_MOCK_JSON", """[{"tag_name":"v0.4.0","draft":false,"prerelease":false,"assets":[]}]""")
+    assert(updMaybeNotify(["detect"]))
+    assertEq(updLoadCache(cachePath).latest, "0.4.0")
+
+    sums = "abcdef123456  termrec-v0.3.0-linux-x86_64.tar.gz\n99887766 *dist/other.tar.gz\n"
+    assertEq(updParseSha256Sums(sums, "termrec-v0.3.0-linux-x86_64.tar.gz"), "abcdef123456")
+    assertEq(updParseSha256Sums(sums, "other.tar.gz"), "99887766")
+    assertEq(updParseSha256Sums(sums, "missing.tar.gz"), "")
+
+    sampleFile = path.join(tmp, "sample.txt")
+    _ = file.writeAll(sampleFile, "hello termrec")
+    assertEq(len(updComputeFileSha256(sampleFile)), 64)
+
+    updRemoveTree(tmp)
+    testClearUpdEnv()
+    _ = os.setEnv("CI", savedCi)
+    _ = os.setEnv("GITHUB_ACTIONS", savedGha)
+}
+
+test "updater: end-to-end upgrade command check, dry-run, local tar.gz install, and sha256 rejection" {
+    testClearUpdEnv()
+    tmp = testMakeTmpDir("e2e")
+    installDir = path.join(tmp, "bin")
+    cachePath = path.join(tmp, "cache.json")
+    pkgDir = path.join(tmp, "pkg")
+    _ = file.mkdirAll(installDir)
+    _ = file.mkdirAll(pkgDir)
+
+    osName = updDetectOs()
+    archName = updDetectArch(osName)
+    binName = updBinName(osName)
+    archiveName = updAssetName("v0.9.0", osName, archName)
+
+    fakeBin = path.join(pkgDir, binName)
+    _ = file.writeAll(fakeBin, "#!/bin/sh\necho 'termrec 0.9.0'\n")
+    archivePath = path.join(tmp, archiveName)
+    tarCmd = "tar -czf " + updShellQuote(archivePath) + " -C " + updShellQuote(pkgDir) + " " + updShellQuote(binName)
+    if os.platform() == "windows" {
+        tarCmd = "tar -czf \"" + archivePath.replace("/", "\\") + "\" -C \"" + pkgDir.replace("/", "\\") + "\" \"" + binName + "\""
+    }
+    assertEq(process.exec(tarCmd), 0)
+
+    digest = updComputeFileSha256(archivePath)
+    assertEq(len(digest), 64)
+    sumsPath = path.join(tmp, "SHA256SUMS.txt")
+    _ = file.writeAll(sumsPath, digest + "  " + archiveName + "\n")
+
+    archiveUrl = "file://" + archivePath
+    sumsUrl = "file://" + sumsPath
+    mockJson = "[{\"tag_name\":\"v0.9.0\",\"draft\":false,\"prerelease\":false,\"html_url\":\"https://example.com/v0.9.0\",\"assets\":[{\"name\":\"" + archiveName + "\",\"browser_download_url\":\"" + archiveUrl + "\"},{\"name\":\"SHA256SUMS.txt\",\"browser_download_url\":\"" + sumsUrl + "\"}]}]"
+
+    _ = os.setEnv("TERMREC_INSTALL_DIR", installDir)
+    _ = os.setEnv("TERMREC_UPDATE_CACHE_FILE", cachePath)
+    _ = os.setEnv("TERMREC_UPDATE_MOCK_JSON", mockJson)
+    _ = os.setEnv("TERMREC_REPO", "KennethanCeyer/termrec")
+
+    assertEq(cliDispatch(["upgrade", "--help"]), 0)
+    assertEq(cliDispatch(["update", "--unknown-flag"]), 1)
+    assertEq(cliDispatch(["upgrade", "--version", "not-semver"]), 1)
+
+    assertEq(updCmdUpgrade(["upgrade", "--check"]), 0)
+    assertEq(updCmdUpgrade(["upgrade", "--check", "--json"]), 0)
+    assertEq(updCmdUpgrade(["upgrade", "--dry-run"]), 0)
+    assertEq(updCmdUpgrade(["upgrade", "--dry-run", "--json"]), 0)
+    assertEq(updCmdUpgrade(["upgrade", "--from-source", "--dry-run"]), 0)
+    assertEq(updCmdUpgrade(["upgrade", "--from-source", "--dry-run", "--json"]), 0)
+
+    assertEq(updCmdUpgrade(["upgrade"]), 0)
+    installedBin = path.join(installDir, binName)
+    assert(file.exists(installedBin))
+    assert(file.readAll(installedBin).contains("0.9.0"))
+
+    assertEq(updCmdUpgrade(["upgrade", "--force", "--json"]), 0)
+
+    _ = file.writeAll(sumsPath, "0000000000000000000000000000000000000000000000000000000000000000  " + archiveName + "\n")
+    assertEq(updCmdUpgrade(["upgrade", "--force"]), 1)
+
+    sameJson = "[{\"tag_name\":\"v0.2.0\",\"draft\":false,\"prerelease\":false,\"assets\":[]}]"
+    _ = os.setEnv("TERMREC_UPDATE_MOCK_JSON", sameJson)
+    assertEq(updCmdUpgrade(["upgrade", "--check"]), 0)
+    assertEq(updCmdUpgrade(["upgrade"]), 0)
+    assertEq(updCmdUpgrade(["upgrade", "--json"]), 0)
+    assertEq(updCmdUpgrade(["upgrade", "-v", "0.2.0"]), 0)
+    assertEq(updCmdUpgrade(["upgrade", "-v", "0.2.0", "--json"]), 0)
+
+    missingJson = "[{\"tag_name\":\"v0.9.1\",\"draft\":false,\"prerelease\":false,\"assets\":[{\"name\":\"termrec-v0.9.1-" + osName + "-" + archName + ".tar.gz\",\"browser_download_url\":\"file://" + path.join(tmp, "nope.tar.gz") + "\"}]}]"
+    _ = os.setEnv("TERMREC_UPDATE_MOCK_JSON", missingJson)
+    assertEq(updCmdUpgrade(["upgrade"]), 1)
+
+    badTar = path.join(tmp, "bad.tar.gz")
+    _ = file.writeAll(badTar, "not a gzip tar archive")
+    badJson = "[{\"tag_name\":\"v0.9.2\",\"draft\":false,\"prerelease\":false,\"assets\":[{\"name\":\"termrec-v0.9.2-" + osName + "-" + archName + ".tar.gz\",\"browser_download_url\":\"file://" + badTar + "\"}]}]"
+    _ = os.setEnv("TERMREC_UPDATE_MOCK_JSON", badJson)
+    assertEq(updCmdUpgrade(["upgrade"]), 1)
+
+    _ = os.setEnv("TERMREC_UPDATE_MOCK_JSON", "")
+    _ = os.setEnv("TERMREC_RELEASES_API_URL", "file://" + sumsPath)
+    assert(updFetchText(updReleasesApiUrl()).contains(archiveName))
+    assert(updTtlSecs() > 0)
+    assertEq(updRepoSlug(), "KennethanCeyer/termrec")
+
+    updRemoveTree(tmp)
+    testClearUpdEnv()
+}
+
+test "updater: env overrides, nested archive layouts, missing binary, and source fallback errors" {
+    testClearUpdEnv()
+    tmp = testMakeTmpDir("edges")
+    _ = os.setEnv("TERMREC_TEST_OS", "macos")
+    _ = os.setEnv("TERMREC_TEST_ARCH", "arm64")
+    assertEq(updDetectOs(), "darwin")
+    assertEq(updDetectArch("darwin"), "arm64")
+    _ = os.setEnv("TERMREC_TEST_OS", "")
+    _ = os.setEnv("TERMREC_TEST_ARCH", "")
+
+    _ = os.setEnv("TERMREC_RELEASE_BASE_URL", "https://mirror.example.com/v0.5.0")
+    relBase = updParseReleasesJson("""[{"tag_name":"v0.5.0","draft":false,"prerelease":false,"assets":[]}]""", "latest", "linux", "x86_64", false)
+    assert(relBase.ok)
+    assertEq(relBase.assetUrl, "https://mirror.example.com/v0.5.0/termrec-v0.5.0-linux-x86_64.tar.gz")
+    assertEq(relBase.checksumsUrl, "https://mirror.example.com/v0.5.0/SHA256SUMS.txt")
+    _ = os.setEnv("TERMREC_RELEASE_BASE_URL", "")
+
+    savedXdg = os.env("XDG_CONFIG_HOME")
+    _ = os.setEnv("XDG_CONFIG_HOME", tmp)
+    assert(updCacheFilePath().contains("termrec"))
+    _ = os.setEnv("XDG_CONFIG_HOME", "")
+    assert(updCacheFilePath().contains(".config"))
+    assert(updInstallDir().contains("bin"))
+    assert(updReleasesApiUrl().contains("api.github.com"))
+    _ = os.setEnv("XDG_CONFIG_HOME", savedXdg)
+
+    ext1 = path.join(tmp, "ext1")
+    _ = file.mkdirAll(path.join(ext1, "bin"))
+    _ = file.writeAll(path.join(path.join(ext1, "bin"), "termrec"), "bin1")
+    assert(updLocateExtractedBin(ext1, "linux").endsWith("termrec"))
+
+    ext2 = path.join(tmp, "ext2")
+    _ = file.mkdirAll(path.join(path.join(ext2, "pkg-root"), "bin"))
+    _ = file.writeAll(path.join(path.join(path.join(ext2, "pkg-root"), "bin"), "termrec"), "bin2")
+    assert(updLocateExtractedBin(ext2, "linux").endsWith("termrec"))
+
+    ext3 = path.join(tmp, "ext3")
+    _ = file.mkdirAll(path.join(ext3, "pkg-root"))
+    _ = file.writeAll(path.join(path.join(ext3, "pkg-root"), "termrec"), "bin3")
+    assert(updLocateExtractedBin(ext3, "linux").endsWith("termrec"))
+
+    extEmpty = path.join(tmp, "ext-empty")
+    _ = file.mkdirAll(extEmpty)
+    assertEq(updLocateExtractedBin(extEmpty, "linux"), "")
+
+    emptyPkg = path.join(tmp, "empty-pkg")
+    _ = file.mkdirAll(emptyPkg)
+    _ = file.writeAll(path.join(emptyPkg, "README.txt"), "hello")
+    osName = updDetectOs()
+    archName = updDetectArch(osName)
+    emptyTar = path.join(tmp, "termrec-v0.9.5-" + osName + "-" + archName + ".tar.gz")
+    tarCmd = "tar -czf " + updShellQuote(emptyTar) + " -C " + updShellQuote(emptyPkg) + " README.txt"
+    if os.platform() == "windows" {
+        tarCmd = "tar -czf \"" + emptyTar.replace("/", "\\") + "\" -C \"" + emptyPkg.replace("/", "\\") + "\" README.txt"
+    }
+    assertEq(process.exec(tarCmd), 0)
+    _ = os.setEnv("TERMREC_INSTALL_DIR", path.join(tmp, "bin"))
+    _ = os.setEnv("TERMREC_UPDATE_CACHE_FILE", path.join(tmp, "cache.json"))
+    _ = os.setEnv("TERMREC_UPDATE_MOCK_JSON", "[{\"tag_name\":\"v0.9.5\",\"draft\":false,\"prerelease\":false,\"assets\":[{\"name\":\"termrec-v0.9.5-" + osName + "-" + archName + ".tar.gz\",\"browser_download_url\":\"" + emptyTar + "\"}]}]")
+    assertEq(updCmdUpgrade(["upgrade", "--pre"]), 1)
+
+    _ = os.setEnv("TERMREC_UPDATE_MOCK_JSON", "[]")
+    assertEq(updCmdUpgrade(["upgrade", "--check"]), 1)
+
+    _ = os.setEnv("TERMREC_UPDATE_MOCK_JSON", "")
+    assertEq(updFetchText("file://" + path.join(tmp, "does-not-exist")), "")
+    assert(updFetchText(path.join(emptyPkg, "README.txt")).contains("hello"))
+    assert(!updDownloadFile("", ""))
+    assert(!updDownloadFile("file://" + path.join(tmp, "missing"), path.join(tmp, "dst")))
+    assert(updDownloadFile(path.join(emptyPkg, "README.txt"), path.join(tmp, "copied.txt")))
+    assert(!updSaveCache("", UpdCacheState()))
+    assertEq(updAtomicInstallBin(path.join(tmp, "no-such-bin"), path.join(tmp, "bin"), osName), "")
+
+    _ = os.setEnv("TERMREC_REPO_URL", path.join(tmp, "no-repo-dir"))
+    assertEq(updCmdUpgrade(["upgrade", "--from-source", "--version", "0.9.9"]), 1)
+    _ = os.setEnv("TERMREC_REPO_URL", emptyPkg)
+    assertEq(updCmdUpgrade(["upgrade", "--from-source"]), 1)
+
+    savedCi = os.env("CI")
+    savedGha = os.env("GITHUB_ACTIONS")
+    _ = os.setEnv("CI", "")
+    _ = os.setEnv("GITHUB_ACTIONS", "")
+    _ = os.setEnv("TERMREC_FORCE_UPDATE_NOTICE", "1")
+    _ = os.setEnv("TERMREC_UPDATE_CACHE_FILE", path.join(tmp, "stale.json"))
+    _ = os.setEnv("TERMREC_UPDATE_MOCK_JSON", "[]")
+    assert(!updMaybeNotify(["themes"]))
+
+    updRemoveTree(tmp)
+    testClearUpdEnv()
+    _ = os.setEnv("CI", savedCi)
+    _ = os.setEnv("GITHUB_ACTIONS", savedGha)
+}
