@@ -4,7 +4,7 @@ import os
 import file
 import path
 import process
-import rgbToHex, parseHexRgb, isValidHexColor, parseOscRgb, parsePuttyTriple, themeBuiltinNames, themeByName, themeResolve256, themeParseWindowsTerminal, themeParseUpterm, themeParsePutty, themeParseItermJson, themeDetect, themeMinimalDark from theme
+import rgbToHex, parseHexRgb, isValidHexColor, parseOscRgb, parsePuttyTriple, themeBuiltinNames, themeByName, themeResolve256, themeParseWindowsTerminal, themeParseUpterm, themeParsePutty, themeParseItermJson, themeFromAppleTerminalProfile, themeDetect, themeMinimalDark from theme
 
 func tdRmDir(p: str) {
     if os.platform() == "windows" {
@@ -20,6 +20,7 @@ func clearThemeEnv() {
     os.setEnv("TERMREC_PUTTY_SESSION", "")
     os.setEnv("TERMREC_WT_SETTINGS", "")
     os.setEnv("TERM_PROGRAM", "")
+    os.setEnv("TERMREC_TERMINAL_APP_PROFILE", "")
     os.setEnv("ITERM_PROFILE", "")
     os.setEnv("WT_SESSION", "")
     os.setEnv("WT_PROFILE_ID", "")
@@ -177,6 +178,79 @@ test "detects Windows Terminal, iTerm2, PuTTY, upterm, and COLORFGBG configs" {
     assertTrue(themeParseUpterm(path.join(root, "missing.json")).isNil())
     assertTrue(themeParsePutty(path.join(root, "missing.putty")).isNil())
     assertTrue(themeParseItermJson(path.join(root, "missing.iterm")).isNil())
+
+    clearThemeEnv()
+    tdRmDir(root)
+}
+
+test "macOS iTerm2 Profiles array wrapper and Apple_Terminal profile detection" {
+    root = path.join(file.tempDir(), "termrec_mac_th_" + str(os.pid()))
+    tdRmDir(root)
+    file.mkdirAll(root)
+    os.setEnv("HOME", path.join(root, "emptyhome"))
+    os.setEnv("USERPROFILE", path.join(root, "emptyhome"))
+    file.mkdirAll(path.join(root, "emptyhome"))
+    clearThemeEnv()
+
+    # Standard iTerm2 DynamicProfiles JSON wrapper: {"Profiles": [ ... ]}
+    dynFile = path.join(root, "iterm_dyn.json")
+    file.writeAll(dynFile, """{
+  "Profiles": [
+    {
+      "Name": "Default",
+      "Normal Font": "Menlo 13",
+      "Background Color": { "Red Component": 0.0, "Green Component": 0.0, "Blue Component": 0.0 },
+      "Foreground Color": { "Red Component": 1.0, "Green Component": 1.0, "Blue Component": 1.0 }
+    },
+    {
+      "Name": "SolarMac",
+      "Normal Font": "SFMono-Regular 15",
+      "Background Color": { "Red Component": 0.0, "Green Component": 0.1686, "Blue Component": 0.2118 },
+      "Foreground Color": { "Red Component": 0.5137, "Green Component": 0.5804, "Blue Component": 0.5882 },
+      "Cursor Color": { "Red Component": 0.5765, "Green Component": 0.6314, "Blue Component": 0.6314 }
+    }
+  ]
+}""")
+    itFirst = themeParseItermJson(dynFile).expect("iterm dyn default")
+    assertEq(itFirst.name, "Default")
+    assertEq(itFirst.fontSize, 13)
+
+    os.setEnv("ITERM_PROFILE", "SolarMac")
+    itMatch = themeParseItermJson(dynFile).expect("iterm dyn match")
+    assertEq(itMatch.name, "SolarMac")
+    assertEq(itMatch.bg, "#002a36")
+    assertEq(itMatch.fontSize, 15)
+    assertTrue(itMatch.fontFamily.contains("SFMono-Regular"))
+
+    emptyDyn = path.join(root, "iterm_empty.json")
+    file.writeAll(emptyDyn, """{"Profiles": []}""")
+    assertTrue(themeParseItermJson(emptyDyn).isNil())
+
+    # macOS Terminal.app (Apple_Terminal) profiles
+    clearThemeEnv()
+    tBasic = themeFromAppleTerminalProfile("Basic")
+    assertEq(tBasic.name, "apple-terminal-basic")
+    assertEq(tBasic.bg, "#ffffff")
+    assertEq(tBasic.fg, "#000000")
+    assertEq(tBasic.source, "apple-terminal:Basic")
+
+    tPro = themeFromAppleTerminalProfile("Pro")
+    assertEq(tPro.bg, "#000000")
+    assertEq(tPro.fg, "#f2f2f2")
+
+    assertEq(themeFromAppleTerminalProfile("Homebrew").fg, "#28fe14")
+    assertEq(themeFromAppleTerminalProfile("Ocean").bg, "#224fbc")
+    assertEq(themeFromAppleTerminalProfile("Novel").bg, "#dfdbc3")
+    assertEq(themeFromAppleTerminalProfile("Man Page").bg, "#fef49c")
+    assertEq(themeFromAppleTerminalProfile("Grass").bg, "#13773d")
+    assertEq(themeFromAppleTerminalProfile("Red Sands").bg, "#7a251e")
+    assertEq(themeFromAppleTerminalProfile("").name, "apple-terminal-basic")
+
+    os.setEnv("TERM_PROGRAM", "Apple_Terminal")
+    os.setEnv("TERMREC_TERMINAL_APP_PROFILE", "Pro")
+    det = themeDetect()
+    assertEq(det.name, "apple-terminal-pro")
+    assertEq(det.bg, "#000000")
 
     clearThemeEnv()
     tdRmDir(root)

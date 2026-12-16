@@ -395,8 +395,20 @@ dr.rounded_rectangle([ss // 2, ss // 2, w * ss - 1 - ss // 2, h * ss - 1 - ss //
 base = hi.resize((w, h), Image.LANCZOS)
 
 f_reg = ImageFont.truetype(mono_reg, font_size * sc)
-f_bold = ImageFont.truetype(mono_bold, font_size * sc)
-f_ital = ImageFont.truetype(mono_ital, font_size * sc)
+if mono_bold == mono_reg and mono_reg.endswith("Menlo.ttc"):
+    try:
+        f_bold = ImageFont.truetype(mono_reg, font_size * sc, index=1)
+    except Exception:
+        f_bold = f_reg
+else:
+    f_bold = ImageFont.truetype(mono_bold, font_size * sc)
+if mono_ital == mono_reg and mono_reg.endswith("Menlo.ttc"):
+    try:
+        f_ital = ImageFont.truetype(mono_reg, font_size * sc, index=2)
+    except Exception:
+        f_ital = f_reg
+else:
+    f_ital = ImageFont.truetype(mono_ital, font_size * sc)
 f_cjk = ImageFont.truetype(cjk_reg, int(round(font_size * sc * 0.96)))
 f_cjk_b = ImageFont.truetype(cjk_bold, int(round(font_size * sc * 0.96)))
 f_title = ImageFont.truetype(ui_font_p, 12 * sc)

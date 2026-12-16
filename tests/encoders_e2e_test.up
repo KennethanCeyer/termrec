@@ -168,10 +168,26 @@ test "CLI dispatcher and compiled binary E2E record, render, detect, themes, and
     assertTrue(file.exists(castOut))
     assertTrue(file.exists(svgOut))
     assertEq(cliDispatch(["inspect", castOut]), 0)
-    assertEq(cliDispatch(["render", castOut, gifOut, "--theme", "minimal-light", "--scale", "1", "--speed", "1.5"]), 0)
-    assertEq(cliDispatch(["render", castOut, webpOut, "--theme", "nord", "--scale", "1", "--no-chrome"]), 0)
+    assertEq(cliDispatch(["render", castOut, "-o", gifOut, "--theme", "minimal-light", "--scale", "1", "--speed", "1.5"]), 0)
+    assertEq(cliDispatch(["render", castOut, "--output", webpOut, "--theme", "nord", "--scale", "1", "--no-chrome"]), 0)
     assertTrue(file.exists(gifOut))
     assertTrue(file.exists(webpOut))
+
+    # Shorthand --layout h / --layout v parity with --split
+    if os.platform() != "windows" {
+        laySvg = path.join(root, "layout_short.svg")
+        assertEq(cliDispatch(["rec", laySvg, "--layout", "h", "-c", "echo left", "-c", "echo right", "-q"]), 0)
+        assertTrue(file.exists(laySvg))
+        assertEq(cliDispatch(["rec", laySvg, "--layout", "v", "-c", "echo only-one", "-q"]), 1)
+    }
+
+    # Box-drawing 8x16 bitmap glyphs must not fall back to hollow box placeholder
+    boxGlyphs = ["─", "│", "┌", "┐", "└", "┘", "├", "┤", "┬", "┴", "┼"]
+    for bi in range(len(boxGlyphs)) {
+        hx = fontGlyphHex(boxGlyphs[bi])
+        assertEq(len(hx), 32)
+        assertTrue(hx != "0000003c4242424242423c0000000000")
+    }
 
     # Scripted recording via CLI (POSIX PTY only)
     scrSvg = path.join(root, "scripted.svg")

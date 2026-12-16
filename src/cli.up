@@ -316,7 +316,14 @@ func cliCmdRecord(args: List<str>) -> int {
         }
         nodes = List<SplitNode>()
         if layoutArg != "" {
-            if layoutArg.trim().startsWith("{") {
+            shortDir = splitNormDir(layoutArg)
+            if shortDir != "" {
+                if len(panes) < 2 {
+                    print(term.red("err") + "  split recording requires at least 2 --pane (or -c) commands")
+                    return 1
+                }
+                nodes = splitBuildSimple(shortDir, len(panes))
+            } else if layoutArg.trim().startsWith("{") {
                 nodes = splitParseJson(layoutArg, panes)
             } else if file.exists(layoutArg) {
                 nodes = splitParseJson(file.readAll(layoutArg), panes)
@@ -428,7 +435,8 @@ func cliCmdRender(args: List<str>) -> int {
     i = 1
     while i < len(args) {
         a = args[i]
-        if a == "--theme" && i + 1 < len(args) { themeArg = args[i + 1]; i += 2 }
+        if (a == "-o" || a == "--output") && i + 1 < len(args) { outPath = args[i + 1]; i += 2 }
+        else if a == "--theme" && i + 1 < len(args) { themeArg = args[i + 1]; i += 2 }
         else if a == "--font" && i + 1 < len(args) { fontOv = args[i + 1]; i += 2 }
         else if a == "--font-size" && i + 1 < len(args) { fontSz = args[i + 1].toInt(); i += 2 }
         else if a == "--scale" && i + 1 < len(args) { scale = args[i + 1].toInt(); i += 2 }

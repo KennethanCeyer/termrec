@@ -6,6 +6,7 @@ import file
 import path
 import json
 import term
+import process
 
 class TermTheme {
     name: str
@@ -367,10 +368,7 @@ func themeParsePutty(sessionPath: str) -> TermTheme? {
     return th
 }
 
-func themeParseItermJson(profilePath: str) -> TermTheme? {
-    if !file.exists(profilePath) { return nil }
-    doc = json.parse(file.readAll(profilePath))
-    if !doc.isValid() || doc.kind() != "object" { return nil }
+func themeParseItermProfileObj(profilePath: str, doc: Json) -> TermTheme {
     th = themeMinimalDark()
     th.source = "iterm2:" + profilePath
     th.name = "iterm2"
@@ -416,6 +414,79 @@ func themeParseItermJson(profilePath: str) -> TermTheme? {
             b = int(ac.get("Blue Component").asFloat() * 255.0)
             th.palette[i] = rgbToHex(r, g, b)
         }
+    }
+    return th
+}
+
+func themeParseItermJson(profilePath: str) -> TermTheme? {
+    if !file.exists(profilePath) { return nil }
+    doc = json.parse(file.readAll(profilePath))
+    if !doc.isValid() || doc.kind() != "object" { return nil }
+    # Support standard iTerm2 DynamicProfiles wrapper {"Profiles": [ ... ]}
+    if doc.has("Profiles") && doc.get("Profiles").kind() == "array" {
+        profs = doc.get("Profiles")
+        if profs.len() == 0 { return nil }
+        wantName = os.env("ITERM_PROFILE").trim()
+        pickedIdx = 0
+        if wantName != "" {
+            for pi in range(profs.len()) {
+                cand = profs.at(pi)
+                if cand.kind() == "object" && cand.has("Name") && cand.get("Name").asStr() == wantName {
+                    pickedIdx = pi
+                    break
+                }
+            }
+        }
+        picked = profs.at(pickedIdx)
+        if picked.kind() != "object" { return nil }
+        return themeParseItermProfileObj(profilePath, picked)
+    }
+    return themeParseItermProfileObj(profilePath, doc)
+}
+
+func themeFromAppleTerminalProfile(profileName: str) -> TermTheme {
+    pn = profileName.trim()
+    if pn == "" { pn = "Basic" }
+    lo = pn.toLower()
+    th = themeMinimalDark()
+    if lo == "basic" || lo == "clear light" || lo == "novel" || lo == "man page" || lo == "silver aerogel" {
+        th = themeMinimalLight()
+    }
+    th.name = "apple-terminal-" + lo.replace(" ", "-")
+    th.source = "apple-terminal:" + pn
+    th.fontFamily = "SFMono-Regular, Menlo, ui-monospace, monospace"
+    if lo == "basic" {
+        th.bg = "#ffffff"
+        th.fg = "#000000"
+        th.cursor = "#7f7f7f"
+    } else if lo == "pro" {
+        th.bg = "#000000"
+        th.fg = "#f2f2f2"
+        th.cursor = "#4d4d4d"
+    } else if lo == "homebrew" {
+        th.bg = "#000000"
+        th.fg = "#28fe14"
+        th.cursor = "#38fe27"
+    } else if lo == "ocean" {
+        th.bg = "#224fbc"
+        th.fg = "#ffffff"
+        th.cursor = "#7f7f7f"
+    } else if lo == "novel" {
+        th.bg = "#dfdbc3"
+        th.fg = "#3b2322"
+        th.cursor = "#73635a"
+    } else if lo == "man page" {
+        th.bg = "#fef49c"
+        th.fg = "#000000"
+        th.cursor = "#7f7f7f"
+    } else if lo == "grass" {
+        th.bg = "#13773d"
+        th.fg = "#fff0a5"
+        th.cursor = "#8c2800"
+    } else if lo == "red sands" {
+        th.bg = "#7a251e"
+        th.fg = "#d7c9a7"
+        th.cursor = "#ffffff"
     }
     return th
 }
@@ -476,6 +547,16 @@ func themeDetect() -> TermTheme {
     if termProg == "iterm.app" || os.env("ITERM_PROFILE") != "" || os.env("TERMREC_ITERM_PROFILE") != "" {
         it = themeParseItermJson(itCfg)
         if it.isSome() { return it.expect("iterm theme") }
+    }
+
+    # 2b. macOS Terminal.app (Apple_Terminal does not respond to OSC 10/11 queries)
+    taProf = os.env("TERMREC_TERMINAL_APP_PROFILE").trim()
+    if termProg == "apple_terminal" || taProf != "" {
+        if taProf == "" && os.platform() == "macos" {
+            taProf = process.capture("defaults read com.apple.Terminal \"Default Window Settings\" 2>/dev/null").trim()
+        }
+        if taProf == "" { taProf = "Basic" }
+        return themeFromAppleTerminalProfile(taProf)
     }
 
     # 3. PuTTY session config
