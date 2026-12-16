@@ -85,9 +85,9 @@ export const TERMREC_IME_CAST = buildCast("ime.cast", 80, 16, [
 
 export const TERMREC_SCRIPT_CAST = buildCast("scripted-ci.cast", 80, 16, [
     { kind: "cmd", text: "termrec record demo.svg --script demo.script --typing-speed 22 --save-cast ci.cast" },
-    { kind: "out", text: "  " + DIM + "[script]" + RESET + " step 1/3  up build -O3 src/main.up", delay: 0.3 },
-    { kind: "out", text: "  " + DIM + "[script]" + RESET + " step 2/3  up test tests/", delay: 0.3 },
-    { kind: "out", text: "  " + DIM + "[script]" + RESET + " step 3/3  ./dist/app --version", delay: 0.3 },
+    { kind: "out", text: "  " + DIM + "[script]" + RESET + " step 1/3  up pkg add up.num", delay: 0.3 },
+    { kind: "out", text: "  " + DIM + "[script]" + RESET + " step 2/3  up run -O3 quickstart.up", delay: 0.3 },
+    { kind: "out", text: "  " + DIM + "[script]" + RESET + " step 3/3  ls -lh results.npy", delay: 0.3 },
     { kind: "out", text: "  " + GREEN + "[ok]" + RESET + " demo.svg  15.6 KB  " + DIM + "(deterministic CI build, 0 browser deps)" + RESET, delay: 0.25 },
     { kind: "out", text: "  " + GREEN + "[ok]" + RESET + " ci.cast    1.8 KB  " + DIM + "(re-renderable across all built-in themes)" + RESET, delay: 0.45 }
 ])
