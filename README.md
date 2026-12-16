@@ -184,7 +184,7 @@ termrec record tui.webp -c "./monitor.sh"
 
 ## Upgrading
 
-`termrec` includes a built-in `termrec upgrade` command (SHA-256 verified prebuilt release download with automatic source fallback) and a quiet 24-hour cached update check on `stderr` (disabled in pipes, `--json`, `record`, and CI, or with `TERMREC_NO_UPDATE_CHECK=1`):
+`termrec` includes a built-in `termrec upgrade` command (SHA-256 verified prebuilt release download with automatic source fallback) and a quiet 24 hour cached update check on `stderr` (disabled in pipes, `--json`, `record`, and CI, or with `TERMREC_NO_UPDATE_CHECK=1`):
 
 ```bash
 termrec upgrade --check
