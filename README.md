@@ -207,14 +207,6 @@ See the full guide in [`docs/UPGRADING.md`](./docs/UPGRADING.md).
 > [!WARNING]
 > Review recordings before sharing. `termrec` captures everything printed on screen (and raw input when `--record-input` is set) without redacting secrets, tokens, or local paths.
 
-## Code signing policy
-
-Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
-
-- **Committers and reviewers**: [@KennethanCeyer](https://github.com/KennethanCeyer)
-- **Approvers**: [@KennethanCeyer](https://github.com/KennethanCeyer)
-- **Privacy policy**: This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
-
 ## License
 
 Released under the [Apache License 2.0](LICENSE).

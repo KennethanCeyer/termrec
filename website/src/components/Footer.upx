@@ -24,7 +24,6 @@ export func Footer({ navigate }) {
             { label: "Install", href: "/install" },
             { label: "Docs", href: "/docs" },
             { label: "Studio", href: "/playground" },
-            { label: "Code signing policy", href: "/install#code-signing-policy" },
             { label: "GitHub", href: "https://github.com/KennethanCeyer/termrec", external: true }
         ]}
         ecosystemSites={ECOSYSTEM_SITES}
