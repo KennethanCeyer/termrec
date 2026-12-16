@@ -1,0 +1,309 @@
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { parseCast, createCastPlayerEngine } from "@kennethanceyer/termrec-player";
+
+const websiteDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const repoDir = path.resolve(websiteDir, "..");
+const distDir = path.join(websiteDir, "dist");
+const ssrDir = path.join(websiteDir, ".ssr");
+
+const errors = [];
+
+function fail(msg) {
+  errors.push(msg);
+  console.error(`[audit] FAIL: ${msg}`);
+}
+
+function pass(msg) {
+  console.log(`[audit] OK: ${msg}`);
+}
+
+function walkFiles(dir, extFilter) {
+  const out = [];
+  if (!fs.existsSync(dir)) return out;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...walkFiles(full, extFilter));
+    } else if (!extFilter || extFilter(entry.name)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+function findUpBinary() {
+  const candidates = [
+    process.env.UP_BIN,
+    path.join(os.homedir(), ".local/bin/up"),
+  ].filter(Boolean);
+  for (const c of candidates) {
+    try {
+      fs.accessSync(c, fs.constants.X_OK);
+      return c;
+    } catch {}
+  }
+  try {
+    const resolved = execFileSync("which", ["up"], { encoding: "utf8" }).trim();
+    if (resolved) return resolved;
+  } catch {}
+  return null;
+}
+
+// 1. Check built CSS for unresolved @import directives or broken local url()
+function auditCss() {
+  const cssFiles = walkFiles(distDir, (n) => n.endsWith(".css"));
+  if (cssFiles.length === 0) {
+    fail("No built .css files found in website/dist/");
+    return;
+  }
+  for (const file of cssFiles) {
+    const css = fs.readFileSync(file, "utf8");
+    const rel = path.relative(websiteDir, file);
+    const imports = css.match(/@import\s+[^;]+;/gi) || [];
+    if (imports.length > 0) {
+      fail(`${rel} contains unresolved @import directive(s): ${imports.join(", ")}`);
+    }
+    const urlMatches = [...css.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi)];
+    for (const m of urlMatches) {
+      const target = m[2].trim();
+      if (/^(data:|https?:|#|\/\/)/i.test(target)) continue;
+      const resolved = target.startsWith("/")
+        ? path.join(distDir, target.slice(1))
+        : path.resolve(path.dirname(file), target);
+      if (!fs.existsSync(resolved)) {
+        fail(`${rel} references missing CSS asset: ${target}`);
+      }
+    }
+  }
+  pass(`CSS audit passed (${cssFiles.length} stylesheet(s), 0 unresolved @import/url)`);
+}
+
+// 2. Check pre-rendered HTML files for broken local assets, SEO tags, and leaked internal text
+function auditHtml() {
+  const htmlFiles = walkFiles(distDir, (n) => n.endsWith(".html"));
+  if (htmlFiles.length === 0) {
+    fail("No built .html files found in website/dist/");
+    return;
+  }
+  const leakedPatterns = [
+    /\bhost_actions_record\b/i,
+    /\bMandatory Git Delivery Gate\b/i,
+    /\bRequired Deliverables\b/i,
+    /\bKnown audit findings\b/i,
+  ];
+  for (const file of htmlFiles) {
+    const html = fs.readFileSync(file, "utf8");
+    const rel = path.relative(websiteDir, file);
+    if (!/<title>[^<]+<\/title>/.test(html)) {
+      fail(`${rel} missing non-empty <title>`);
+    }
+    if (!/<meta property="og:image" content="https:\/\/termrec\.uplang\.dev\/og-image\.png"/.test(html)) {
+      fail(`${rel} missing canonical og:image meta tag`);
+    }
+    // Check local href/src asset links (excluding SPA routes which map to <route>/index.html)
+    const assetRefs = [...html.matchAll(/\b(?:src|href)="(\/[^"#?]+)"/g)];
+    for (const m of assetRefs) {
+      const ref = m[1];
+      if (ref === "/") continue;
+      const asFile = path.join(distDir, ref.slice(1));
+      const asRoute = path.join(distDir, ref.slice(1), "index.html");
+      if (!fs.existsSync(asFile) && !fs.existsSync(asRoute)) {
+        fail(`${rel} references missing local path: ${ref}`);
+      }
+    }
+    for (const pat of leakedPatterns) {
+      if (pat.test(html)) {
+        fail(`${rel} contains leaked internal text matching ${pat}`);
+      }
+    }
+  }
+  pass(`HTML audit passed (${htmlFiles.length} pre-rendered route(s))`);
+}
+
+// 3. Validate all .cast fixtures via @kennethanceyer/termrec-player
+async function auditCastFixtures() {
+  const castsJs = path.join(ssrDir, "data", "casts.js");
+  if (!fs.existsSync(castsJs)) {
+    fail("Missing .ssr/data/casts.js — run `npm run build` first");
+    return;
+  }
+  const mod = await import(pathToFileURL(castsJs).href);
+  const keys = Object.keys(mod).filter((k) => k.endsWith("_CAST"));
+  if (keys.length === 0) {
+    fail("No *_CAST exports found in .ssr/data/casts.js");
+    return;
+  }
+  for (const key of keys) {
+    const raw = mod[key];
+    try {
+      const rec = parseCast(raw);
+      if (!rec || !rec.events || rec.events.length === 0) {
+        fail(`Cast fixture ${key} parsed with 0 events`);
+        continue;
+      }
+      const engine = createCastPlayerEngine(rec);
+      engine.play();
+      const frame = engine.step(rec.duration + 1);
+      if (!frame || typeof frame.text !== "string" || frame.text.trim() === "") {
+        fail(`Cast fixture ${key} produced empty frame text`);
+      }
+      if (!frame.html || frame.html.trim() === "") {
+        fail(`Cast fixture ${key} produced empty frame HTML`);
+      }
+    } catch (err) {
+      fail(`Cast fixture ${key} failed playback: ${err.message}`);
+    }
+  }
+  pass(`Cast fixtures audit passed (${keys.length} fixture(s) verified via termrec-player)`);
+}
+
+// 4. Validate all Native up snippets in HomePage.upx and docs.upx (static + live `up` execution)
+async function auditUpSnippets() {
+  const snippets = [];
+
+  const homeSrc = fs.readFileSync(path.join(websiteDir, "src/pages/HomePage.upx"), "utf8");
+  const homeMatch = homeSrc.match(/lang:\s*"up",\s*code:\s*`([\s\S]*?)`/);
+  if (homeMatch) {
+    snippets.push({ name: "HomePage Native up", code: homeMatch[1] });
+  } else {
+    fail("Could not locate Native up snippet in HomePage.upx");
+  }
+
+  const docsJs = path.join(ssrDir, "data", "docs.js");
+  if (fs.existsSync(docsJs)) {
+    const docsMod = await import(pathToFileURL(docsJs).href);
+    for (const ch of docsMod.DOC_CHAPTERS || []) {
+      for (const sec of ch.sections || []) {
+        if (sec.codeLang === "up" && sec.code) {
+          snippets.push({ name: `docs/${ch.slug}#${sec.id}`, code: sec.code });
+        }
+      }
+    }
+  }
+
+  for (const s of snippets) {
+    if (/\bimport\s+fs\b/.test(s.code) || /\bfs\.read\b/.test(s.code)) {
+      fail(`Snippet "${s.name}" uses invalid stdlib module 'fs' instead of 'file'`);
+    }
+    if (/parseCast\([^)]*,/.test(s.code)) {
+      fail(`Snippet "${s.name}" calls parseCast() with >1 argument (expected parseCast(text: str))`);
+    }
+  }
+
+  const upBin = findUpBinary();
+  if (!upBin) {
+    pass(`Native up snippets static audit passed (${snippets.length} snippet(s); 'up' compiler not in PATH so runtime exec skipped)`);
+    return;
+  }
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "termrec-snippet-audit-"));
+  try {
+    // Copy src/ modules into tmpDir so `import player` resolves cleanly
+    for (const f of fs.readdirSync(path.join(repoDir, "src"))) {
+      if (f.endsWith(".up") && f !== "main.up") {
+        fs.copyFileSync(path.join(repoDir, "src", f), path.join(tmpDir, f));
+      }
+    }
+    fs.writeFileSync(
+      path.join(tmpDir, "demo.cast"),
+      '{"version":2,"width":80,"height":24,"idle_time_limit":1.5}\n[0.1,"o","$ echo hello\\r\\nhello\\r\\n"]\n',
+      "utf8"
+    );
+
+    for (let i = 0; i < snippets.length; i++) {
+      const s = snippets[i];
+      const entryFile = path.join(tmpDir, `snippet_${i}.up`);
+      fs.writeFileSync(entryFile, s.code + "\n", "utf8");
+      try {
+        const out = execFileSync(upBin, ["run", entryFile], {
+          cwd: tmpDir,
+          encoding: "utf8",
+          timeout: 30000,
+        });
+        if (!out.includes("hello")) {
+          fail(`Snippet "${s.name}" ran but did not render expected cast output: ${JSON.stringify(out)}`);
+        }
+      } catch (err) {
+        fail(`Snippet "${s.name}" failed 'up run': ${err.stderr || err.message}`);
+      }
+    }
+    pass(`Native up snippets compiled & executed cleanly (${snippets.length} snippet(s) via ${upBin})`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+// 5. Verify all termrec CLI flags referenced in docs.upx & PlaygroundPage.upx exist in src/cli.up
+async function auditCliFlags() {
+  const cliSrc = fs.readFileSync(path.join(repoDir, "src/cli.up"), "utf8");
+  const supportedFlags = new Set();
+  for (const m of cliSrc.matchAll(/==\s*"(--?[a-z0-9-]+)"/gi)) {
+    supportedFlags.add(m[1]);
+  }
+  // Also include updater flags from src/updater.up
+  const updPath = path.join(repoDir, "src/updater.up");
+  if (fs.existsSync(updPath)) {
+    const updSrc = fs.readFileSync(updPath, "utf8");
+    for (const m of updSrc.matchAll(/==\s*"(--?[a-z0-9-]+)"/gi)) {
+      supportedFlags.add(m[1]);
+    }
+  }
+  // Known global color flags
+  supportedFlags.add("--no-color");
+  supportedFlags.add("--color");
+
+  const docsJs = path.join(ssrDir, "data", "docs.js");
+  const docsMod = await import(pathToFileURL(docsJs).href);
+  let checkedCmds = 0;
+  for (const ch of docsMod.DOC_CHAPTERS || []) {
+    for (const sec of ch.sections || []) {
+      if (sec.codeLang !== "bash" || !sec.code) continue;
+      // Join line continuations
+      const joined = sec.code.replace(/\\\n\s*/g, " ");
+      for (const line of joined.split("\n")) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith("#")) continue;
+        const cmdMatch = trimmed.match(/\btermrec\s+(?:record|rec|render|detect|themes|inspect|upgrade|help|version)\b(.*)$/);
+        if (!cmdMatch) continue;
+        checkedCmds++;
+        const rest = cmdMatch[1];
+        // Strip quoted strings before scanning flags
+        const unquoted = rest.replace(/"[^"]*"|'[^']*'/g, " ");
+        for (const fm of unquoted.matchAll(/(?:^|\s)(--?[a-z][a-z0-9-]*)/g)) {
+          const flag = fm[1];
+          if (!supportedFlags.has(flag)) {
+            fail(`docs/${ch.slug}#${sec.id} uses unsupported termrec CLI flag: ${flag}`);
+          }
+        }
+      }
+    }
+  }
+  pass(`CLI flag parity audit passed (${checkedCmds} doc command(s) verified against src/cli.up)`);
+}
+
+async function main() {
+  if (!fs.existsSync(distDir)) {
+    fail("website/dist/ does not exist — run `npm run build` first");
+  } else {
+    auditCss();
+    auditHtml();
+    await auditCastFixtures();
+    await auditUpSnippets();
+    await auditCliFlags();
+  }
+
+  if (errors.length > 0) {
+    console.error(`\n[audit] FAILED with ${errors.length} error(s).`);
+    process.exit(1);
+  }
+  console.log("\n[audit] ALL CHECKS PASSED (0 errors).");
+}
+
+main().catch((err) => {
+  console.error("[audit] fatal:", err);
+  process.exit(1);
+});

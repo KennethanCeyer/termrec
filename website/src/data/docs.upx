@@ -302,7 +302,7 @@ export const DOC_CHAPTERS = [
                 body: "For CLI tools, snapshot tests, or TUI hosts written in up, import parseCast, castFrameAt, and CastPlayer directly from src/player.up. It shares the same VT100 screen emulator and theme presets as the recorder.",
                 codeTitle: "src/player.up",
                 codeLang: "up",
-                code: "import fs\nimport parseCast, castFrameAt, CastPlayer from player\n\nfunc main() {\n  rec = parseCast(fs.read(\"demo.cast\"), 1.5)\n  snapshot = castFrameAt(rec, 2.0)\n  print(snapshot)\n\n  p = CastPlayer(rec)\n  p.setTheme(\"minimal-light\")\n  p.play()\n  print(p.step(0.5))\n}"
+                code: "import file\nimport parseCast, castFrameAt, CastPlayer from player\n\nfunc main() {\n  rec = parseCast(file.readAll(\"demo.cast\"))\n  snapshot = castFrameAt(rec, 2.0)\n  print(snapshot)\n\n  p = CastPlayer(rec)\n  p.setTheme(\"minimal-light\")\n  p.play()\n  print(p.step(0.5))\n}"
             }
         ]
     }

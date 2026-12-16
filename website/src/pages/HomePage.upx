@@ -45,11 +45,11 @@ export func DemoPlayer({ cast }) {
         label: "Native up",
         title: "src/main.up",
         lang: "up",
-        code: `import fs
+        code: `import file
 import parseCast, CastPlayer from player
 
 func main() {
-    p = CastPlayer(parseCast(fs.read("demo.cast"), 1.5))
+    p = CastPlayer(parseCast(file.readAll("demo.cast")))
     p.setTheme("minimal-dark")
     print(p.step(1.2))
 }`
