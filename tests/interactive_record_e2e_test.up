@@ -217,7 +217,7 @@ comb_e = "e\\u0301"
 
 send("printf '%s\\n' '", 0.03)
 for step in [hangul_h, "\\x7f", hangul_ha, "\\x7f", hangul_han, hangul_g, "\\x7f", hangul_geu, "\\x7f", hangul_geul]:
-    send(step, 0.04)
+    send(step, 0.14 if step == hangul_ha else 0.05)
 send(" " + jp_word + " " + zh_word + " " + emoji_rocket + " " + comb_e + "'\\r", 0.04)
 drain(0.35)
 

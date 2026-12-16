@@ -187,38 +187,17 @@ jobs:
           .\termrec.exe detect
           if ($LASTEXITCODE -ne 0) { throw "termrec.exe detect failed" }
 
-      - name: Run test suite (Unix)
+      - name: Run test suite with >=95% coverage gate (Unix)
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          set -uo pipefail
-          failed=()
-          for f in tests/*_test.up; do
-            echo "=== Running $f ==="
-            if ! up test "$f"; then
-              echo "::error::Test failed: $f"
-              failed+=("$f")
-            fi
-          done
-          if [ "${#failed[@]}" -gt 0 ]; then
-            echo "Failed test files: ${failed[*]}"
-            exit 1
-          fi
+          set -euo pipefail
+          up test --coverage --min-coverage 95 --no-cache tests/
 
       - name: Run test suite (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $Failed = @()
-          Get-ChildItem -Path "tests\*_test.up" | Sort-Object Name | ForEach-Object {
-            Write-Host "=== Running $($_.Name) ==="
-            up test $_.FullName
-            if ($LASTEXITCODE -ne 0) {
-              Write-Host "::error::Test failed: $($_.Name) (exit $LASTEXITCODE)"
-              $Failed += $_.Name
-            }
-          }
-          if ($Failed.Count -gt 0) {
-            throw "Failed test files: $($Failed -join ', ')"
-          }
+          & up.exe test --coverage --no-cache tests/
+          if ($LASTEXITCODE -ne 0) { throw "termrec test suite failed on Windows (exit $LASTEXITCODE)" }
