@@ -1,0 +1,240 @@
+# Cross-OS unit and integration tests for raster NFD Hangul composition, WebP fallback/JSON escaping,
+# SVG edge cells, CLI flag validation/split options, and cast heredoc/interactive-loop signal handling.
+
+import os
+import file
+import path
+import process
+import signal
+import term
+import themeMinimalDark from theme
+import VtScreen from vt
+import CastRecording, CastClock, castExtractHeredocDelim, castRunScripted, castDrainPty, castRunInteractiveLoop from cast
+import RasterPalette, rasterFrame, rasterComposeNfdHangul from raster
+import svgEncodeFrames from svg
+import webpHasCmd, webpJsonStr, webpSerializeFramesJson, webpWriteFile from webp
+import cliDispatch from cli
+
+func reQuote(s: str) -> str {
+    if os.platform() == "windows" { return "\"" + s + "\"" }
+    return "'" + s.replace("'", "'\"'\"'") + "'"
+}
+
+func reRmDir(p: str) {
+    if os.platform() == "windows" {
+        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
+    } else {
+        process.exec("rm -rf " + reQuote(p))
+    }
+}
+
+test "rasterComposeNfdHangul and rasterFrame handle macOS NFD Hangul Jamo clusters and non-Hangul fallbacks" {
+    # 3-jamo L + V + T -> U+D55C (한)
+    nfdHan = chr(0x1112) + chr(0x1161) + chr(0x11AB)
+    assertEq(rasterComposeNfdHangul(nfdHan), 0xD55C)
+
+    # 2-jamo L + V -> U+D558 (하)
+    nfdHa = chr(0x1112) + chr(0x1161)
+    assertEq(rasterComposeNfdHangul(nfdHa), 0xD558)
+
+    # Non-Hangul multi-byte cluster returns leading codepoint
+    assertEq(rasterComposeNfdHangul("e" + chr(0x0301) + chr(0x0302)), 101)
+    # Lead jamo followed by non-medial returns lead jamo
+    assertEq(rasterComposeNfdHangul(chr(0x1112) + chr(0x3099)), 0x1112)
+    # Lead + medial followed by non-trailing ignores trailing jamo
+    assertEq(rasterComposeNfdHangul(chr(0x1112) + chr(0x1161) + chr(0x0301)), 0xD558)
+
+    # Rasterize NFD Hangul inside a real VtScreen frame
+    th = themeMinimalDark()
+    vt = VtScreen(20, 4, th)
+    vt.feed(nfdHan + nfdHa + " ok")
+    fr = vt.snapshot(0)
+    pal = RasterPalette(th)
+    rf = rasterFrame(fr, th, pal, 1, false)
+    assertGt(len(rf.pixels), 0)
+    bgIdx = pal.nearest(th.bg)
+    nonBg = 0
+    for i in range(len(rf.pixels)) {
+        if rf.pixels[i] != bgIdx { nonBg += 1 }
+    }
+    assertGt(nonBg, 10)
+}
+
+test "WebP helpers, JSON control escaping, inverse-bg serialization, non-TrueType fallback, and SVG continuation cell skip" {
+    iso = path.join(file.tempDir(), "termrec_webp_edge_" + str(os.pid()))
+    reRmDir(iso)
+    file.mkdirAll(iso)
+    th = themeMinimalDark()
+
+    # webpJsonStr control-char \u00xx hex escaping
+    esc = webpJsonStr("a\x01\x1b\x07z")
+    assertTrue(esc.contains("\\u0001"))
+    assertTrue(esc.contains("\\u001b"))
+    assertTrue(esc.contains("\\u0007"))
+
+    # webpHasCmd: relative existing file and missing bare binary
+    assertTrue(webpHasCmd("upkg.toml"))
+    assertFalse(webpHasCmd("termrec_nonexistent_cmd_xyz_999"))
+
+    # webpSerializeFramesJson with inverse + explicit bg multi-char run
+    vt = VtScreen(24, 4, th)
+    vt.feed("\x1b[7;44mAB\x1b[0m " + chr(0xD55C) + " ok")
+    fr = vt.snapshot(0)
+    fr.durationMs = 200
+    specJson = webpSerializeFramesJson([fr], th, "Edge\x01", 1, true)
+    assertTrue(specJson.contains("AB"))
+    assertTrue(specJson.contains("\\u0001"))
+
+    # Force non-TrueType WebP path (exercises ffmpeg/gif2webp/minimal fallback cross-OS)
+    os.setEnv("TERMREC_NO_TT_WEBP", "1")
+    os.setEnv("TERMREC_FFMPEG_BIN", "")
+    fbWebp = path.join(iso, "nott.webp")
+    assertTrue(webpWriteFile([fr], th, 1, false, fbWebp))
+    assertTrue(file.exists(fbWebp))
+    assertTrue(file.readAll(fbWebp).startsWith("RIFF"))
+    os.setEnv("TERMREC_NO_TT_WEBP", "")
+
+    # SVG encoder safely skips orphaned empty continuation cell before normal text
+    fr.glyphs[0] = ""
+    fr.glyphs[1] = "X"
+    svgOut = svgEncodeFrames([fr], th, "Orphan", false)
+    assertTrue(svgOut.contains("X"))
+
+    reRmDir(iso)
+}
+
+test "CLI validation errors, split defaults, inline JSON layout, repeated -c panes, and export failure handling" {
+    iso = path.join(file.tempDir(), "termrec_cli_edge_" + str(os.pid()))
+    reRmDir(iso)
+    file.mkdirAll(iso)
+    os.setEnv("TERMREC_NO_OSC", "1")
+    term.setColor(false)
+
+    # Validation error paths (cross-OS)
+    assertEq(cliDispatch(["rec", path.join(iso, "a.svg"), "--typing-speed", "-1"]), 1)
+    assertEq(cliDispatch(["rec", path.join(iso, "a.svg"), "--typing-delay", "1"]), 1)
+    assertEq(cliDispatch(["rec", path.join(iso, "a.svg"), "--typing-delay", "5000"]), 1)
+    assertEq(cliDispatch(["rec", path.join(iso, "a.svg"), "--step-pause", "-1"]), 1)
+    assertEq(cliDispatch(["rec", path.join(iso, "a.svg"), "--step-pause", "20000"]), 1)
+    # Valid --typing-speed clamps tiny delay to 5ms, then fails cleanly on missing script
+    assertEq(cliDispatch(["rec", path.join(iso, "a.svg"), "--typing-speed", "500", "--script", path.join(iso, "nope.sh")]), 1)
+
+    # POSIX PTY-backed CLI split and export-failure paths
+    if os.platform() != "windows" {
+        # Repeated -c flags as anonymous horizontal split panes without explicit cols/rows
+        hOut = path.join(iso, "rep_c.svg")
+        assertEq(cliDispatch(["rec", hOut, "--split", "h", "-c", "echo PANEA", "-c", "echo PANEB", "--theme", "minimal-dark", "-q"]), 0)
+        assertTrue(file.exists(hOut))
+        assertTrue(file.readAll(hOut).contains("PANEA"))
+
+        # Vertical split without explicit cols/rows uses 80x28 default
+        vOut = path.join(iso, "vert_def.svg")
+        assertEq(cliDispatch(["rec", vOut, "--split", "v", "--pane", "Top::echo VTOP", "--pane", "Bot::echo VBOT", "--theme", "minimal-dark", "-q"]), 0)
+        assertTrue(file.exists(vOut))
+        assertTrue(file.readAll(vOut).contains("VTOP"))
+
+        # Inline JSON --layout string
+        jOut = path.join(iso, "inline_json.svg")
+        inlineJson = "{\"split\":\"h\",\"children\":[{\"title\":\"L\",\"cmd\":\"echo JLEFT\"},{\"title\":\"R\",\"cmd\":\"echo JRIGHT\"}]}"
+        assertEq(cliDispatch(["rec", jOut, "--layout", inlineJson, "--cols", "60", "--rows", "10", "--theme", "minimal-dark", "-q"]), 0)
+        assertTrue(file.exists(jOut))
+        assertTrue(file.readAll(jOut).contains("JLEFT"))
+
+        # Export failure when WebP encoder fails (bad TERMREC_FFMPEG_BIN)
+        badFf = path.join(iso, "bad_ff.sh")
+        file.writeAll(badFf, "#!/bin/sh\nexit 1\n")
+        process.exec("chmod +x " + reQuote(badFf))
+        os.setEnv("TERMREC_FFMPEG_BIN", badFf)
+        assertEq(cliDispatch(["rec", path.join(iso, "fail.webp"), "-c", "echo hi", "--format", "webp", "-q"]), 1)
+        os.setEnv("TERMREC_FFMPEG_BIN", "")
+    }
+
+    term.resetColor()
+    reRmDir(iso)
+}
+
+test "cast heredoc backslash delim, scripted multiline quotes, and POSIX interactive-loop signal handling" {
+    # Backslash-escaped heredoc delimiter (cross-OS)
+    assertEq(castExtractHeredocDelim("cat <<\\EOF"), "EOF")
+
+    if os.platform() == "windows" { return }
+
+    iso = path.join(file.tempDir(), "termrec_cast_edge_" + str(os.pid()))
+    reRmDir(iso)
+    file.mkdirAll(iso)
+    th = themeMinimalDark()
+
+    # 1. Scripted mode with quoted text on heredoc body line (lineIdx > 0) + bursty output
+    outFile = path.join(iso, "quoted.txt")
+    steps = [
+        "cat << 'EOF' > " + outFile + "\necho \"quoted\" 'single' plain\nEOF",
+        "awk 'BEGIN{for(i=1;i<=250;i++)print i}'"
+    ]
+    sRec = castRunScripted(steps, 60, 12, "script-quotes", th, "$ ", 10, 50)
+    assertGt(len(sRec.events), 10)
+    assertTrue(file.exists(outFile))
+    assertTrue(file.readAll(outFile).contains("\"quoted\""))
+
+    sigInt = signal.SIGINT()
+    sigTerm = signal.SIGTERM()
+    sigHup = signal.SIGHUP()
+    signal.watch(sigInt)
+    signal.watch(sigTerm)
+    signal.watch(sigHup)
+    pidS = str(os.pid())
+
+    # 2. castRunInteractiveLoop: SIGTERM graceful stop with passthrough + drain
+    signal.clear(sigInt)
+    signal.clear(sigTerm)
+    signal.clear(sigHup)
+    recTerm = CastRecording(50, 10, "sigterm", th)
+    h1 = term.ptySpawn("printf 'hello-loop\\n'; sleep 0.20; kill -TERM " + pidS + "; sleep 5", 50, 10)
+    assertGt(h1, 0)
+    castRunInteractiveLoop(recTerm, h1, 50, 10, true, 1000, "stop", true, false, false)
+    term.ptyClose(h1)
+    assertTrue(recTerm.stoppedBySignal)
+    assertGt(len(recTerm.events), 0)
+
+    # 3. castRunInteractiveLoop: SIGINT in "stop" mode
+    signal.clear(sigInt)
+    signal.clear(sigTerm)
+    recIntStop = CastRecording(50, 10, "sigint-stop", th)
+    h2 = term.ptySpawn("sleep 0.15; kill -INT " + pidS + "; sleep 5", 50, 10)
+    assertGt(h2, 0)
+    castRunInteractiveLoop(recIntStop, h2, 50, 10, false, 1000, "stop", false, false, false)
+    term.ptyClose(h2)
+    assertTrue(recIntStop.stoppedBySignal)
+
+    # 4. castRunInteractiveLoop: SIGINT in "forward" mode (1st forwards \x03, 2nd within 600ms stops)
+    signal.clear(sigInt)
+    signal.clear(sigTerm)
+    recIntFwd = CastRecording(50, 10, "sigint-fwd", th)
+    h3 = term.ptySpawn("trap '' INT; sleep 0.15; kill -INT " + pidS + "; sleep 0.18; kill -INT " + pidS + "; sleep 5", 50, 10)
+    assertGt(h3, 0)
+    castRunInteractiveLoop(recIntFwd, h3, 50, 10, false, 1000, "forward", true, false, false)
+    term.ptyClose(h3)
+    assertTrue(recIntFwd.stoppedBySignal)
+    assertGe(len(recIntFwd.inputEvents), 1)
+    assertEq(recIntFwd.inputEvents[0].data, "\x03")
+
+    # 5. castDrainPty with passthrough=true on a bursty PTY
+    recDrain = CastRecording(50, 10, "drain", th)
+    clk = CastClock(1000)
+    h4 = term.ptySpawn("printf 'drain-ok\\n'", 50, 10)
+    assertGt(h4, 0)
+    castDrainPty(recDrain, h4, clk, true, 10, 50)
+    term.ptyClose(h4)
+    assertGe(len(recDrain.events), 1)
+
+    # 6. CLI non-interactive recording interrupted by SIGINT (covers castRecordSession signal stop + cli passthrough newline)
+    signal.clear(sigInt)
+    signal.clear(sigTerm)
+    sigCast = path.join(iso, "sig_cli.cast")
+    rcSig = cliDispatch(["rec", sigCast, "-c", "printf 'before-sig\\n'; sleep 0.25; kill -INT " + pidS + "; sleep 5", "--cols", "50", "--rows", "8", "--theme", "minimal-dark"])
+    assertEq(rcSig, 0)
+    assertTrue(file.exists(sigCast))
+    signal.clear(sigInt)
+    signal.clear(sigTerm)
+
+    reRmDir(iso)
+}

@@ -106,3 +106,44 @@ test "CastPlayer supports step, seek, speed, theme switching, reset, and isFinis
     assertEq(player.currentFrame(), "")
     assertFalse(player.isFinished())
 }
+
+test "parseCast and CastPlayer edge cases: surrogate pairs, invalid headers, string font, castDuration fallback, replay, and unknown theme" {
+    # Invalid JSON header, non-object JSON header, and unsupported version return safe defaults
+    badJson = parseCast("{broken-json\n[0.1,\"o\",\"hi\"]\n")
+    assertEq(len(badJson.events), 0)
+    nonObj = parseCast("[1,2,3]\n")
+    assertEq(len(nonObj.events), 0)
+    ver1 = parseCast("{\"version\":1,\"width\":80,\"height\":24}\n[0.1,\"o\",\"old\"]\n")
+    assertEq(len(ver1.events), 0)
+
+    # String form of "font" header, UTF-16 surrogate pair (\uD83D\uDE80), unknown escape (\a),
+    # and malformed event lines (non-string code, invalid \uXXXX hex, unterminated string)
+    raw = "{\"version\":2,\"width\":40,\"height\":6,\"font\":\"Fira Code\"}\n" +
+        "[0.1,\"o\",\"\\uD83D\\uDE80\\aok\"]\n" +
+        "[0.2,123,\"bad-code\"]\n" +
+        "[0.3,\"o\",\"\\u123Z\"]\n" +
+        "[0.4,\"o\",\"unterminated\n"
+    rec = parseCast(raw)
+    assertEq(rec.header.fontFamily, "Fira Code")
+    assertEq(len(rec.events), 1)
+    assertEq(rec.events[0].data, chr(0x1F680) + "aok")
+
+    # castDuration falls back to last event time when recording.duration is 0.0
+    manualRec = CastRecording(rec.header, [CastEvent(2.5, "o", "tail")], 0.0)
+    assertTrue(castDuration(manualRec) > 2.49 && castDuration(manualRec) < 2.51)
+
+    # CastPlayer auto-resets when play() is called after reaching finished state, and unknown theme falls back cleanly
+    p = CastPlayer(manualRec)
+    p.play()
+    assertEq(p.step(3.0), "tail")
+    assertTrue(p.isFinished())
+    assertFalse(p.playing)
+
+    p.play()
+    assertTrue(p.playing)
+    assertEq(p.currentTime, 0.0)
+    assertEq(p.eventIndex, 0)
+
+    p.setTheme("nonexistent-theme-xyz")
+    assertEq(p.theme.name, "minimal-dark")
+}

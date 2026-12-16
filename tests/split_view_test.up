@@ -5,6 +5,7 @@ import file
 import path
 import process
 import time
+import signal
 import theme
 import vt
 import cast
@@ -196,4 +197,79 @@ test "live concurrent multi-PTY split recording exports theme-adaptive cast and 
     assertEq(cliDispatch(["rec", path.join(base, "bad2.svg"), "--split", "h", "--pane", "echo only-one"]), 1)
     assertEq(cliDispatch(["rec", path.join(base, "bad3.svg"), "--layout", "invalid("]), 1)
     splitTestRmDir(base)
+}
+
+test "split view edge cases: untitled panes, 3-way JSON, right T-junction, SGR palette/truecolor, wide titles, and POSIX signal stop" {
+    th = themeMinimalDark()
+
+    # 1. Invalid DSL syntax variants: missing '(', missing comma/closing ')'
+    assertEq(len(splitParseDsl("h")), 0)
+    assertEq(len(splitParseDsl("h:0.5x")), 0)
+    assertEq(len(splitParseDsl("h(0 1)")), 0)
+
+    # 2. 3-way JSON layout with explicit ratio chains 3+ children
+    raw3 = "{\"split\":\"h\",\"ratio\":0.4,\"children\":[{\"title\":\"\",\"cmd\":\"echo 1\"},{\"title\":\"" + chr(0xD55C) + chr(0xAE00) + "\",\"cmd\":\"echo 2\"},{\"title\":\"Third\",\"cmd\":\"echo 3\"}]}"
+    panes3 = List<SplitPaneSpec>()
+    nodes3 = splitParseJson(raw3, panes3)
+    assertEq(len(panes3), 3)
+    assertEq(len(nodes3), 5)
+
+    # Untitled pane omits header row (innerY == y, innerH == h)
+    lay3 = splitComputeLayout(nodes3, panes3, 70, 12)
+    assertEq(len(lay3.rects), 3)
+    assertFalse(lay3.rects[0].hasHeader)
+    assertEq(lay3.rects[0].innerY, lay3.rects[0].y)
+    assertEq(lay3.rects[0].innerH, lay3.rects[0].h)
+    assertTrue(lay3.rects[1].hasHeader)
+
+    # 3. Compound split h(v(0,1),2) connects horizontal divider right edge into vertical divider -> '┤'
+    layRightT = splitComputeLayout(splitParseDsl("h(v(0,1),2)"), panes3, 81, 21)
+    assertEq(len(layRightT.rects), 3)
+    assertEq(layRightT.borderGlyph(40, 10), "┤")
+
+    # 4. SGR rendering across bright ANSI fg/bg, standard ANSI bg, 24-bit truecolor fg/bg, and wide header title
+    assertEq(splitPaletteIndex("#123456", th), -1)
+    sgrBright = splitCellSgr(th.palette[9], th.palette[12], 1, th)
+    assertTrue(sgrBright.contains(";91"))
+    assertTrue(sgrBright.contains(";104"))
+    sgrStdBg = splitCellSgr(th.palette[2], th.palette[4], 0, th)
+    assertTrue(sgrStdBg.contains(";32"))
+    assertTrue(sgrStdBg.contains(";44"))
+    sgrRgb = splitCellSgr("#123456", "#654321", 4, th)
+    assertTrue(sgrRgb.contains(";38;2;18;52;86"))
+    assertTrue(sgrRgb.contains(";48;2;101;67;33"))
+
+    screens = [
+        VtScreen(lay3.rects[0].w, lay3.rects[0].innerH, th),
+        VtScreen(lay3.rects[1].w, lay3.rects[1].innerH, th),
+        VtScreen(lay3.rects[2].w, lay3.rects[2].innerH, th)
+    ]
+    screens[0].feed("\x1b[91;44mBR\x1b[0m \x1b[38;2;18;52;86;48;2;101;67;33mTC\x1b[0m")
+    hdrRow = splitRenderRowAnsi(lay3, panes3, screens, th, 0)
+    assertTrue(hdrRow.contains(chr(0xD55C)))
+    assertTrue(hdrRow.contains(";91;44"))
+    assertTrue(hdrRow.contains(";38;2;18;52;86;48;2;101;67;33"))
+
+    # 5. POSIX-only: burst drain and graceful SIGINT stop in splitRecordSession
+    if os.platform() != "windows" {
+        burstPanes = [
+            SplitPaneSpec("Burst", "awk 'BEGIN{for(i=1;i<=250;i++)print i}'"),
+            SplitPaneSpec("Quick", "echo done")
+        ]
+        bRec = splitRecordSession(splitBuildSimple("h", 2), burstPanes, 60, 12, "burst", th, 1000)
+        assertGt(len(bRec.events), 1)
+        assertFalse(bRec.stoppedBySignal)
+
+        sigInt = signal.SIGINT()
+        signal.watch(sigInt)
+        signal.clear(sigInt)
+        pidS = str(os.pid())
+        sigPanes = [
+            SplitPaneSpec("S1", "echo wait1; sleep 0.30; kill -INT " + pidS + "; sleep 5"),
+            SplitPaneSpec("S2", "echo wait2; sleep 5")
+        ]
+        sRec = splitRecordSession(splitBuildSimple("h", 2), sigPanes, 60, 12, "sig", th, 1000)
+        assertTrue(sRec.stoppedBySignal)
+        signal.clear(sigInt)
+    }
 }
