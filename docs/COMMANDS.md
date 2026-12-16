@@ -58,3 +58,14 @@ Record multiple concurrent PTY panes in one synchronized canvas using `--split` 
 Combine `--save-cast` with split-view recording to re-render the synchronized multi-pane canvas in any theme or format via `termrec render`.
 
 For live shell usage, IME input handling, and `Ctrl+C` stop workflows, see the [Interactive Recording Guide](./INTERACTIVE_RECORDING.md).
+
+
+## `termrec upgrade`
+
+Check for newer CLI releases or upgrade `termrec` in place (downloads the matching prebuilt tarball, verifies `SHA256SUMS.txt`, and atomically replaces the binary).
+
+```bash
+termrec upgrade [--check] [-v|--version <ver>] [--force] [--from-source] [--dry-run] [--pre] [--json]
+```
+
+See [`docs/UPGRADING.md`](./UPGRADING.md) for environment variables and auto-update check behavior.

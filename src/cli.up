@@ -12,6 +12,7 @@ import SplitPaneSpec, SplitNode, splitParsePaneArg, splitNormDir, splitBuildSimp
 import svgWriteFile from svg
 import gifWriteFile from gif
 import webpWriteFileWithTitle from webp
+import updCmdUpgrade, updMaybeNotify from updater
 
 func cliInferFormat(outPath: str, explicitFmt: str) -> str {
     if explicitFmt != "" { return explicitFmt.toLower().trim() }
@@ -110,6 +111,7 @@ func cliPrintHelp() {
     print("  " + term.bold("detect") + "                   show detected terminal theme, colors, and font")
     print("  " + term.bold("themes") + "                   list built-in color themes")
     print("  " + term.bold("inspect") + " " + term.dim("<file.cast>") + "      inspect dimensions, events, and duration")
+    print("  " + term.bold("upgrade") + " " + term.dim("[--check|-v ver]") + " check for updates or upgrade termrec in place")
     print("")
     print(term.bold(term.cyan("options")))
     print("  " + term.yellow("-o, --output <path>") + "      output file (default: termrec-YYYYMMDD-HHMMSS.svg)")
@@ -486,11 +488,17 @@ func cliDispatch(args: List<str>) -> int {
         print("termrec 0.2.0")
         return 0
     }
-    if cmd == "detect" { return cliCmdDetect() }
-    if cmd == "themes" { return cliCmdThemes() }
-    if cmd == "inspect" { return cliCmdInspect(args) }
-    if cmd == "rec" || cmd == "record" { return cliCmdRecord(args) }
-    if cmd == "render" || cmd == "export" { return cliCmdRender(args) }
-    print(term.red("err") + "  unknown command: " + cmd + " (run `termrec help`)")
-    return 1
+    if cmd == "upgrade" || cmd == "update" { return updCmdUpgrade(args) }
+    rc = 1
+    if cmd == "detect" { rc = cliCmdDetect() }
+    else if cmd == "themes" { rc = cliCmdThemes() }
+    else if cmd == "inspect" { rc = cliCmdInspect(args) }
+    else if cmd == "rec" || cmd == "record" { rc = cliCmdRecord(args) }
+    else if cmd == "render" || cmd == "export" { rc = cliCmdRender(args) }
+    else {
+        print(term.red("err") + "  unknown command: " + cmd + " (run `termrec help`)")
+        return 1
+    }
+    _ = updMaybeNotify(args)
+    return rc
 }
