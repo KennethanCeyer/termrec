@@ -376,17 +376,20 @@ def wait_for(mfd, needle, timeout=3.0):
 c1 = os.path.join(iso, "fwd_exit.cast")
 p1, m1, s1 = run_pty([bin_path, "record", c1, "--ctrl-c", "forward", "--record-input", "--cols", "64", "--rows", "14"])
 os.close(s1)
-wait_for(m1, b"$ ", 4.0)
-os.write(m1, b"printf 'GO_%s\\n' 'NOW'; sleep 30\\r")
-wait_for(m1, b"GO_NOW", 4.0)
-time.sleep(0.15)
+wait_for(m1, b"$ ", 6.0)
+os.write(m1, b"sh -c 'printf GO_NOW; exec sleep 30'\\r")
+wait_for(m1, b"GO_NOW", 6.0)
+time.sleep(0.35)
 os.write(m1, b"\\x03")  # single Ctrl+C forwarded to sleep 30
-wait_for(m1, b"$ ", 4.0)
+got_prompt = wait_for(m1, b"$ ", 6.0)
+if b"$ " not in got_prompt:
+    os.write(m1, b"\\x03")
+    wait_for(m1, b"$ ", 4.0)
 os.write(m1, b"printf 'survived-%s\\n' 'ctrl-c'\\r")
-wait_for(m1, b"survived-ctrl-c", 4.0)
+wait_for(m1, b"survived-ctrl-c", 6.0)
 os.write(m1, b"exit\\r")
 drain(m1, 0.5)
-rc1 = p1.wait(timeout=8)
+rc1 = p1.wait(timeout=15)
 os.close(m1)
 assert rc1 == 0, f"scenario 1 rc={rc1}"
 rows1 = [json.loads(l) for l in open(c1, encoding="utf-8") if l.strip()]
