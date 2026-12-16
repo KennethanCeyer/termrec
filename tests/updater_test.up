@@ -7,9 +7,9 @@ import UpdReleaseInfo, UpdCacheState, updShellQuote, updIsDigits, updNormalizeVe
 import cliDispatch from cli
 
 func testMakeTmpDir(tag: str) -> str {
-    d = path.join(file.tempDir(), "termrec-upd-test-" + tag + "-" + str(os.pid()) + "-" + str(time.nowMs()))
+    d = path.join(file.tempDir().replace("\\", "/"), "termrec-upd-test-" + tag + "-" + str(os.pid()) + "-" + str(time.nowMs()))
     _ = file.mkdirAll(d)
-    return d
+    return d.replace("\\", "/")
 }
 
 func testClearUpdEnv() -> nil {
@@ -225,7 +225,7 @@ test "updater: end-to-end upgrade command check, dry-run, local tar.gz install, 
     archivePath = path.join(tmp, archiveName)
     tarCmd = "tar -czf " + updShellQuote(archivePath) + " -C " + updShellQuote(pkgDir) + " " + updShellQuote(binName)
     if os.platform() == "windows" {
-        tarCmd = "tar -czf \"" + archivePath.replace("/", "\\") + "\" -C \"" + pkgDir.replace("/", "\\") + "\" \"" + binName + "\""
+        tarCmd = "C:\\Windows\\System32\\tar.exe -czf \"" + archivePath.replace("/", "\\") + "\" -C \"" + pkgDir.replace("/", "\\") + "\" \"" + binName + "\""
     }
     assertEq(process.exec(tarCmd), 0)
 
@@ -345,7 +345,7 @@ test "updater: env overrides, nested archive layouts, missing binary, and source
     emptyTar = path.join(tmp, "termrec-v0.9.5-" + osName + "-" + archName + ".tar.gz")
     tarCmd = "tar -czf " + updShellQuote(emptyTar) + " -C " + updShellQuote(emptyPkg) + " README.txt"
     if os.platform() == "windows" {
-        tarCmd = "tar -czf \"" + emptyTar.replace("/", "\\") + "\" -C \"" + emptyPkg.replace("/", "\\") + "\" README.txt"
+        tarCmd = "C:\\Windows\\System32\\tar.exe -czf \"" + emptyTar.replace("/", "\\") + "\" -C \"" + emptyPkg.replace("/", "\\") + "\" README.txt"
     }
     assertEq(process.exec(tarCmd), 0)
     _ = os.setEnv("TERMREC_INSTALL_DIR", path.join(tmp, "bin"))
