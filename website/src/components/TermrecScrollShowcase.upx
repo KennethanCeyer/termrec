@@ -118,7 +118,7 @@ const EXPORT_THEMES = [
 ]
 
 const IME_TABLE_ROWS = [
-    { lang: "Korean", sample: "터미널 녹화 · 한글 폭 정렬", width: "2 col", status: "aligned" },
+    { lang: "Fullwidth", sample: "ＴＥＲＭＲＥＣ · ＷＩＤＥ", width: "2 col", status: "aligned" },
     { lang: "Japanese", sample: "ターミナル録画テスト", width: "2 col", status: "aligned" },
     { lang: "Chinese", sample: "终端录制排版测试", width: "2 col", status: "aligned" },
     { lang: "ASCII", sample: "termrec record ime.cast", width: "1 col", status: "aligned" }
