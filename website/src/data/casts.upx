@@ -55,7 +55,7 @@ export const TERMREC_HOME_CAST = buildCast("termrec - asciicast v2", 80, 16, [
     { kind: "out", text: "  " + DIM + "theme:" + RESET + "  " + CYAN + "minimal-dark" + RESET + " (#000000 / #ffffff)  Roboto Mono 14px", delay: 0.45 },
     { kind: "cmd", text: "termrec record demo.svg --theme minimal-dark --save-cast demo.cast" },
     { kind: "out", text: "  " + DIM + "[rec]" + RESET + " pty 80x16 attached (Ctrl+C to stop)", delay: 0.35 },
-    { kind: "out", text: "  " + GREEN + "[ok]" + RESET + "  demo.svg   18.4 KB  " + DIM + "(42 keyframes, pure CSS, 0 JS)" + RESET, delay: 0.22 },
+    { kind: "out", text: "  " + GREEN + "[ok]" + RESET + "  demo.svg   18.4 KB  " + DIM + "(80x16 vector SVG)" + RESET, delay: 0.22 },
     { kind: "out", text: "  " + GREEN + "[ok]" + RESET + "  demo.cast   2.1 KB  " + DIM + "(68 events, RFC 8259 v2)" + RESET, delay: 0.45 },
     { kind: "cmd", text: "termrec render demo.cast demo_light.svg --theme minimal-light" },
     { kind: "out", text: "  " + GREEN + "[ok]" + RESET + "  demo_light.svg  18.1 KB  " + DIM + "(re-rendered in 11 ms)" + RESET, delay: 0.45 },
