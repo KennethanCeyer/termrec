@@ -68,13 +68,15 @@ func gifPushAscii(out: List<int>, s: str) {
 }
 
 func gifLzwCompress(pixels: List<int>) -> List<int> {
-    # 8-bit LZW (minCodeSize=8, clearCode=256, eoiCode=257)
+    # 8-bit LZW (minCodeSize=8, clearCode=256, eoiCode=257) with flat open-addressing hash table
     bw = GifBitWriter()
     clearCode = 256
     eoiCode = 257
     codeSize = 9
     nextCode = 258
-    dict = Map<int, int>()
+    tblMask = 8191
+    keys = listFill(8192, -1)
+    vals = listFill(8192, 0)
 
     bw.writeBits(clearCode, codeSize)
     n = len(pixels)
@@ -88,19 +90,35 @@ func gifLzwCompress(pixels: List<int>) -> List<int> {
     for i in range(1, n) {
         k = pixels[i] & 255
         key = (prefix << 8) | k
-        if dict.has(key) {
-            prefix = dict[key]
+        slot = ((key * 2654435761) >> 19) & tblMask
+        found = -1
+        while true {
+            cur = keys[slot]
+            if cur == key {
+                found = vals[slot]
+                break
+            }
+            if cur == -1 {
+                break
+            }
+            slot = (slot + 1) & tblMask
+        }
+        if found >= 0 {
+            prefix = found
         } else {
             bw.writeBits(prefix, codeSize)
             if nextCode < 4096 {
-                dict[key] = nextCode
+                keys[slot] = key
+                vals[slot] = nextCode
                 nextCode += 1
                 if nextCode > (1 << codeSize) && codeSize < 12 {
                     codeSize += 1
                 }
             } else {
                 bw.writeBits(clearCode, codeSize)
-                dict.clear()
+                for ci in range(8192) {
+                    keys[ci] = -1
+                }
                 codeSize = 9
                 nextCode = 258
             }
@@ -118,9 +136,11 @@ func gifEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showCh
     if len(frames) == 0 { return out }
 
     pal = RasterPalette(theme)
-    r0 = rasterFrame(frames[0], theme, pal, scale, showChrome)
-    w = r0.width
-    h = r0.height
+    sc = clamp(scale, 1, 2)
+    chromeH = 0
+    if showChrome { chromeH = 26 * sc }
+    w = 28 * sc + frames[0].cols * (8 * sc)
+    h = chromeH + 24 * sc + frames[0].rows * (16 * sc)
 
     # GIF89a Header
     gifPushAscii(out, "GIF89a")
@@ -147,10 +167,7 @@ func gifEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showCh
     out.push(0)
 
     for fi in range(len(frames)) {
-        rf = r0
-        if fi > 0 {
-            rf = rasterFrame(frames[fi], theme, pal, scale, showChrome)
-        }
+        rf = rasterFrame(frames[fi], theme, pal, scale, showChrome)
         delayCs = rf.delayMs // 10
         if delayCs < 2 { delayCs = 2 }
 
