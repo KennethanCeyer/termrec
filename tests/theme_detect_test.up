@@ -52,7 +52,11 @@ test "color helpers, hex parsing, OSC reply parsing, and 256-color palette" {
     assertEq(parsePuttyTriple("16, 18, 22"), "#101216")
     assertEq(parsePuttyTriple("bad"), "")
 
-    assertEq(len(themeBuiltinNames()), 5)
+    assertEq(len(themeBuiltinNames()), 9)
+    assertTrue(themeByName("uplight-dark").isSome())
+    assertTrue(themeByName("uplight-light").isSome())
+    assertTrue(themeByName("uplight-dusk").isSome())
+    assertTrue(themeByName("uplight-paper").isSome())
     assertTrue(themeByName("minimal-dark").isSome())
     assertTrue(themeByName("minimal-light").isSome())
     assertTrue(themeByName("nord").isSome())

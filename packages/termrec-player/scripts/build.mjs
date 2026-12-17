@@ -28,10 +28,19 @@ const requiredExports = [
 ];
 
 // Emit dual CommonJS bundle for zero-config CJS/bundler compatibility
+const uplightMod = await import("@kennethanceyer/uplight");
+const cjsPreamble = [
+  `const UPLIGHT_DARK = ${JSON.stringify(uplightMod.UPLIGHT_DARK)};`,
+  `const UPLIGHT_LIGHT = ${JSON.stringify(uplightMod.UPLIGHT_LIGHT)};`,
+  `const UPLIGHT_DUSK = ${JSON.stringify(uplightMod.UPLIGHT_DUSK)};`,
+  `const UPLIGHT_PAPER = ${JSON.stringify(uplightMod.UPLIGHT_PAPER)};`,
+  `${uplightMod.toTermrecTheme.toString()}`,
+].join("\n");
 const cjsBody = esmSrc
+  .replace(/import\s*\{[\s\S]*?\}\s*from\s*["']@kennethanceyer\/uplight["'];?\s*/m, "")
   .replace(/^export const /gm, "const ")
   .replace(/^export function /gm, "function ");
-const cjsSrc = `"use strict";\n\n${cjsBody}\nmodule.exports = {\n  ${requiredExports.join(",\n  ")},\n};\n`;
+const cjsSrc = `"use strict";\n\n${cjsPreamble}\n\n${cjsBody}\nmodule.exports = {\n  ${requiredExports.join(",\n  ")},\n};\n`;
 writeFileSync(resolve(distDir, "index.cjs"), cjsSrc, "utf8");
 
 // Verify both ESM and CJS builds load cleanly in Node

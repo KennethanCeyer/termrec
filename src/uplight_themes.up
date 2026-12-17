@@ -1,0 +1,38 @@
+# AUTO-GENERATED from @kennethanceyer/uplight via scripts/sync-uplight.mjs
+# Do not hand-edit colors here; update uplight/src/palette.up and re-run sync.
+
+func uplightDarkSpec() -> List<str> {
+    # [name, bg, fg, cursor, border, chromeBg]
+    return ["uplight-dark", "#0A0C10", "#F2F5FA", "#6EB8FF", "#1C2028", "#101217"]
+}
+
+func uplightDarkSpecPalette() -> List<str> {
+    return ["#1A1E26", "#F7969B", "#A6E89F", "#F7DA8C", "#6EB8FF", "#F7A6BE", "#7FE5F2", "#E2E8F2", "#768092", "#FBB5B9", "#C2F2BC", "#FCE8AD", "#99CEFF", "#FBC4D4", "#A8F0F8", "#F7FAFE"]
+}
+
+func uplightLightSpec() -> List<str> {
+    # [name, bg, fg, cursor, border, chromeBg]
+    return ["uplight-light", "#FFFFFF", "#0E131B", "#1864CF", "#DFE2E7", "#F3F4F6"]
+}
+
+func uplightLightSpecPalette() -> List<str> {
+    return ["#171D26", "#BE3445", "#1E753E", "#9A5D06", "#1864CF", "#AE3762", "#07718A", "#E6E8EC", "#5B6778", "#D44859", "#288D4E", "#B4710E", "#327BE6", "#C54E78", "#108AA6", "#0E131B"]
+}
+
+func uplightDuskSpec() -> List<str> {
+    # [name, bg, fg, cursor, border, chromeBg]
+    return ["uplight-dusk", "#11141B", "#F3F6FC", "#7EC2FF", "#222836", "#161A23"]
+}
+
+func uplightDuskSpecPalette() -> List<str> {
+    return ["#202530", "#F9A3A8", "#B2EDA9", "#FAE19B", "#7EC2FF", "#F9B4C9", "#8AEAF6", "#E5ECF6", "#7C879B", "#FCC0C4", "#CCF5C5", "#FDECB8", "#A6D6FF", "#FDD0DF", "#B2F2FA", "#F7FAFE"]
+}
+
+func uplightPaperSpec() -> List<str> {
+    # [name, bg, fg, cursor, border, chromeBg]
+    return ["uplight-paper", "#FAF8F5", "#131820", "#1760C6", "#DFDBD2", "#F1EFE9"]
+}
+
+func uplightPaperSpecPalette() -> List<str> {
+    return ["#1E242E", "#B73242", "#1C703B", "#945906", "#1760C6", "#A8355E", "#076C84", "#E8E4DC", "#5C6675", "#CE4858", "#27884B", "#AE6E0E", "#3178DC", "#BE4D75", "#1185A0", "#131820"]
+}

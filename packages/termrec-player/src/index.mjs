@@ -1,13 +1,30 @@
 // @kennethanceyer/termrec-player
-// Zero-dependency asciicast v2 (.cast) parser, VT/ANSI emulator, and interactive flat monochrome player.
+// asciicast v2 (.cast) parser, VT/ANSI emulator, and interactive flat monochrome player powered by UpLight themes.
+import {
+  UPLIGHT_DARK,
+  UPLIGHT_LIGHT,
+  UPLIGHT_DUSK,
+  UPLIGHT_PAPER,
+  toTermrecTheme,
+} from "@kennethanceyer/uplight";
 
 const DEFAULT_FONT_FAMILY =
   "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 
+function freezeTermrecTheme(spec) {
+  return Object.freeze({
+    ...spec,
+    palette: Object.freeze([...spec.palette]),
+  });
+}
+
 export const BUILTIN_THEMES = Object.freeze({
-  "minimal-dark": Object.freeze({
+  "uplight-dark": freezeTermrecTheme(toTermrecTheme(UPLIGHT_DARK, { fontFamily: DEFAULT_FONT_FAMILY })),
+  "uplight-light": freezeTermrecTheme(toTermrecTheme(UPLIGHT_LIGHT, { fontFamily: DEFAULT_FONT_FAMILY })),
+  "uplight-dusk": freezeTermrecTheme(toTermrecTheme(UPLIGHT_DUSK, { fontFamily: DEFAULT_FONT_FAMILY })),
+  "uplight-paper": freezeTermrecTheme(toTermrecTheme(UPLIGHT_PAPER, { fontFamily: DEFAULT_FONT_FAMILY })),
+  "minimal-dark": freezeTermrecTheme(toTermrecTheme(UPLIGHT_DARK, {
     name: "minimal-dark",
-    mode: "dark",
     bg: "#000000",
     fg: "#ffffff",
     cursor: "#ffffff",
@@ -15,17 +32,9 @@ export const BUILTIN_THEMES = Object.freeze({
     chromeBg: "#111111",
     muted: "#a1a1aa",
     fontFamily: DEFAULT_FONT_FAMILY,
-    fontSize: 14,
-    palette: Object.freeze([
-      "#111111", "#ef4444", "#22c55e", "#eab308",
-      "#60a5fa", "#c084fc", "#22d3ee", "#e5e7eb",
-      "#6b7280", "#f87171", "#4ade80", "#facc15",
-      "#93c5fd", "#d8b4fe", "#67e8f9", "#ffffff",
-    ]),
-  }),
-  "minimal-light": Object.freeze({
+  })),
+  "minimal-light": freezeTermrecTheme(toTermrecTheme(UPLIGHT_LIGHT, {
     name: "minimal-light",
-    mode: "light",
     bg: "#ffffff",
     fg: "#101216",
     cursor: "#101216",
@@ -33,14 +42,7 @@ export const BUILTIN_THEMES = Object.freeze({
     chromeBg: "#fafafa",
     muted: "#52525b",
     fontFamily: DEFAULT_FONT_FAMILY,
-    fontSize: 14,
-    palette: Object.freeze([
-      "#101216", "#dc2626", "#16a34a", "#ca8a04",
-      "#2563eb", "#9333ea", "#0891b2", "#4b5563",
-      "#71717a", "#ef4444", "#22c55e", "#eab308",
-      "#3b82f6", "#a855f7", "#06b6d4", "#101216",
-    ]),
-  }),
+  })),
   nord: Object.freeze({
     name: "nord",
     mode: "dark",
@@ -167,6 +169,18 @@ export function resolveTheme(themeInput) {
 
   if (typeof themeInput === "string") {
     const key = themeInput.trim().toLowerCase();
+    if (key === "uplight-dark") {
+      return { ...BUILTIN_THEMES["uplight-dark"], palette: [...BUILTIN_THEMES["uplight-dark"].palette] };
+    }
+    if (key === "uplight-light") {
+      return { ...BUILTIN_THEMES["uplight-light"], palette: [...BUILTIN_THEMES["uplight-light"].palette] };
+    }
+    if (key === "uplight-dusk" || key === "dusk") {
+      return { ...BUILTIN_THEMES["uplight-dusk"], palette: [...BUILTIN_THEMES["uplight-dusk"].palette] };
+    }
+    if (key === "uplight-paper" || key === "paper") {
+      return { ...BUILTIN_THEMES["uplight-paper"], palette: [...BUILTIN_THEMES["uplight-paper"].palette] };
+    }
     if (key === "dark" || key === "minimal-dark") {
       return { ...BUILTIN_THEMES["minimal-dark"], palette: [...BUILTIN_THEMES["minimal-dark"].palette] };
     }

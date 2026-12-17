@@ -7,6 +7,7 @@ import path
 import json
 import term
 import process
+import uplightDarkSpec, uplightDarkSpecPalette, uplightLightSpec, uplightLightSpecPalette, uplightDuskSpec, uplightDuskSpecPalette, uplightPaperSpec, uplightPaperSpecPalette from uplight_themes
 
 class TermTheme {
     name: str
@@ -115,24 +116,32 @@ func parsePuttyTriple(val: str) -> str {
     return rgbToHex(r, g, b)
 }
 
+func themeFromUpLightSpec(spec: List<str>, pal: List<str>) -> TermTheme {
+    return TermTheme(spec[0], "uplight", spec[1], spec[2], spec[3], spec[4], spec[5], "Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", 14, pal)
+}
+
+func themeUpLightDark() -> TermTheme {
+    return themeFromUpLightSpec(uplightDarkSpec(), uplightDarkSpecPalette())
+}
+
+func themeUpLightLight() -> TermTheme {
+    return themeFromUpLightSpec(uplightLightSpec(), uplightLightSpecPalette())
+}
+
+func themeUpLightDusk() -> TermTheme {
+    return themeFromUpLightSpec(uplightDuskSpec(), uplightDuskSpecPalette())
+}
+
+func themeUpLightPaper() -> TermTheme {
+    return themeFromUpLightSpec(uplightPaperSpec(), uplightPaperSpecPalette())
+}
+
 func themeMinimalDark() -> TermTheme {
-    pal = [
-        "#111111", "#ef4444", "#22c55e", "#eab308",
-        "#60a5fa", "#c084fc", "#22d3ee", "#e5e7eb",
-        "#6b7280", "#f87171", "#4ade80", "#facc15",
-        "#93c5fd", "#d8b4fe", "#67e8f9", "#ffffff"
-    ]
-    return TermTheme("minimal-dark", "builtin", "#000000", "#ffffff", "#ffffff", "#262626", "#111111", "Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", 14, pal)
+    return TermTheme("minimal-dark", "builtin", "#000000", "#ffffff", "#ffffff", "#262626", "#111111", "Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", 14, uplightDarkSpecPalette())
 }
 
 func themeMinimalLight() -> TermTheme {
-    pal = [
-        "#101216", "#dc2626", "#16a34a", "#ca8a04",
-        "#2563eb", "#9333ea", "#0891b2", "#4b5563",
-        "#71717a", "#ef4444", "#22c55e", "#eab308",
-        "#3b82f6", "#a855f7", "#06b6d4", "#101216"
-    ]
-    return TermTheme("minimal-light", "builtin", "#ffffff", "#101216", "#101216", "#eaeaea", "#fafafa", "Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", 14, pal)
+    return TermTheme("minimal-light", "builtin", "#ffffff", "#101216", "#101216", "#eaeaea", "#fafafa", "Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", 14, uplightLightSpecPalette())
 }
 
 func themeNord() -> TermTheme {
@@ -166,11 +175,15 @@ func themeTokyoNight() -> TermTheme {
 }
 
 func themeBuiltinNames() -> List<str> {
-    return ["minimal-dark", "minimal-light", "nord", "dracula", "tokyo-night"]
+    return ["uplight-dark", "uplight-light", "uplight-dusk", "uplight-paper", "minimal-dark", "minimal-light", "nord", "dracula", "tokyo-night"]
 }
 
 func themeByName(name: str) -> TermTheme? {
     q = name.toLower().trim()
+    if q == "uplight-dark" { return themeUpLightDark() }
+    if q == "uplight-light" { return themeUpLightLight() }
+    if q == "uplight-dusk" || q == "dusk" { return themeUpLightDusk() }
+    if q == "uplight-paper" || q == "paper" { return themeUpLightPaper() }
     if q == "minimal-dark" || q == "dark" { return themeMinimalDark() }
     if q == "minimal-light" || q == "light" { return themeMinimalLight() }
     if q == "nord" { return themeNord() }

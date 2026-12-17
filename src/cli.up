@@ -120,7 +120,7 @@ func cliPrintHelp() {
     print("  " + term.yellow("--max-idle <sec>") + "         cap idle gaps in seconds (default: 2.0, 0=none)")
     print("  " + term.yellow("--record-input") + "           also capture raw input events in .cast files")
     print("  " + term.yellow("--fps <n>") + "                target keyframe cadence 5..60 (default: 30)")
-    print("  " + term.yellow("--theme <name|auto>") + "      auto, minimal-dark, minimal-light, nord, dracula, tokyo-night")
+    print("  " + term.yellow("--theme <name|auto>") + "      auto, uplight-dark, uplight-light, uplight-dusk, uplight-paper, minimal-dark, minimal-light, nord, dracula, tokyo-night")
     print("  " + term.yellow("--cols <n> --rows <n>") + "    terminal size (default: current TTY or 80x24)")
     print("  " + term.yellow("--font <face>") + "            override font family")
     print("  " + term.yellow("--font-size <px>") + "         override font size (10..28)")

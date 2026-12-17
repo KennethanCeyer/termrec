@@ -1,4 +1,8 @@
 export type BuiltinThemeName =
+  | "uplight-dark"
+  | "uplight-light"
+  | "uplight-dusk"
+  | "uplight-paper"
   | "minimal-dark"
   | "minimal-light"
   | "dark"

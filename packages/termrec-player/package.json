@@ -1,7 +1,7 @@
 {
   "name": "@kennethanceyer/termrec-player",
-  "version": "0.1.2",
-  "description": "Zero-dependency asciicast v2 (.cast) parser, VT/ANSI emulator, and interactive flat monochrome terminal player for termrec",
+  "version": "0.1.3",
+  "description": "Zero-dependency asciicast v2 (.cast) parser, VT/ANSI emulator, and interactive flat monochrome terminal player for termrec with UpLight theme integration",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
@@ -13,6 +13,9 @@
       "require": "./dist/index.cjs",
       "default": "./dist/index.cjs"
     }
+  },
+  "dependencies": {
+    "@kennethanceyer/uplight": "https://github.com/KennethanCeyer/uplight/releases/download/v0.1.0/kennethanceyer-uplight-0.1.0.tgz"
   },
   "files": [
     "dist",
