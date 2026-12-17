@@ -29,11 +29,11 @@ func reRmDir(p: str) {
 }
 
 test "rasterComposeNfdHangul and rasterFrame handle macOS NFD Hangul Jamo clusters and non-Hangul fallbacks" {
-    # 3-jamo L + V + T -> U+D55C
+    # 3-jamo L + V + T -> U+D55C (한)
     nfdHan = chr(0x1112) + chr(0x1161) + chr(0x11AB)
     assertEq(rasterComposeNfdHangul(nfdHan), 0xD55C)
 
-    # 2-jamo L + V -> U+D558
+    # 2-jamo L + V -> U+D558 (하)
     nfdHa = chr(0x1112) + chr(0x1161)
     assertEq(rasterComposeNfdHangul(nfdHa), 0xD558)
 
