@@ -7,7 +7,7 @@ import time
 import io
 import term
 import TermTheme, themeDetect, themeByName, themeBuiltinNames from theme
-import CastRecording, castSave, castLoad, castRecordSession, castParseScriptSteps, castRunScripted, castBuildFrames from cast
+import CastRecording, castSave, castLoad, castRecordSession, castParseScriptSteps, castRunScripted, castBuildFrames, castTrim from cast
 import SplitPaneSpec, SplitNode, splitParsePaneArg, splitNormDir, splitBuildSimple, splitParseDsl, splitParseJson, splitRecordSession from split
 import svgWriteFile from svg
 import gifWriteFile from gif
@@ -80,21 +80,29 @@ func cliResolveTheme(themeArg: str, fontOverride: str, fontSizeOverride: int) ->
     return th
 }
 
-func cliExportRecordingWithFps(rec: CastRecording, theme: TermTheme, outPath: str, fmt: str, scale: int, speed: float, showChrome: bool, minFrameMs: int) -> bool {
-    if fmt == "cast" {
-        return castSave(rec, outPath)
+func cliExportRecordingWindow(rec: CastRecording, theme: TermTheme, outPath: str, fmt: str, scale: int, speed: float, showChrome: bool, minFrameMs: int, startMs: int, endMs: int, maxIdleMs: int) -> bool {
+    workRec = rec
+    if startMs > 0 || endMs > 0 || maxIdleMs > 0 {
+        workRec = castTrim(rec, theme, startMs, endMs, maxIdleMs)
     }
-    frames = castBuildFrames(rec, theme, speed, minFrameMs, 1800)
+    if fmt == "cast" {
+        return castSave(workRec, outPath)
+    }
+    frames = castBuildFrames(workRec, theme, speed, minFrameMs, 1800)
     if fmt == "svg" {
-        return svgWriteFile(frames, theme, rec.title, showChrome, outPath)
+        return svgWriteFile(frames, theme, workRec.title, showChrome, outPath)
     }
     if fmt == "gif" {
         return gifWriteFile(frames, theme, scale, showChrome, outPath)
     }
     if fmt == "webp" {
-        return webpWriteFileWithTitle(frames, theme, rec.title, scale, showChrome, outPath)
+        return webpWriteFileWithTitle(frames, theme, workRec.title, scale, showChrome, outPath)
     }
     return false
+}
+
+func cliExportRecordingWithFps(rec: CastRecording, theme: TermTheme, outPath: str, fmt: str, scale: int, speed: float, showChrome: bool, minFrameMs: int) -> bool {
+    return cliExportRecordingWindow(rec, theme, outPath, fmt, scale, speed, showChrome, minFrameMs, 0, 0, 0)
 }
 
 func cliExportRecording(rec: CastRecording, theme: TermTheme, outPath: str, fmt: str, scale: int, speed: float, showChrome: bool) -> bool {
@@ -126,6 +134,7 @@ func cliPrintHelp() {
     print("  " + term.yellow("--font-size <px>") + "         override font size (10..28)")
     print("  " + term.yellow("--scale <1|2>") + "            HiDPI pixel scale for gif/webp (default: 2)")
     print("  " + term.yellow("--speed <float>") + "          playback speed multiplier (default: 1.0)")
+    print("  " + term.yellow("--start <sec> --end <sec>") + " trim render/export to a time window in seconds")
     print("  " + term.yellow("--title <text>") + "           window title bar label")
     print("  " + term.yellow("--format <svg|gif|webp|cast>") + " explicit output format override")
     print("  " + term.yellow("--script <file>") + "          record scripted commands line-by-line in a PTY")
@@ -431,6 +440,9 @@ func cliCmdRender(args: List<str>) -> int {
     fmtArg = ""
     showChrome = true
     minFrameMs = 33
+    startMs = 0
+    endMs = 0
+    maxIdleMs = 0
 
     i = 1
     while i < len(args) {
@@ -441,6 +453,21 @@ func cliCmdRender(args: List<str>) -> int {
         else if a == "--font-size" && i + 1 < len(args) { fontSz = args[i + 1].toInt(); i += 2 }
         else if a == "--scale" && i + 1 < len(args) { scale = args[i + 1].toInt(); i += 2 }
         else if a == "--speed" && i + 1 < len(args) { speed = args[i + 1].toFloat(); i += 2 }
+        else if a == "--start" && i + 1 < len(args) {
+            sF = args[i + 1].toFloat()
+            if sF > 0.0 { startMs = int(sF * 1000.0 + 0.5) }
+            i += 2
+        }
+        else if a == "--end" && i + 1 < len(args) {
+            eF = args[i + 1].toFloat()
+            if eF > 0.0 { endMs = int(eF * 1000.0 + 0.5) }
+            i += 2
+        }
+        else if (a == "--max-idle" || a == "--idle-time-limit") && i + 1 < len(args) {
+            mF = args[i + 1].toFloat()
+            if mF > 0.0 { maxIdleMs = int(mF * 1000.0 + 0.5) }
+            i += 2
+        }
         else if a == "--title" && i + 1 < len(args) { titleOv = args[i + 1]; i += 2 }
         else if a == "--format" && i + 1 < len(args) { fmtArg = args[i + 1]; i += 2 }
         else if a == "--fps" && i + 1 < len(args) {
@@ -459,7 +486,11 @@ func cliCmdRender(args: List<str>) -> int {
     }
 
     if inPath == "" || outPath == "" {
-        print(term.red("err") + "  usage: termrec render <in.cast> <out.svg|gif|webp>")
+        print(term.red("err") + "  usage: termrec render <in.cast> <out.svg|gif|webp|cast>")
+        return 1
+    }
+    if endMs > 0 && endMs < startMs {
+        print(term.red("err") + "  invalid time window: --end must be >= --start")
         return 1
     }
     th = cliResolveTheme(themeArg, fontOv, fontSz)
@@ -473,7 +504,7 @@ func cliCmdRender(args: List<str>) -> int {
     fmt = cliInferFormat(outPath, fmtArg)
     outDir = path.dir(outPath)
     if outDir != "" && outDir != "." { file.mkdirAll(outDir) }
-    ok = cliExportRecordingWithFps(rec, th, outPath, fmt, scale, speed, showChrome, minFrameMs)
+    ok = cliExportRecordingWindow(rec, th, outPath, fmt, scale, speed, showChrome, minFrameMs, startMs, endMs, maxIdleMs)
     if !ok {
         print(term.red("err") + "  failed to render " + fmt + " to " + outPath)
         return 1

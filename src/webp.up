@@ -65,9 +65,18 @@ func webpHexChar(v: int) -> str {
 }
 
 func webpJsonStr(s: str) -> str {
+    n = len(s)
+    needsEsc = false
+    for i in range(n) {
+        b = s.byteAt(i)
+        if b == 34 || b == 92 || b < 32 {
+            needsEsc = true
+            break
+        }
+    }
+    if !needsEsc { return "\"" + s + "\"" }
     sb = StrBuf()
     sb.append("\"")
-    n = len(s)
     for i in range(n) {
         b = s.byteAt(i)
         if b == 34 { sb.append("\\\"") }
@@ -223,7 +232,7 @@ func webpSerializeFramesJson(frames: List<VtFrame>, theme: TermTheme, title: str
                             if bgn == "" { fgn = theme.bg }
                             else { fgn = bgn }
                         }
-                        if fgn == fg0 && (atn & 15) == (at0 & 15) {
+                        if fgn == fg0 && (atn & 47) == (at0 & 47) {
                             run.append(gn)
                             c += 1
                         } else {
@@ -235,7 +244,7 @@ func webpSerializeFramesJson(frames: List<VtFrame>, theme: TermTheme, title: str
                 spFirst = false
                 wideFlag = 0
                 if isWide0 { wideFlag = 1 }
-                sb.append("[" + str(r) + "," + str(cStart) + "," + str(at0 & 15) + "," + str(wideFlag) + "," + webpJsonStr(fg0) + "," + webpJsonStr(run.str()) + "]")
+                sb.append("[" + str(r) + "," + str(cStart) + "," + str(at0 & 47) + "," + str(wideFlag) + "," + webpJsonStr(fg0) + "," + webpJsonStr(run.str()) + "]")
             }
         }
         sb.append("]}")
@@ -448,71 +457,96 @@ BOX_ARMS = {
 
 rendered = []
 durations = []
+row_cache = {}
+row_h_px = max(1, int(round(line_h)))
 
 for fr in spec["frames"]:
     img = base.copy()
-    dr = ImageDraw.Draw(img)
 
-    # 1. Cell backgrounds
-    for r, c, span, bg_hex in fr["bgs"]:
-        x0 = pad_x + c * char_w
-        y0 = chrome_h + pad_y + r * line_h
-        dr.rectangle([x0, y0, x0 + span * char_w, y0 + line_h], fill=(*hex_rgb(bg_hex), 255))
+    # Group backgrounds and spans by row so unchanged rows reuse cached rasterized strips
+    row_bgs = {}
+    for item in fr["bgs"]:
+        row_bgs.setdefault(item[0], []).append(tuple(item[1:]))
+    row_spans = {}
+    for item in fr["spans"]:
+        row_spans.setdefault(item[0], []).append(tuple(item[1:]))
 
-    # 2. Foreground text & box-drawing runs
-    for r, c_start, attr, is_wide, fg_hex, text in fr["spans"]:
-        fg_c = hex_rgb(fg_hex)
-        if (attr & 2) != 0:
-            fg_c = blend(fg_c, bg_rgb, 0.58)[:3]
-        fill_col = (*fg_c, 255)
+    active_rows = set(row_bgs.keys()) | set(row_spans.keys())
+    for r in sorted(active_rows):
+        bgs_r = tuple(row_bgs.get(r, ()))
+        spans_r = tuple(row_spans.get(r, ()))
+        r_key = (bgs_r, spans_r)
         y_top = chrome_h + pad_y + r * line_h
-        is_bold = (attr & 1) != 0
-        is_ital = (attr & 4) != 0
-        is_under = (attr & 8) != 0
-
-        if is_wide == 1:
-            x0 = pad_x + c_start * char_w
-            f_use = f_cjk_b if is_bold else f_cjk
-            gb = f_use.getbbox(text)
-            gw = gb[2] - gb[0]
-            gx = x0 + (2.0 * char_w - gw) * 0.5 - gb[0]
-            dr.text((gx, y_top + cjk_y_off), text, font=f_use, fill=fill_col)
-            if is_under:
-                uy = int(round(y_top + line_h - 2 * sc))
-                dr.line([(x0, uy), (x0 + 2.0 * char_w, uy)], fill=fill_col, width=sc)
-        else:
-            f_use = f_bold if is_bold else (f_ital if is_ital else f_reg)
-            cur_c = c_start
-            for ch in text:
-                x0 = pad_x + cur_c * char_w
-                arms = BOX_ARMS.get(ch)
-                if arms is not None:
-                    xm = int(round(x0 + char_w * 0.5))
-                    ym = int(round(y_top + line_h * 0.5))
-                    bw = max(1, sc)
-                    if arms[0]:
-                        dr.line([(x0, ym), (xm, ym)], fill=fill_col, width=bw)
-                    if arms[1]:
-                        dr.line([(xm, ym), (x0 + char_w + 0.5, ym)], fill=fill_col, width=bw)
-                    if arms[2]:
-                        dr.line([(xm, y_top), (xm, ym)], fill=fill_col, width=bw)
-                    if arms[3]:
-                        dr.line([(xm, ym), (xm, y_top + line_h)], fill=fill_col, width=bw)
-                elif ch == "\\u2588":
-                    dr.rectangle([x0, y_top + sc, x0 + char_w + 0.5, y_top + line_h - sc], fill=fill_col)
-                elif ch == "\\u2591":
-                    dim_fill = blend(fg_c, bg_rgb, 0.28)
-                    dr.rectangle([x0, y_top + sc, x0 + char_w + 0.5, y_top + line_h - sc], fill=dim_fill)
+        y_i = int(round(y_top))
+        strip = row_cache.get(r_key)
+        if strip is None:
+            strip = base.crop((0, y_i, w, min(h, y_i + row_h_px + 2)))
+            sdr = ImageDraw.Draw(strip)
+            for c, span, bg_hex in bgs_r:
+                x0 = pad_x + c * char_w
+                sdr.rectangle([x0, 0, x0 + span * char_w, line_h], fill=(*hex_rgb(bg_hex), 255))
+            for c_start, attr, is_wide, fg_hex, text in spans_r:
+                fg_c = hex_rgb(fg_hex)
+                if (attr & 2) != 0:
+                    fg_c = blend(fg_c, bg_rgb, 0.58)[:3]
+                fill_col = (*fg_c, 255)
+                is_bold = (attr & 1) != 0
+                is_ital = (attr & 4) != 0
+                is_under = (attr & 8) != 0
+                is_strike = (attr & 32) != 0
+                if is_wide == 1:
+                    x0 = pad_x + c_start * char_w
+                    f_use = f_cjk_b if is_bold else f_cjk
+                    gb = f_use.getbbox(text)
+                    gw = gb[2] - gb[0]
+                    gx = x0 + (2.0 * char_w - gw) * 0.5 - gb[0]
+                    sdr.text((gx, cjk_y_off), text, font=f_use, fill=fill_col)
+                    if is_under:
+                        uy = int(round(line_h - 2 * sc))
+                        sdr.line([(x0, uy), (x0 + 2.0 * char_w, uy)], fill=fill_col, width=sc)
+                    if is_strike:
+                        sy = int(round(line_h * 0.52))
+                        sdr.line([(x0, sy), (x0 + 2.0 * char_w, sy)], fill=fill_col, width=sc)
                 else:
-                    dr.text((x0, y_top + text_y_off), ch, font=f_use, fill=fill_col)
-                cur_c += 1
-            if is_under:
-                uy = int(round(y_top + line_h - 2 * sc))
-                x_start = pad_x + c_start * char_w
-                dr.line([(x_start, uy), (x_start + len(text) * char_w, uy)], fill=fill_col, width=sc)
+                    f_use = f_bold if is_bold else (f_ital if is_ital else f_reg)
+                    cur_c = c_start
+                    for ch in text:
+                        x0 = pad_x + cur_c * char_w
+                        arms = BOX_ARMS.get(ch)
+                        if arms is not None:
+                            xm = int(round(x0 + char_w * 0.5))
+                            ym = int(round(line_h * 0.5))
+                            bw = max(1, sc)
+                            if arms[0]:
+                                sdr.line([(x0, ym), (xm, ym)], fill=fill_col, width=bw)
+                            if arms[1]:
+                                sdr.line([(xm, ym), (x0 + char_w + 0.5, ym)], fill=fill_col, width=bw)
+                            if arms[2]:
+                                sdr.line([(xm, 0), (xm, ym)], fill=fill_col, width=bw)
+                            if arms[3]:
+                                sdr.line([(xm, ym), (xm, line_h)], fill=fill_col, width=bw)
+                        elif ch == "\\u2588":
+                            sdr.rectangle([x0, sc, x0 + char_w + 0.5, line_h - sc], fill=fill_col)
+                        elif ch == "\\u2591":
+                            dim_fill = blend(fg_c, bg_rgb, 0.28)
+                            sdr.rectangle([x0, sc, x0 + char_w + 0.5, line_h - sc], fill=dim_fill)
+                        else:
+                            sdr.text((x0, text_y_off), ch, font=f_use, fill=fill_col)
+                        cur_c += 1
+                    if is_under:
+                        uy = int(round(line_h - 2 * sc))
+                        x_start = pad_x + c_start * char_w
+                        sdr.line([(x_start, uy), (x_start + len(text) * char_w, uy)], fill=fill_col, width=sc)
+                    if is_strike:
+                        sy = int(round(line_h * 0.52))
+                        x_start = pad_x + c_start * char_w
+                        sdr.line([(x_start, sy), (x_start + len(text) * char_w, sy)], fill=fill_col, width=sc)
+            row_cache[r_key] = strip
+        img.paste(strip, (0, y_i))
 
     # 3. Cursor block (matching SVG opacity=0.78)
     if fr["cv"] and 0 <= fr["cr"] < rows and 0 <= fr["cc"] < cols:
+        dr = ImageDraw.Draw(img)
         cx = pad_x + fr["cc"] * char_w
         cy = chrome_h + pad_y + fr["cr"] * line_h + 2.0 * sc
         ch_h = line_h - 4.0 * sc
@@ -535,8 +569,9 @@ else:
         loop=0,
         lossless=True,
         method=4,
+        minimize_size=True,
         background=(0, 0, 0, 0),
-        disposal=2,
+        disposal=0,
     )
 """
     if file.writeAll(pyPath, pyScript) < 0 {
@@ -567,7 +602,7 @@ func webpWriteFileWithTitle(frames: List<VtFrame>, theme: TermTheme, title: str,
     if ffmpeg == "" { ffmpeg = "ffmpeg" }
     hasFf = webpHasCmd(ffmpeg)
     if hasFf {
-        cmd = webpExecBin(ffmpeg) + " -y -loglevel error -i " + webpShellQuote(tmpGif) + " -vcodec libwebp_anim -lossless 1 -compression_level 4 -loop 0 " + webpShellQuote(outPath) + webpNullRedir()
+        cmd = webpExecBin(ffmpeg) + " -y -loglevel error -i " + webpShellQuote(tmpGif) + " -vcodec libwebp_anim -lossless 1 -compression_level 1 -q:v 50 -loop 0 " + webpShellQuote(outPath) + webpNullRedir()
         rc = process.exec(cmd)
         if rc == 0 && file.exists(outPath) {
             file.remove(tmpGif)

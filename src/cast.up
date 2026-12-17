@@ -112,9 +112,18 @@ func castHexChar(v: int) -> str {
 
 func castJsonEscapeStr(s: str) -> str {
     # RFC 8259 compliant JSON string escaping: escapes all control bytes < 0x20 as \u00xx while preserving UTF-8
+    n = len(s)
+    needsEsc = false
+    for i in range(n) {
+        b = s.byteAt(i)
+        if b == 34 || b == 92 || b < 32 {
+            needsEsc = true
+            break
+        }
+    }
+    if !needsEsc { return "\"" + s + "\"" }
     sb = StrBuf()
     sb.append("\"")
-    n = len(s)
     for i in range(n) {
         b = s.byteAt(i)
         if b == 34 { sb.append("\\\"") }
@@ -659,6 +668,32 @@ func castRunScripted(steps: List<str>, cols: int, rows: int, title: str, theme: 
             curMs += 200
             continue
         }
+        if cmd.startsWith(":pause ") || cmd.startsWith(":sleep ") {
+            argStr = cmd.readN(7, len(cmd) - 7).toStr().trim()
+            pauseSec = argStr.toFloat()
+            if pauseSec > 0.0 {
+                addMs = clamp(int(pauseSec * 1000.0 + 0.5), 0, 30000)
+                curMs += addMs
+            }
+            continue
+        }
+        if cmd.startsWith(":typing-delay ") {
+            argStr = cmd.readN(14, len(cmd) - 14).toStr().trim()
+            newDelay = argStr.toInt()
+            if newDelay >= 5 && newDelay <= 2000 {
+                typeMs = newDelay
+            }
+            continue
+        }
+        if cmd.startsWith(":max-idle ") {
+            argStr = cmd.readN(10, len(cmd) - 10).toStr().trim()
+            capSec = argStr.toFloat()
+            if capSec > 0.0 {
+                capMs = int(capSec * 1000.0 + 0.5)
+                if holdMs > capMs { holdMs = capMs }
+            }
+            continue
+        }
         rec.addEvent(curMs, promptPrefix)
         curMs += 180
         # Type command character-by-character (stepping by full UTF-8 codepoint) with semantic highlighting
@@ -776,7 +811,97 @@ func castRunScripted(steps: List<str>, cols: int, rows: int, title: str, theme: 
     return rec
 }
 
-func castBuildFrames(rec: CastRecording, theme: TermTheme, speed: float, minFrameMs: int, endHoldMs: int) -> List<VtFrame> {
+func castCopyMeta(rec: CastRecording, theme: TermTheme) -> CastRecording {
+    out = CastRecording(rec.cols, rec.rows, rec.title, theme)
+    out.themeName = rec.themeName
+    out.themeBg = rec.themeBg
+    out.themeFg = rec.themeFg
+    out.fontFamily = rec.fontFamily
+    out.fontSize = rec.fontSize
+    return out
+}
+
+func castClampIdle(rec: CastRecording, theme: TermTheme, maxIdleMs: int) -> CastRecording {
+    if maxIdleMs <= 0 { return rec }
+    out = castCopyMeta(rec, theme)
+    prevRaw = 0
+    accMs = 0
+    for i in range(len(rec.events)) {
+        ev = rec.events[i]
+        delta = ev.timeMs - prevRaw
+        if delta < 0 { delta = 0 }
+        if delta > maxIdleMs { delta = maxIdleMs }
+        accMs += delta
+        if ev.timeMs > prevRaw { prevRaw = ev.timeMs }
+        out.addEvent(accMs, ev.data)
+    }
+    prevIn = 0
+    accIn = 0
+    for i in range(len(rec.inputEvents)) {
+        ev = rec.inputEvents[i]
+        delta = ev.timeMs - prevIn
+        if delta < 0 { delta = 0 }
+        if delta > maxIdleMs { delta = maxIdleMs }
+        accIn += delta
+        if ev.timeMs > prevIn { prevIn = ev.timeMs }
+        out.addInputEvent(accIn, ev.data)
+    }
+    prevRes = 0
+    accRes = 0
+    for i in range(len(rec.resizeEvents)) {
+        ev = rec.resizeEvents[i]
+        delta = ev.timeMs - prevRes
+        if delta < 0 { delta = 0 }
+        if delta > maxIdleMs { delta = maxIdleMs }
+        accRes += delta
+        if ev.timeMs > prevRes { prevRes = ev.timeMs }
+        out.resizeEvents.push(CastEvent(accRes, ev.data))
+    }
+    return out
+}
+
+func castTrim(rec: CastRecording, theme: TermTheme, startMs: int, endMs: int, maxIdleMs: int) -> CastRecording {
+    sMs = startMs
+    if sMs < 0 { sMs = 0 }
+    eMs = endMs
+    out = castCopyMeta(rec, theme)
+
+    # Bootstrap terminal state accumulated before startMs into t=0
+    preBuf = StrBuf()
+    for i in range(len(rec.events)) {
+        ev = rec.events[i]
+        if ev.timeMs < sMs {
+            preBuf.append(ev.data)
+        } else if eMs <= 0 || ev.timeMs <= eMs {
+            if preBuf.len() > 0 {
+                out.addEvent(0, preBuf.str())
+                preBuf = StrBuf()
+            }
+            out.addEvent(ev.timeMs - sMs, ev.data)
+        }
+    }
+    if preBuf.len() > 0 {
+        out.addEvent(0, preBuf.str())
+    }
+    for i in range(len(rec.inputEvents)) {
+        ev = rec.inputEvents[i]
+        if ev.timeMs >= sMs && (eMs <= 0 || ev.timeMs <= eMs) {
+            out.addInputEvent(ev.timeMs - sMs, ev.data)
+        }
+    }
+    for i in range(len(rec.resizeEvents)) {
+        ev = rec.resizeEvents[i]
+        if ev.timeMs >= sMs && (eMs <= 0 || ev.timeMs <= eMs) {
+            out.resizeEvents.push(CastEvent(ev.timeMs - sMs, ev.data))
+        }
+    }
+    if maxIdleMs > 0 {
+        return castClampIdle(out, theme, maxIdleMs)
+    }
+    return out
+}
+
+func castBuildFramesWindow(rec: CastRecording, theme: TermTheme, speed: float, minFrameMs: int, endHoldMs: int, startMs: int, endMs: int) -> List<VtFrame> {
     vt = VtScreen(rec.cols, rec.rows, theme)
     spd = speed
     if spd <= 0.0 { spd = 1.0 }
@@ -784,24 +909,40 @@ func castBuildFrames(rec: CastRecording, theme: TermTheme, speed: float, minFram
     if minGap <= 0 { minGap = 33 }
     tailHold = endHoldMs
     if tailHold <= 0 { tailHold = 1600 }
+    sMs = startMs
+    if sMs < 0 { sMs = 0 }
+    eMs = endMs
 
     frames = List<VtFrame>()
-    if len(rec.events) == 0 {
+    nEv = len(rec.events)
+    if nEv == 0 {
         f0 = vt.snapshot(0)
         f0.durationMs = tailHold
         frames.push(f0)
         return frames
     }
 
-    # Coalesce events within minGap into clean keyframes and deduplicate identical screen states
-    nEv = len(rec.events)
+    # Replay pre-window events silently so the opening frame reflects live screen state at startMs
     i = 0
+    if sMs > 0 {
+        while i < nEv && rec.events[i].timeMs < sMs {
+            vt.feed(rec.events[i].data)
+            i += 1
+        }
+        frames.push(vt.snapshot(0))
+    }
+
+    # Coalesce events within minGap into clean keyframes and deduplicate identical screen states
     while i < nEv {
-        tScaled = int(float(rec.events[i].timeMs) / spd)
+        if eMs > 0 && rec.events[i].timeMs > eMs { break }
+        tScaled = int(float(rec.events[i].timeMs - sMs) / spd)
+        if tScaled < 0 { tScaled = 0 }
         vt.feed(rec.events[i].data)
         j = i + 1
         while j < nEv {
-            tNext = int(float(rec.events[j].timeMs) / spd)
+            if eMs > 0 && rec.events[j].timeMs > eMs { break }
+            tNext = int(float(rec.events[j].timeMs - sMs) / spd)
+            if tNext < 0 { tNext = 0 }
             if tNext - tScaled < minGap {
                 vt.feed(rec.events[j].data)
                 j += 1
@@ -833,4 +974,8 @@ func castBuildFrames(rec: CastRecording, theme: TermTheme, speed: float, minFram
         }
     }
     return frames
+}
+
+func castBuildFrames(rec: CastRecording, theme: TermTheme, speed: float, minFrameMs: int, endHoldMs: int) -> List<VtFrame> {
+    return castBuildFramesWindow(rec, theme, speed, minFrameMs, endHoldMs, 0, 0)
 }

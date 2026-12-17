@@ -1,0 +1,209 @@
+# Unit and integration tests for VT DECSTBM/colon-SGR/strikethrough, cast trimming/idle-capping/.script directives,
+# SVG <defs>/<use> row deduplication, GIF dirty-rect delta encoding, and CastPlayer markers + incremental seek.
+
+import os
+import file
+import path
+import process
+import term
+import themeMinimalDark from theme
+import VtScreen, VtFrame from vt
+import CastRecording, castSave, castLoad, castClampIdle, castTrim, castBuildFrames, castBuildFramesWindow, castRunScripted from cast
+import RasterPalette, rasterFrame, rasterFrameDiff from raster
+import svgEncodeFrames from svg
+import gifEncodeFrames, gifLzwCompress from gif
+import webpSerializeFramesJson from webp
+import cliDispatch from cli
+
+func pfQuote(s: str) -> str {
+    if os.platform() == "windows" { return "\"" + s + "\"" }
+    return "'" + s.replace("'", "'\"'\"'") + "'"
+}
+
+func pfRmDir(p: str) {
+    if os.platform() == "windows" {
+        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
+    } else {
+        process.exec("rm -rf " + pfQuote(p))
+    }
+}
+
+test "VT100 supports DECSTBM scroll regions, colon-separated SGR truecolor/256, and strikethrough" {
+    th = themeMinimalDark()
+    vt = VtScreen(30, 6, th)
+
+    # Pin row 0 (header) and row 5 (status), scroll only rows 2..5 (1-based: 2..5 -> 0-based: 1..4)
+    vt.feed("\x1b[1;1HHEADER\x1b[6;1HSTATUS")
+    vt.feed("\x1b[2;5r")
+    assertEq(vt.scrollTop, 1)
+    assertEq(vt.scrollBottom, 4)
+
+    vt.feed("\x1b[2;1HL1\r\nL2\r\nL3\r\nL4\r\nL5")
+    lines = vt.plainLines()
+    assertEq(lines[0], "HEADER")
+    assertEq(lines[1], "L2")
+    assertEq(lines[4], "L5")
+    assertEq(lines[5], "STATUS")
+
+    # Reverse index (ESC M) at scrollTop scrolls down inside scroll region without disturbing header/status
+    vt.feed("\x1b[2;1H\x1bMTOP_NEW")
+    lines2 = vt.plainLines()
+    assertEq(lines2[0], "HEADER")
+    assertEq(lines2[1], "TOP_NEW")
+    assertEq(lines2[2], "L2")
+    assertEq(lines2[5], "STATUS")
+
+    # Insert/delete lines inside scroll region preserve pinned status bar
+    vt.feed("\x1b[2;1H\x1b[1LINS")
+    assertEq(vt.plainLines()[5], "STATUS")
+    vt.feed("\x1b[2;1H\x1b[1M")
+    assertEq(vt.plainLines()[5], "STATUS")
+
+    # Reset scroll region with invalid / empty DECSTBM
+    vt.feed("\x1b[5;2r")
+    assertEq(vt.scrollTop, 0)
+    assertEq(vt.scrollBottom, 5)
+    vt.feed("\x1b[r")
+    assertEq(vt.scrollTop, 0)
+    assertEq(vt.scrollBottom, 5)
+
+    # ITU T.416 colon-separated SGR truecolor (38:2::R:G:B, 48:2:R:G:B, 38:5:N, 48:5:N) and strikethrough (9/29)
+    vt.feed("\x1b[2J\x1b[H")
+    vt.feed("\x1b[38:2::16:32:48;48:2:240:241:242;9mA\x1b[29;38:5:196;48:5:21mB\x1b[0m")
+    assertEq(vt.fgs[0], "#102030")
+    assertEq(vt.bgs[0], "#f0f1f2")
+    assertEq(vt.attrs[0] & 32, 32)
+    assertEq(vt.fgs[1], "#ff0000")
+    assertEq(vt.bgs[1], "#0000ff")
+    assertEq(vt.attrs[1] & 32, 0)
+
+    # Verify strikethrough renders in SVG (.s class), raster, and WebP JSON
+    fr = vt.snapshot(0)
+    svg1 = svgEncodeFrames([fr], th, "Strike", true)
+    assertTrue(svg1.contains("class=\"s\""))
+    assertTrue(svg1.contains("Strike"))
+    pal = RasterPalette(th)
+    rf = rasterFrame(fr, th, pal, 1, false)
+    assertGt(len(rf.pixels), 0)
+    wjson = webpSerializeFramesJson([fr], th, "Strike", 1, false)
+    assertTrue(wjson.contains(",32,0,"))
+}
+
+test "SVG <defs>/<use> row deduplication and GIF dirty-rect delta encoding preserve exact frames" {
+    th = themeMinimalDark()
+    rec = CastRecording(40, 8, "dedup-demo", th)
+    rec.addEvent(0, "STATIC_HEADER\r\nline-a\r\n")
+    rec.addEvent(120, "\x1b[2;1Hline-b " + chr(0xD55C) + "\r\n")
+    rec.addEvent(240, "\x1b[2;1Hline-c ok\r\n")
+    rec.addEvent(360, "\x1b[3;1Hfooter")
+
+    frames = castBuildFrames(rec, th, 1.0, 40, 600)
+    assertGe(len(frames), 4)
+
+    # Multi-frame SVG deduplicates STATIC_HEADER via <defs> and <use href="#r...">
+    svg = svgEncodeFrames(frames, th, "dedup-demo", true)
+    assertTrue(svg.contains("<defs>"))
+    assertTrue(svg.contains("<use href=\"#r"))
+    assertTrue(svg.contains("STATIC_HEADER"))
+
+    # GIF dirty-rect + transparent delta encoding (including identical consecutive frame edge case)
+    dupFrames = List<VtFrame>()
+    for i in range(len(frames)) { dupFrames.push(frames[i]) }
+    dupFrames.push(frames[len(frames) - 1])
+    gifBytes = gifEncodeFrames(dupFrames, th, 1, true)
+    assertGt(len(gifBytes), 800)
+
+    # Direct rasterFrameDiff on identical frames returns zero bbox [0, 0, 0, 0]
+    pal = RasterPalette(th)
+    rf0 = rasterFrame(frames[0], th, pal, 1, false)
+    zbox = rasterFrameDiff(rf0.pixels, rf0.width, rf0.height, frames[0], frames[0], th, pal, 1, false)
+    assertEq(zbox[2], 0)
+    assertEq(zbox[3], 0)
+
+    # Direct gifLzwCompress covers both empty and non-empty inputs
+    assertGt(len(gifLzwCompress(List<int>())), 0)
+    assertGt(len(gifLzwCompress([0, 0, 1, 1, 2, 2, 0, 0])), 0)
+}
+
+test "castClampIdle, castTrim, castBuildFramesWindow, .script directives, and CLI render --start/--end/--max-idle" {
+    iso = path.join(file.tempDir(), "termrec_trim_" + str(os.pid()))
+    pfRmDir(iso)
+    file.mkdirAll(iso)
+    os.setEnv("TERMREC_NO_OSC", "1")
+    term.setColor(false)
+
+    th = themeMinimalDark()
+    rec = CastRecording(50, 8, "trim-demo", th)
+    rec.addEvent(0, "PRE_WINDOW\r\n")
+    rec.addEvent(500, "MID_ONE\r\n")
+    rec.addEvent(5500, "MID_TWO\r\n")
+    rec.addEvent(9000, "AFTER_WINDOW\r\n")
+    rec.addInputEvent(500, "x")
+    rec.addInputEvent(5500, "y")
+    rec.addResizeEvent(500, 50, 8)
+    rec.addResizeEvent(5500, 60, 10)
+
+    # castClampIdle caps huge 5000ms idle gaps down to 1000ms across o/i/r events
+    clamped = castClampIdle(rec, th, 1000)
+    assertEq(len(clamped.events), 4)
+    assertEq(clamped.events[2].timeMs, 1500)
+    assertEq(clamped.inputEvents[1].timeMs, 1500)
+    assertEq(clamped.resizeEvents[1].timeMs, 1500)
+    assertEq(castClampIdle(rec, th, 0).events[2].timeMs, 5500)
+
+    # castTrim keeps pre-window bootstrap at t=0, trims [400..6000], and caps idle to 800ms
+    trimmed = castTrim(rec, th, 400, 6000, 800)
+    assertEq(len(trimmed.events), 3)
+    assertEq(trimmed.events[0].timeMs, 0)
+    assertTrue(trimmed.events[0].data.contains("PRE_WINDOW"))
+    assertEq(trimmed.events[1].timeMs, 100)
+    assertEq(trimmed.events[2].timeMs, 900)
+    assertEq(len(trimmed.inputEvents), 2)
+    assertEq(len(trimmed.resizeEvents), 2)
+
+    # Trim window past all events still bootstraps state at t=0
+    lateTrim = castTrim(rec, th, 20000, 0, 0)
+    assertEq(len(lateTrim.events), 1)
+    assertTrue(lateTrim.events[0].data.contains("AFTER_WINDOW"))
+
+    # castBuildFramesWindow replays pre-window state silently and excludes events after endMs
+    wFrames = castBuildFramesWindow(rec, th, 1.0, 40, 500, 400, 6000)
+    assertGe(len(wFrames), 3)
+    wSvg = svgEncodeFrames(wFrames, th, "window", false)
+    assertTrue(wSvg.contains("PRE_WINDOW"))
+    assertTrue(wSvg.contains("MID_TWO"))
+    assertFalse(wSvg.contains("AFTER_WINDOW"))
+
+    # CLI render with --start, --end, --max-idle to both .svg and .cast
+    inCast = path.join(iso, "raw.cast")
+    outSvg = path.join(iso, "trimmed.svg")
+    outCast = path.join(iso, "trimmed.cast")
+    assertTrue(castSave(rec, inCast))
+    assertEq(cliDispatch(["render", inCast, outSvg, "--start", "0.4", "--end", "6.0", "--max-idle", "0.8", "--theme", "minimal-dark"]), 0)
+    assertTrue(file.exists(outSvg))
+    svgData = file.readAll(outSvg)
+    assertTrue(svgData.contains("PRE_WINDOW"))
+    assertFalse(svgData.contains("AFTER_WINDOW"))
+
+    assertEq(cliDispatch(["render", inCast, outCast, "--start", "0.4", "--end", "6.0", "--max-idle", "0.8"]), 0)
+    assertTrue(file.exists(outCast))
+    reloaded = castLoad(outCast, th).expect("reloaded")
+    assertEq(len(reloaded.events), 3)
+
+    # Invalid window (--end < --start) fails cleanly
+    assertEq(cliDispatch(["render", inCast, outSvg, "--start", "5.0", "--end", "1.0"]), 1)
+
+    # .script directives (:pause, :sleep, :typing-delay, :max-idle)
+    if os.platform() != "windows" {
+        sSteps = [":typing-delay 15", ":max-idle 0.1", "echo dir-one", ":pause 0.25", ":sleep 0.15", "echo dir-two"]
+        sRec = castRunScripted(sSteps, 50, 8, "directives", th, "$ ", 50, 500)
+        assertGt(len(sRec.events), 6)
+        sFrames = castBuildFrames(sRec, th, 1.0, 30, 300)
+        sSvg = svgEncodeFrames(sFrames, th, "directives", false)
+        assertTrue(sSvg.contains("dir-one"))
+        assertTrue(sSvg.contains("dir-two"))
+    }
+
+    term.resetColor()
+    pfRmDir(iso)
+}

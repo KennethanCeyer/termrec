@@ -1,12 +1,22 @@
 # Pure-CSS animated vector SVG encoder (zero JS, infinite resolution, GitHub README compatible)
+# Uses incremental row-change reuse and SVG <defs>/<use> row deduplication for compact, fast vector output.
 
 import file
 import TermTheme from theme
 import VtFrame from vt
 
 func svgEscapeXml(s: str) -> str {
-    sb = StrBuf()
     n = len(s)
+    needsEsc = false
+    for i in range(n) {
+        b = s.byteAt(i)
+        if b == 38 || b == 60 || b == 62 || b == 34 || b == 39 || (b < 32 && b != 9 && b != 10 && b != 13) {
+            needsEsc = true
+            break
+        }
+    }
+    if !needsEsc { return s }
+    sb = StrBuf()
     for i in range(n) {
         b = s.byteAt(i)
         if b == 38 { sb.append("&amp;") }
@@ -27,18 +37,130 @@ func svgFmtPct(p: float) -> str {
     return c.toFloat(3) + "%"
 }
 
-func svgCellEffectiveColors(fr: VtFrame, idx: int, theme: TermTheme) -> List<str> {
-    fg = fr.fgs[idx]
-    if fg == "" { fg = theme.fg }
-    bg = fr.bgs[idx]
+func svgCellBg(fr: VtFrame, idx: int, theme: TermTheme) -> str {
     at = fr.attrs[idx]
     if (at & 16) != 0 {
-        # Inverse video swaps fg and bg
-        realBg = bg
-        if realBg == "" { realBg = theme.bg }
-        return [realBg, fg]
+        fg = fr.fgs[idx]
+        if fg == "" { return theme.fg }
+        return fg
     }
-    return [fg, bg]
+    return fr.bgs[idx]
+}
+
+func svgCellFg(fr: VtFrame, idx: int, theme: TermTheme) -> str {
+    at = fr.attrs[idx]
+    if (at & 16) != 0 {
+        bg = fr.bgs[idx]
+        if bg == "" { return theme.bg }
+        return bg
+    }
+    fg = fr.fgs[idx]
+    if fg == "" { return theme.fg }
+    return fg
+}
+
+func svgRowsEqual(a: VtFrame, b: VtFrame, r: int, cols: int) -> bool {
+    base = r * cols
+    for c in range(cols) {
+        idx = base + c
+        if a.attrs[idx] != b.attrs[idx] || a.glyphs[idx] != b.glyphs[idx] || a.fgs[idx] != b.fgs[idx] || a.bgs[idx] != b.bgs[idx] {
+            return false
+        }
+    }
+    return true
+}
+
+func svgBuildRowContent(fr: VtFrame, r: int, cols: int, theme: TermTheme, padX: float, charW: float, lineH: float, fontSize: int, yTop: float) -> str {
+    base = r * cols
+    yBase = yTop + float(fontSize)
+    yTopS = yTop.toFloat(1)
+    yBaseS = yBase.toFloat(1)
+    lineHS = lineH.toFloat(1)
+
+    rb = StrBuf()
+
+    # 1. Background highlight spans
+    c = 0
+    while c < cols {
+        cellBg = svgCellBg(fr, base + c, theme)
+        if cellBg == "" {
+            c += 1
+            continue
+        }
+        cEnd = c + 1
+        while cEnd < cols {
+            if svgCellBg(fr, base + cEnd, theme) == cellBg { cEnd += 1 }
+            else { break }
+        }
+        rx = padX + float(c) * charW
+        rw = float(cEnd - c) * charW
+        rb.append("<rect x=\"" + rx.toFloat(1) + "\" y=\"" + yTopS + "\" width=\"" + rw.toFloat(1) + "\" height=\"" + lineHS + "\" fill=\"" + cellBg + "\"/>")
+        c = cEnd
+    }
+
+    # 2. Foreground text runs (trim trailing spaces, preserve internal spaces for clean copy-paste & wide-glyph grid alignment)
+    lastNonSpace = -1
+    for k in range(cols) {
+        g = fr.glyphs[base + k]
+        if (g != " " && g != "") || (fr.attrs[base + k] & 40) != 0 {
+            lastNonSpace = k
+        }
+    }
+    if lastNonSpace >= 0 {
+        c = 0
+        # Skip leading unstyled spaces before the first visible glyph
+        while c < lastNonSpace && fr.glyphs[base + c] == " " && (fr.attrs[base + c] & 40) == 0 {
+            c += 1
+        }
+        while c <= lastNonSpace {
+            g0 = fr.glyphs[base + c]
+            if g0 == "" {
+                c += 1
+                continue
+            }
+            fg0 = svgCellFg(fr, base + c, theme)
+            at0 = fr.attrs[base + c] & 47
+            cStart = c
+            isWide0 = (c + 1 < cols && fr.glyphs[base + c + 1] == "")
+            run = StrBuf()
+            run.append(g0)
+            if isWide0 {
+                # Emit wide glyphs at exact grid column so Hangul/CJK/Emoji and cursor stay aligned
+                c += 2
+            } else {
+                c += 1
+                while c <= lastNonSpace {
+                    gn = fr.glyphs[base + c]
+                    if gn == "" {
+                        c += 1
+                        continue
+                    }
+                    isWideN = (c + 1 < cols && fr.glyphs[base + c + 1] == "")
+                    if isWideN { break }
+                    if svgCellFg(fr, base + c, theme) == fg0 && (fr.attrs[base + c] & 47) == at0 {
+                        run.append(gn)
+                        c += 1
+                    } else {
+                        break
+                    }
+                }
+            }
+            xPos = padX + float(cStart) * charW
+            cls = ""
+            if (at0 & 1) != 0 { cls = cls + "b " }
+            if (at0 & 2) != 0 { cls = cls + "d " }
+            if (at0 & 4) != 0 { cls = cls + "i " }
+            if (at0 & 8) != 0 { cls = cls + "u " }
+            if (at0 & 32) != 0 { cls = cls + "s " }
+            clsS = ""
+            if cls != "" { clsS = " class=\"" + cls.trim() + "\"" }
+            fillS = ""
+            if fg0 != theme.fg { fillS = " fill=\"" + fg0 + "\"" }
+            rb.append("<text x=\"" + xPos.toFloat(1) + "\" y=\"" + yBaseS + "\"" + fillS + clsS + ">" + svgEscapeXml(run.str()) + "</text>")
+        }
+    }
+
+    return rb.str()
 }
 
 func svgEncodeFrames(frames: List<VtFrame>, theme: TermTheme, title: str, showChrome: bool) -> str {
@@ -58,48 +180,133 @@ func svgEncodeFrames(frames: List<VtFrame>, theme: TermTheme, title: str, showCh
     width = int(padX * 2.0 + float(cols) * charW + 0.5)
     height = int(chromeH + padY * 2.0 + float(rows) * lineH + 0.5)
 
+    nFrames = len(frames)
     totalMs = 0
-    for i in range(len(frames)) {
+    for i in range(nFrames) {
         d = frames[i].durationMs
         if d < 20 { d = 40 }
         totalMs += d
     }
     if totalMs <= 0 { totalMs = 1000 }
     totalSec = float(totalMs) / 1000.0
+    totalSecS = totalSec.toFloat(3)
 
     sb = StrBuf()
     hdrCss = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + str(width) + " " + str(height) + "\" width=\"" + str(width) + "\" height=\"" + str(height) + "\" role=\"img\" aria-label=\"" + svgEscapeXml(title) + "\">\n" +
         "<style>\n" +
-        "text { font-family: " + svgEscapeXml(theme.fontFamily) + "; font-size: " + str(fontSize) + "px; white-space: pre; }\n" +
-        ".b { font-weight: 600; } .d { opacity: 0.58; } .i { font-style: italic; } .u { text-decoration: underline; }\n"
+        "text { font-family: " + svgEscapeXml(theme.fontFamily) + "; font-size: " + str(fontSize) + "px; fill: " + theme.fg + "; white-space: pre; }\n" +
+        ".b { font-weight: 600; } .d { opacity: 0.58; } .i { font-style: italic; } .u { text-decoration: underline; } .s { text-decoration: line-through; }\n"
     sb.append(hdrCss)
 
-    if len(frames) > 1 {
+    if nFrames > 1 {
         sb.append(".fr { opacity: 0; }\n")
         accMs = 0
-        for fi in range(len(frames)) {
+        for fi in range(nFrames) {
             dur = frames[fi].durationMs
             if dur < 20 { dur = 40 }
             pStart = float(accMs) * 100.0 / float(totalMs)
             pEnd = float(accMs + dur) * 100.0 / float(totalMs)
             pPre = pStart - 0.001
             pOut = pEnd - 0.001
-            kf = StrBuf()
-            kf.append("@keyframes k" + str(fi) + " { ")
+            sb.append("@keyframes k" + str(fi) + " { ")
             if fi == 0 {
-                kf.append("0%, " + svgFmtPct(pOut) + " { opacity: 1; } " + svgFmtPct(pEnd) + ", 100% { opacity: 0; }")
-            } else if fi + 1 == len(frames) {
-                kf.append("0%, " + svgFmtPct(pPre) + " { opacity: 0; } " + svgFmtPct(pStart) + ", 100% { opacity: 1; }")
+                sb.append("0%, " + svgFmtPct(pOut) + " { opacity: 1; } " + svgFmtPct(pEnd) + ", 100% { opacity: 0; }")
+            } else if fi + 1 == nFrames {
+                sb.append("0%, " + svgFmtPct(pPre) + " { opacity: 0; } " + svgFmtPct(pStart) + ", 100% { opacity: 1; }")
             } else {
-                kf.append("0%, " + svgFmtPct(pPre) + " { opacity: 0; } " + svgFmtPct(pStart) + ", " + svgFmtPct(pOut) + " { opacity: 1; } " + svgFmtPct(pEnd) + ", 100% { opacity: 0; }")
+                sb.append("0%, " + svgFmtPct(pPre) + " { opacity: 0; } " + svgFmtPct(pStart) + ", " + svgFmtPct(pOut) + " { opacity: 1; } " + svgFmtPct(pEnd) + ", 100% { opacity: 0; }")
             }
-            kf.append(" }\n")
-            kf.append("#f" + str(fi) + " { animation: k" + str(fi) + " " + totalSec.toFloat(3) + "s linear infinite; }\n")
-            sb.append(kf.str())
+            sb.append(" }\n#f" + str(fi) + " { animation: k" + str(fi) + " " + totalSecS + "s linear infinite; }\n")
             accMs += dur
         }
     }
     sb.append("</style>\n")
+
+    # Single-frame fast path (inline absolute coordinates, zero <defs> overhead)
+    if nFrames == 1 {
+        sb.append("<rect x=\"0.5\" y=\"0.5\" width=\"" + str(width - 1) + "\" height=\"" + str(height - 1) + "\" rx=\"10\" fill=\"" + theme.bg + "\" stroke=\"" + theme.border + "\" stroke-width=\"1\"/>\n")
+        if showChrome {
+            chromeSvg = "<path d=\"M 1 10.5 Q 1 1 10.5 1 L " + str(width - 11) + " 1 Q " + str(width - 1) + " 1 " + str(width - 1) + " 10.5 L " + str(width - 1) + " 38 L 1 38 Z\" fill=\"" + theme.chromeBg + "\"/>\n" +
+                "<line x1=\"1\" y1=\"38\" x2=\"" + str(width - 1) + "\" y2=\"38\" stroke=\"" + theme.border + "\" stroke-width=\"1\"/>\n" +
+                "<circle cx=\"20\" cy=\"19\" r=\"4.5\" fill=\"" + theme.fg + "\" opacity=\"0.22\"/>\n" +
+                "<circle cx=\"35\" cy=\"19\" r=\"4.5\" fill=\"" + theme.fg + "\" opacity=\"0.22\"/>\n" +
+                "<circle cx=\"50\" cy=\"19\" r=\"4.5\" fill=\"" + theme.fg + "\" opacity=\"0.22\"/>\n"
+            sb.append(chromeSvg)
+            if title != "" {
+                tx = width // 2
+                sb.append("<text x=\"" + str(tx) + "\" y=\"23\" text-anchor=\"middle\" opacity=\"0.62\" font-size=\"12\">" + svgEscapeXml(title) + "</text>\n")
+            }
+        }
+        fr = frames[0]
+        sb.append("<g id=\"f0\">\n")
+        for r in range(rows) {
+            yTop = chromeH + padY + float(r) * lineH
+            rowSvg = svgBuildRowContent(fr, r, cols, theme, padX, charW, lineH, fontSize, yTop)
+            if rowSvg != "" {
+                sb.append(rowSvg + "\n")
+            }
+        }
+        if fr.cursorVisible && fr.curRow >= 0 && fr.curRow < rows && fr.curCol >= 0 && fr.curCol < cols {
+            cx = padX + float(fr.curCol) * charW
+            cy = chromeH + padY + float(fr.curRow) * lineH + 2.0
+            ch = lineH - 4.0
+            sb.append("<rect x=\"" + cx.toFloat(1) + "\" y=\"" + cy.toFloat(1) + "\" width=\"" + charW.toFloat(1) + "\" height=\"" + ch.toFloat(1) + "\" fill=\"" + theme.cursor + "\" opacity=\"0.78\"/>\n")
+        }
+        sb.append("</g>\n</svg>\n")
+        return sb.str()
+    }
+
+    # Multi-frame path: incrementally build relative-Y rows and deduplicate repeated rows into <defs>/<use>
+    rowPool = List<str>()
+    rowToIdx = Map<str, int>()
+    rowCounts = List<int>()
+    frameRowIds = listFill(nFrames * rows, -1)
+    prevRowIds = listFill(rows, -1)
+
+    for fi in range(nFrames) {
+        fr = frames[fi]
+        fBase = fi * rows
+        for r in range(rows) {
+            rid = -1
+            if fi > 0 && svgRowsEqual(fr, frames[fi - 1], r, cols) {
+                rid = prevRowIds[r]
+            } else {
+                content = svgBuildRowContent(fr, r, cols, theme, padX, charW, lineH, fontSize, 0.0)
+                if content != "" {
+                    if rowToIdx.has(content) {
+                        rid = rowToIdx[content]
+                    } else {
+                        rid = len(rowPool)
+                        rowPool.push(content)
+                        rowToIdx[content] = rid
+                        rowCounts.push(0)
+                    }
+                }
+            }
+            if rid >= 0 {
+                rowCounts[rid] = rowCounts[rid] + 1
+            }
+            frameRowIds[fBase + r] = rid
+            prevRowIds[r] = rid
+        }
+    }
+
+    # Emit shared rows (used >= 2 times across frames) once in <defs>
+    defIdMap = listFill(len(rowPool), -1)
+    nextDef = 0
+    hasDefs = false
+    for ri in range(len(rowPool)) {
+        if rowCounts[ri] >= 2 {
+            if !hasDefs {
+                sb.append("<defs>\n")
+                hasDefs = true
+            }
+            defIdMap[ri] = nextDef
+            sb.append("<g id=\"r" + str(nextDef) + "\">" + rowPool[ri] + "</g>\n")
+            nextDef += 1
+        }
+    }
+    if hasDefs { sb.append("</defs>\n") }
 
     # Minimal window frame (blog.sungmin.me / up aesthetic)
     sb.append("<rect x=\"0.5\" y=\"0.5\" width=\"" + str(width - 1) + "\" height=\"" + str(height - 1) + "\" rx=\"10\" fill=\"" + theme.bg + "\" stroke=\"" + theme.border + "\" stroke-width=\"1\"/>\n")
@@ -112,101 +319,33 @@ func svgEncodeFrames(frames: List<VtFrame>, theme: TermTheme, title: str, showCh
         sb.append(chromeSvg)
         if title != "" {
             tx = width // 2
-            sb.append("<text x=\"" + str(tx) + "\" y=\"23\" text-anchor=\"middle\" fill=\"" + theme.fg + "\" opacity=\"0.62\" font-size=\"12\">" + svgEscapeXml(title) + "</text>\n")
+            sb.append("<text x=\"" + str(tx) + "\" y=\"23\" text-anchor=\"middle\" opacity=\"0.62\" font-size=\"12\">" + svgEscapeXml(title) + "</text>\n")
         }
     }
 
-    # Emit frames with run-length style coalescing for compact vector output
-    for fi in range(len(frames)) {
+    # Precompute row Y offsets
+    rowYVals = List<float>()
+    rowYStrs = List<str>()
+    for r in range(rows) {
+        yTop = chromeH + padY + float(r) * lineH
+        rowYVals.push(yTop)
+        rowYStrs.push(yTop.toFloat(1))
+    }
+
+    for fi in range(nFrames) {
         fr = frames[fi]
-        clsAttr = ""
-        if len(frames) > 1 { clsAttr = " class=\"fr\"" }
-        sb.append("<g id=\"f" + str(fi) + "\"" + clsAttr + ">\n")
-
+        fBase = fi * rows
+        sb.append("<g id=\"f" + str(fi) + "\" class=\"fr\">\n")
         for r in range(rows) {
-            base = r * cols
-            yTop = chromeH + padY + float(r) * lineH
-            yBase = yTop + float(fontSize)
-
-            # 1. Background highlight spans
-            c = 0
-            while c < cols {
-                eff = svgCellEffectiveColors(fr, base + c, theme)
-                cellBg = eff[1]
-                if cellBg == "" {
-                    c += 1
-                    continue
-                }
-                cEnd = c + 1
-                while cEnd < cols {
-                    eff2 = svgCellEffectiveColors(fr, base + cEnd, theme)
-                    if eff2[1] == cellBg { cEnd += 1 }
-                    else { break }
-                }
-                rx = padX + float(c) * charW
-                rw = float(cEnd - c) * charW
-                sb.append("<rect x=\"" + rx.toFloat(1) + "\" y=\"" + yTop.toFloat(1) + "\" width=\"" + rw.toFloat(1) + "\" height=\"" + lineH.toFloat(1) + "\" fill=\"" + cellBg + "\"/>\n")
-                c = cEnd
-            }
-
-            # 2. Foreground text runs (skip trailing spaces for compact SVG)
-            lastNonSpace = -1
-            for k in range(cols) {
-                g = fr.glyphs[base + k]
-                if g != " " && g != "" { lastNonSpace = k }
-            }
-            if lastNonSpace >= 0 {
-                lineBuf = StrBuf()
-                c = 0
-                while c <= lastNonSpace {
-                    g0 = fr.glyphs[base + c]
-                    if g0 == "" {
-                        c += 1
-                        continue
-                    }
-                    eff = svgCellEffectiveColors(fr, base + c, theme)
-                    fg0 = eff[0]
-                    at0 = fr.attrs[base + c] & 15
-                    cStart = c
-                    isWide0 = (c + 1 < cols && fr.glyphs[base + c + 1] == "")
-                    run = StrBuf()
-                    run.append(g0)
-                    if isWide0 {
-                        # Emit wide glyphs at exact grid column so Hangul/CJK/Emoji and cursor stay aligned
-                        c += 2
-                    } else {
-                        c += 1
-                        while c <= lastNonSpace {
-                            gn = fr.glyphs[base + c]
-                            if gn == "" {
-                                c += 1
-                                continue
-                            }
-                            isWideN = (c + 1 < cols && fr.glyphs[base + c + 1] == "")
-                            if isWideN { break }
-                            effn = svgCellEffectiveColors(fr, base + c, theme)
-                            if effn[0] == fg0 && (fr.attrs[base + c] & 15) == at0 {
-                                run.append(gn)
-                                c += 1
-                            } else {
-                                break
-                            }
-                        }
-                    }
-                    xPos = padX + float(cStart) * charW
-                    cls = ""
-                    if (at0 & 1) != 0 { cls = cls + "b " }
-                    if (at0 & 2) != 0 { cls = cls + "d " }
-                    if (at0 & 4) != 0 { cls = cls + "i " }
-                    if (at0 & 8) != 0 { cls = cls + "u " }
-                    clsS = ""
-                    if cls != "" { clsS = " class=\"" + cls.trim() + "\"" }
-                    lineBuf.append("<text x=\"" + xPos.toFloat(1) + "\" y=\"" + yBase.toFloat(1) + "\" fill=\"" + fg0 + "\"" + clsS + ">" + svgEscapeXml(run.str()) + "</text>")
-                }
-                sb.append(lineBuf.str() + "\n")
+            rid = frameRowIds[fBase + r]
+            if rid < 0 { continue }
+            did = defIdMap[rid]
+            if did >= 0 {
+                sb.append("<use href=\"#r" + str(did) + "\" y=\"" + rowYStrs[r] + "\"/>\n")
+            } else {
+                sb.append(svgBuildRowContent(fr, r, cols, theme, padX, charW, lineH, fontSize, rowYVals[r]) + "\n")
             }
         }
-
         if fr.cursorVisible && fr.curRow >= 0 && fr.curRow < rows && fr.curCol >= 0 && fr.curCol < cols {
             cx = padX + float(fr.curCol) * charW
             cy = chromeH + padY + float(fr.curRow) * lineH + 2.0

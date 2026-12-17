@@ -148,6 +148,9 @@ class VtScreen {
     altAttrs: List<int>
     altRow: int
     altCol: int
+    # DECSTBM scroll region (0-based inclusive bounds)
+    scrollTop: int
+    scrollBottom: int
     # Parser state across chunk boundaries: 0=normal, 1=esc, 2=csi, 3=osc, 4=oscEsc, 5=escSkip1
     pState: int
     escBuf: str
@@ -191,6 +194,8 @@ class VtScreen {
         this.altAttrs = List<int>()
         this.altRow = 0
         this.altCol = 0
+        this.scrollTop = 0
+        this.scrollBottom = r - 1
         this.pState = 0
         this.escBuf = ""
         this.utf8Buf = ""
@@ -243,26 +248,29 @@ class VtScreen {
 
     func scrollUp() {
         c = this.cols
-        r = this.rows
-        tot = c * r
-        for i in range(0, tot - c) {
+        top = clamp(this.scrollTop, 0, this.rows - 1)
+        bot = clamp(this.scrollBottom, top, this.rows - 1)
+        startIdx = top * c
+        endIdx = bot * c
+        for i in range(startIdx, endIdx) {
             this.glyphs[i] = this.glyphs[i + c]
             this.fgs[i] = this.fgs[i + c]
             this.bgs[i] = this.bgs[i + c]
             this.attrs[i] = this.attrs[i + c]
         }
-        this.clearRange(tot - c, tot)
-        if this.hasLastGlyph {
+        this.clearRange(endIdx, endIdx + c)
+        if this.hasLastGlyph && this.lastRow >= top && this.lastRow <= bot {
             this.lastRow -= 1
-            if this.lastRow < 0 { this.resetLastGlyph() }
+            if this.lastRow < top { this.resetLastGlyph() }
         }
     }
 
     func scrollDown() {
         c = this.cols
-        r = this.rows
-        row = r - 1
-        while row > 0 {
+        top = clamp(this.scrollTop, 0, this.rows - 1)
+        bot = clamp(this.scrollBottom, top, this.rows - 1)
+        row = bot
+        while row > top {
             dstBase = row * c
             srcBase = (row - 1) * c
             for col in range(c) {
@@ -273,10 +281,10 @@ class VtScreen {
             }
             row -= 1
         }
-        this.clearRange(0, c)
-        if this.hasLastGlyph {
+        this.clearRange(top * c, (top + 1) * c)
+        if this.hasLastGlyph && this.lastRow >= top && this.lastRow <= bot {
             this.lastRow += 1
-            if this.lastRow >= r { this.resetLastGlyph() }
+            if this.lastRow > bot { this.resetLastGlyph() }
         }
     }
 
@@ -284,8 +292,9 @@ class VtScreen {
         n = count
         if n <= 0 { n = 1 }
         c = this.cols
-        r = this.rows
-        row = r - 1
+        bot = clamp(this.scrollBottom, 0, this.rows - 1)
+        if this.curRow < this.scrollTop || this.curRow > bot { return }
+        row = bot
         while row >= this.curRow + n {
             dstBase = row * c
             srcBase = (row - n) * c
@@ -298,7 +307,7 @@ class VtScreen {
             row -= 1
         }
         endRow = this.curRow + n
-        if endRow > r { endRow = r }
+        if endRow > bot + 1 { endRow = bot + 1 }
         this.clearRange(this.curRow * c, endRow * c)
         this.curCol = 0
         this.resetLastGlyph()
@@ -308,8 +317,9 @@ class VtScreen {
         n = count
         if n <= 0 { n = 1 }
         c = this.cols
-        r = this.rows
-        for row in range(this.curRow, r - n) {
+        bot = clamp(this.scrollBottom, 0, this.rows - 1)
+        if this.curRow < this.scrollTop || this.curRow > bot { return }
+        for row in range(this.curRow, bot + 1 - n) {
             dstBase = row * c
             srcBase = (row + n) * c
             for col in range(c) {
@@ -319,9 +329,9 @@ class VtScreen {
                 this.attrs[dstBase + col] = this.attrs[srcBase + col]
             }
         }
-        startRow = r - n
+        startRow = bot + 1 - n
         if startRow < this.curRow { startRow = this.curRow }
-        this.clearRange(startRow * c, r * c)
+        this.clearRange(startRow * c, (bot + 1) * c)
         this.curCol = 0
         this.resetLastGlyph()
     }
@@ -428,6 +438,8 @@ class VtScreen {
         this.attrs = na
         this.curRow = clamp(this.curRow, 0, nr - 1)
         this.curCol = clamp(this.curCol, 0, nc - 1)
+        this.scrollTop = 0
+        this.scrollBottom = nr - 1
         this.resetLastGlyph()
     }
 
@@ -440,6 +452,8 @@ class VtScreen {
         this.altRow = this.curRow
         this.altCol = this.curCol
         this.inAlt = true
+        this.scrollTop = 0
+        this.scrollBottom = this.rows - 1
         this.clearRange(0, this.cols * this.rows)
         this.curRow = 0
         this.curCol = 0
@@ -455,6 +469,8 @@ class VtScreen {
         this.curRow = clamp(this.altRow, 0, this.rows - 1)
         this.curCol = clamp(this.altCol, 0, this.cols - 1)
         this.inAlt = false
+        this.scrollTop = 0
+        this.scrollBottom = this.rows - 1
         this.resetLastGlyph()
     }
 
@@ -471,25 +487,25 @@ class VtScreen {
         }
     }
 
+    func lineFeed() {
+        if this.curRow == this.scrollBottom {
+            this.scrollUp()
+        } else if this.curRow + 1 < this.rows {
+            this.curRow += 1
+        }
+    }
+
     func putGlyph(g: str, wide: bool, isFlag: bool) {
         if this.curCol >= this.cols {
             this.curCol = 0
-            this.curRow += 1
-            if this.curRow >= this.rows {
-                this.scrollUp()
-                this.curRow = this.rows - 1
-            }
+            this.lineFeed()
         }
         if wide && this.curCol + 1 >= this.cols {
             # Clear trailing single cell before wrapping wide character to next row
             this.clearWideConflict(this.curRow, this.curCol)
             this.glyphs[this.curRow * this.cols + this.curCol] = " "
             this.curCol = 0
-            this.curRow += 1
-            if this.curRow >= this.rows {
-                this.scrollUp()
-                this.curRow = this.rows - 1
-            }
+            this.lineFeed()
         }
         this.clearWideConflict(this.curRow, this.curCol)
         if wide && this.curCol + 1 < this.cols {
@@ -527,6 +543,25 @@ class VtScreen {
         i = 0
         while i < len(parts) {
             p = parts[i].trim()
+            if p.contains(":") {
+                # ITU T.416 colon-separated SGR truecolor / 256-color (e.g. 38:2::R:G:B, 38:2:R:G:B, 38:5:N)
+                sub = p.split(":")
+                if len(sub) >= 3 {
+                    sc = sub[0].trim().toInt()
+                    mode = sub[1].trim().toInt()
+                    if (sc == 38 || sc == 48) && mode == 5 {
+                        resolved = themeResolve256(this.theme, sub[2].trim().toInt())
+                        if sc == 38 { this.fg = resolved } else { this.bg = resolved }
+                    } else if (sc == 38 || sc == 48) && mode == 2 && len(sub) >= 5 {
+                        off = 2
+                        if len(sub) >= 6 { off = 3 }
+                        resolved = rgbToHex(sub[off].trim().toInt(), sub[off + 1].trim().toInt(), sub[off + 2].trim().toInt())
+                        if sc == 38 { this.fg = resolved } else { this.bg = resolved }
+                    }
+                }
+                i += 1
+                continue
+            }
             code = 0
             if p != "" { code = p.toInt() }
             if code == 0 {
@@ -543,6 +578,8 @@ class VtScreen {
                 this.attr = this.attr | 8
             } else if code == 7 {
                 this.attr = this.attr | 16
+            } else if code == 9 {
+                this.attr = this.attr | 32
             } else if code == 22 {
                 this.attr = this.attr & (~3)
             } else if code == 23 {
@@ -551,6 +588,8 @@ class VtScreen {
                 this.attr = this.attr & (~8)
             } else if code == 27 {
                 this.attr = this.attr & (~16)
+            } else if code == 29 {
+                this.attr = this.attr & (~32)
             } else if code >= 30 && code <= 37 {
                 this.fg = themeResolve256(this.theme, code - 30)
             } else if code == 39 {
@@ -704,6 +743,29 @@ class VtScreen {
             this.resetLastGlyph()
             return
         }
+        if finByte == 114 && !isPriv {
+            # 'r' DECSTBM - Set Top and Bottom Margins (scroll region)
+            top = 1
+            bot = this.rows
+            if clean != "" {
+                parts = clean.split(";")
+                if len(parts) >= 1 && parts[0].trim() != "" { top = parts[0].trim().toInt() }
+                if len(parts) >= 2 && parts[1].trim() != "" { bot = parts[1].trim().toInt() }
+            }
+            top0 = clamp(top - 1, 0, this.rows - 1)
+            bot0 = clamp(bot - 1, 0, this.rows - 1)
+            if top0 < bot0 {
+                this.scrollTop = top0
+                this.scrollBottom = bot0
+            } else {
+                this.scrollTop = 0
+                this.scrollBottom = this.rows - 1
+            }
+            this.curRow = 0
+            this.curCol = 0
+            this.resetLastGlyph()
+            return
+        }
         if finByte == 115 {
             this.savedRow = this.curRow
             this.savedCol = this.curCol
@@ -746,11 +808,7 @@ class VtScreen {
                     continue
                 }
                 if b == 10 {
-                    this.curRow += 1
-                    if this.curRow >= this.rows {
-                        this.scrollUp()
-                        this.curRow = this.rows - 1
-                    }
+                    this.lineFeed()
                     this.resetLastGlyph()
                     i += 1
                     continue
@@ -859,8 +917,8 @@ class VtScreen {
                     this.pState = 0
                 } else if b == 77 {
                     # ESC M (Reverse Index)
-                    if this.curRow > 0 { this.curRow -= 1 }
-                    else { this.scrollDown() }
+                    if this.curRow == this.scrollTop { this.scrollDown() }
+                    else if this.curRow > 0 { this.curRow -= 1 }
                     this.resetLastGlyph()
                     this.pState = 0
                 } else if b == 99 {
@@ -872,6 +930,8 @@ class VtScreen {
                     this.curCol = 0
                     this.cursorVisible = true
                     this.inAlt = false
+                    this.scrollTop = 0
+                    this.scrollBottom = this.rows - 1
                     this.clearRange(0, this.cols * this.rows)
                     this.resetLastGlyph()
                     this.pState = 0
@@ -935,9 +995,18 @@ class VtScreen {
         tot = this.cols * this.rows
         for i in range(tot) {
             sb.append(this.glyphs[i])
-            sb.append(this.fgs[i])
-            sb.append(this.bgs[i])
-            sb.append(str(this.attrs[i]))
+            fg = this.fgs[i]
+            if fg != "" { sb.append(fg) }
+            bg = this.bgs[i]
+            if bg != "" {
+                sb.appendByte(byte(2))
+                sb.append(bg)
+            }
+            at = this.attrs[i]
+            if at != 0 {
+                sb.appendByte(byte(1))
+                sb.appendByte(byte(64 + (at & 63)))
+            }
         }
         dig = crypto.sha256(sb.str())
         return VtFrame(

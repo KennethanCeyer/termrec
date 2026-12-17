@@ -154,7 +154,7 @@ func playerParseEventTuple(line: str) -> List<str> {
     codeRes = playerParseJsonStringAt(line, i)
     if len(codeRes) < 2 { return List<str>() }
     code = codeRes[0]
-    if code != "o" && code != "i" && code != "r" { return List<str>() }
+    if code != "o" && code != "i" && code != "r" && code != "m" { return List<str>() }
     i = playerSkipWs(line, codeRes[1].toInt())
     if i >= n || line.byteAt(i) != 44 { return List<str>() }
     i = playerSkipWs(line, i + 1)
@@ -403,8 +403,75 @@ class CastPlayer {
         }
         savedTime = this.currentTime
         wasPlaying = this.playing
-        this.seek(savedTime)
+        this.eventIndex = 0
+        this.screen = VtScreen(this.recording.header.width, this.recording.header.height, this.theme)
+        this.consumeUpTo(savedTime)
         this.playing = wasPlaying
+    }
+
+    func togglePlay() -> bool {
+        if this.playing {
+            this.pause()
+        } else {
+            this.play()
+        }
+        return this.playing
+    }
+
+    func progress() -> float {
+        if this.duration <= 0.0 { return 0.0 }
+        p = this.currentTime / this.duration
+        if p < 0.0 { return 0.0 }
+        if p > 1.0 { return 1.0 }
+        return p
+    }
+
+    func markers() -> List<CastEvent> {
+        out = List<CastEvent>()
+        for i in range(len(this.recording.events)) {
+            ev = this.recording.events[i]
+            if ev.code == "m" {
+                out.push(ev)
+            }
+        }
+        return out
+    }
+
+    func seekToMarker(label: str) -> bool {
+        for i in range(len(this.recording.events)) {
+            ev = this.recording.events[i]
+            if ev.code == "m" && ev.data == label {
+                _ = this.seek(ev.time)
+                return true
+            }
+        }
+        return false
+    }
+
+    func nextMarker() -> bool {
+        for i in range(len(this.recording.events)) {
+            ev = this.recording.events[i]
+            if ev.code == "m" && ev.time > this.currentTime + 0.0001 {
+                _ = this.seek(ev.time)
+                return true
+            }
+        }
+        return false
+    }
+
+    func prevMarker() -> bool {
+        foundIdx = -1
+        for i in range(len(this.recording.events)) {
+            ev = this.recording.events[i]
+            if ev.code == "m" && ev.time < this.currentTime - 0.0001 {
+                foundIdx = i
+            }
+        }
+        if foundIdx >= 0 {
+            _ = this.seek(this.recording.events[foundIdx].time)
+            return true
+        }
+        return false
     }
 
     func currentFrame() -> str {
@@ -415,9 +482,11 @@ class CastPlayer {
         target = timeSec
         if target < 0.0 { target = 0.0 }
         if target > this.duration { target = this.duration }
+        if target < this.currentTime {
+            this.eventIndex = 0
+            this.screen = VtScreen(this.recording.header.width, this.recording.header.height, this.theme)
+        }
         this.currentTime = target
-        this.eventIndex = 0
-        this.screen = VtScreen(this.recording.header.width, this.recording.header.height, this.theme)
         this.consumeUpTo(target)
         return this.currentFrame()
     }

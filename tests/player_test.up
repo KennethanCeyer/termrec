@@ -147,3 +147,50 @@ test "parseCast and CastPlayer edge cases: surrogate pairs, invalid headers, str
     p.setTheme("nonexistent-theme-xyz")
     assertEq(p.theme.name, "minimal-dark")
 }
+
+test "CastPlayer supports asciicast v2 markers, togglePlay, progress, and incremental forward seek parity" {
+    raw = "{\"version\":2,\"width\":40,\"height\":8}\n" +
+        "[0.0,\"o\",\"boot\\r\\n\"]\n" +
+        "[0.5,\"m\",\"build\"]\n" +
+        "[1.0,\"o\",\"building...\\r\\n\"]\n" +
+        "[2.0,\"m\",\"test\"]\n" +
+        "[2.5,\"o\",\"all green\"]\n"
+
+    rec = parseCast(raw)
+    pl = CastPlayer(rec)
+
+    # Marker discovery & navigation
+    mks = pl.markers()
+    assertEq(len(mks), 2)
+    assertEq(mks[0].data, "build")
+    assertEq(mks[1].data, "test")
+
+    assertEq(pl.progress(), 0.0)
+    assertTrue(pl.togglePlay())
+    assertTrue(pl.playing)
+    assertFalse(pl.togglePlay())
+    assertFalse(pl.playing)
+
+    # Forward incremental seeks match stateless castFrameAt exactly
+    assertEq(pl.seek(0.2), castFrameAt(rec, 0.2))
+    assertEq(pl.seek(1.2), castFrameAt(rec, 1.2))
+    assertEq(pl.seek(2.5), castFrameAt(rec, 2.5))
+    assertTrue(pl.progress() > 0.99)
+
+    # Seek by marker name, prevMarker, and nextMarker
+    assertTrue(pl.seekToMarker("build"))
+    assertTrue(pl.currentTime > 0.49 && pl.currentTime < 0.51)
+    assertFalse(pl.seekToMarker("nonexistent"))
+
+    assertTrue(pl.nextMarker())
+    assertTrue(pl.currentTime > 1.99 && pl.currentTime < 2.01)
+    assertFalse(pl.nextMarker())
+
+    assertTrue(pl.prevMarker())
+    assertTrue(pl.currentTime > 0.49 && pl.currentTime < 0.51)
+    assertFalse(pl.prevMarker())
+
+    # Empty recording progress is safely 0.0
+    emptyPl = CastPlayer(parseCast(""))
+    assertEq(emptyPl.progress(), 0.0)
+}

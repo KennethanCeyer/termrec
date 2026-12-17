@@ -1,58 +1,165 @@
-# Pure-up Animated GIF89a encoder with variable-width LZW compression and Netscape loop extension
+# Pure-up Animated GIF89a encoder with dirty-rect sub-frame cropping, transparent delta coding,
+# O(1)-reset generation-stamped LZW compression, and Netscape loop extension.
 
 import file
 import TermTheme from theme
 import VtFrame from vt
-import RasterPalette, RasterFrame, rasterFrame from raster
+import RasterPalette, RasterFrame, rasterFrame, rasterFrameDiff from raster
 
-class GifBitWriter {
-    buf: List<int>
+class GifLzwEncoder {
+    keys: List<int>
+    vals: List<int>
+    gens: List<int>
     subBlock: List<int>
+    gen: int
     acc: int
     accBits: int
 
     func init() {
-        this.buf = List<int>()
+        this.keys = listFill(8192, 0)
+        this.vals = listFill(8192, 0)
+        this.gens = listFill(8192, 0)
         this.subBlock = List<int>()
+        this.gen = 1
         this.acc = 0
         this.accBits = 0
     }
 
-    func flushSubBlock() {
+    func flushSubBlock(out: List<int>) {
         n = len(this.subBlock)
         if n == 0 { return }
-        this.buf.push(n)
+        out.push(n)
         for i in range(n) {
-            this.buf.push(this.subBlock[i])
+            out.push(this.subBlock[i])
         }
         this.subBlock.clear()
     }
 
-    func pushByte(b: int) {
+    func pushByte(out: List<int>, b: int) {
         this.subBlock.push(b & 255)
         if len(this.subBlock) == 255 {
-            this.flushSubBlock()
+            this.flushSubBlock(out)
         }
     }
 
-    func writeBits(code: int, width: int) {
+    func writeBits(out: List<int>, code: int, width: int) {
         this.acc = this.acc | (code << this.accBits)
         this.accBits += width
         while this.accBits >= 8 {
-            this.pushByte(this.acc & 255)
+            this.pushByte(out, this.acc & 255)
             this.acc = this.acc >> 8
             this.accBits -= 8
         }
     }
 
-    func finish() {
+    func finishStream(out: List<int>) {
         if this.accBits > 0 {
-            this.pushByte(this.acc & 255)
+            this.pushByte(out, this.acc & 255)
             this.acc = 0
             this.accBits = 0
         }
-        this.flushSubBlock()
-        this.buf.push(0)
+        this.flushSubBlock(out)
+        out.push(0)
+    }
+
+    func nextGen() {
+        this.gen += 1
+        if this.gen >= 1000000000 {
+            for ci in range(8192) {
+                this.gens[ci] = 0
+            }
+            this.gen = 1
+        }
+    }
+
+    func encodeRectCore(pixels: List<int>, prevPixels: List<int>, useDelta: bool, stride: int, dx: int, dy: int, dw: int, dh: int, transIdx: int, out: List<int>) {
+        # 8-bit LZW (minCodeSize=8, clearCode=256, eoiCode=257) with O(1) generation-stamped hash table
+        clearCode = 256
+        eoiCode = 257
+        codeSize = 9
+        nextCode = 258
+        tblMask = 8191
+        this.acc = 0
+        this.accBits = 0
+        this.subBlock.clear()
+        this.nextGen()
+        curGen = this.gen
+
+        this.writeBits(out, clearCode, codeSize)
+        if dw <= 0 || dh <= 0 || len(pixels) == 0 {
+            this.writeBits(out, eoiCode, codeSize)
+            this.finishStream(out)
+            return
+        }
+
+        off0 = dy * stride + dx
+        cp0 = pixels[off0] & 255
+        prefix = cp0
+        if useDelta {
+            if cp0 == (prevPixels[off0] & 255) {
+                prefix = transIdx
+            } else {
+                prevPixels[off0] = cp0
+            }
+        }
+        first = true
+        for ry in range(dy, dy + dh) {
+            rowOff = ry * stride
+            startX = dx
+            if first {
+                startX = dx + 1
+                first = false
+            }
+            for rx in range(startX, dx + dw) {
+                off = rowOff + rx
+                cp = pixels[off] & 255
+                k = cp
+                if useDelta {
+                    if cp == (prevPixels[off] & 255) {
+                        k = transIdx
+                    } else {
+                        prevPixels[off] = cp
+                    }
+                }
+                key = (prefix << 8) | k
+                slot = ((key * 2654435761) >> 19) & tblMask
+                found = -1
+                while true {
+                    if this.gens[slot] != curGen {
+                        break
+                    }
+                    if this.keys[slot] == key {
+                        found = this.vals[slot]
+                        break
+                    }
+                    slot = (slot + 1) & tblMask
+                }
+                if found >= 0 {
+                    prefix = found
+                } else {
+                    this.writeBits(out, prefix, codeSize)
+                    if nextCode < 4096 {
+                        this.keys[slot] = key
+                        this.vals[slot] = nextCode
+                        this.gens[slot] = curGen
+                        nextCode += 1
+                        if nextCode > (1 << codeSize) && codeSize < 12 {
+                            codeSize += 1
+                        }
+                    } else {
+                        this.writeBits(out, clearCode, codeSize)
+                        this.nextGen()
+                        curGen = this.gen
+                        codeSize = 9
+                        nextCode = 258
+                    }
+                    prefix = k
+                }
+            }
+        }
+        this.writeBits(out, prefix, codeSize)
+        this.writeBits(out, eoiCode, codeSize)
+        this.finishStream(out)
     }
 }
 
@@ -68,67 +175,16 @@ func gifPushAscii(out: List<int>, s: str) {
 }
 
 func gifLzwCompress(pixels: List<int>) -> List<int> {
-    # 8-bit LZW (minCodeSize=8, clearCode=256, eoiCode=257) with flat open-addressing hash table
-    bw = GifBitWriter()
-    clearCode = 256
-    eoiCode = 257
-    codeSize = 9
-    nextCode = 258
-    tblMask = 8191
-    keys = listFill(8192, -1)
-    vals = listFill(8192, 0)
-
-    bw.writeBits(clearCode, codeSize)
+    out = List<int>()
+    enc = GifLzwEncoder()
+    emptyPrev = List<int>()
     n = len(pixels)
     if n == 0 {
-        bw.writeBits(eoiCode, codeSize)
-        bw.finish()
-        return bw.buf
+        enc.encodeRectCore(pixels, emptyPrev, false, 0, 0, 0, 0, 0, 255, out)
+    } else {
+        enc.encodeRectCore(pixels, emptyPrev, false, n, 0, 0, n, 1, 255, out)
     }
-
-    prefix = pixels[0] & 255
-    for i in range(1, n) {
-        k = pixels[i] & 255
-        key = (prefix << 8) | k
-        slot = ((key * 2654435761) >> 19) & tblMask
-        found = -1
-        while true {
-            cur = keys[slot]
-            if cur == key {
-                found = vals[slot]
-                break
-            }
-            if cur == -1 {
-                break
-            }
-            slot = (slot + 1) & tblMask
-        }
-        if found >= 0 {
-            prefix = found
-        } else {
-            bw.writeBits(prefix, codeSize)
-            if nextCode < 4096 {
-                keys[slot] = key
-                vals[slot] = nextCode
-                nextCode += 1
-                if nextCode > (1 << codeSize) && codeSize < 12 {
-                    codeSize += 1
-                }
-            } else {
-                bw.writeBits(clearCode, codeSize)
-                for ci in range(8192) {
-                    keys[ci] = -1
-                }
-                codeSize = 9
-                nextCode = 258
-            }
-            prefix = k
-        }
-    }
-    bw.writeBits(prefix, codeSize)
-    bw.writeBits(eoiCode, codeSize)
-    bw.finish()
-    return bw.buf
+    return out
 }
 
 func gifEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool) -> List<int> {
@@ -166,34 +222,62 @@ func gifEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showCh
     gifPushU16Le(out, 0)
     out.push(0)
 
+    enc = GifLzwEncoder()
+    rf = rasterFrame(frames[0], theme, pal, sc, showChrome)
+    prevPix = List<int>()
+    if len(frames) > 1 {
+        prevPix = rf.pixels.clone()
+    }
+
     for fi in range(len(frames)) {
-        rf = rasterFrame(frames[fi], theme, pal, scale, showChrome)
-        delayCs = rf.delayMs // 10
+        dx = 0
+        dy = 0
+        dw = w
+        dh = h
+        useTrans = false
+        if fi > 0 {
+            bbox = rasterFrameDiff(rf.pixels, w, h, frames[fi - 1], frames[fi], theme, pal, sc, showChrome)
+            dx = bbox[0]
+            dy = bbox[1]
+            dw = bbox[2]
+            dh = bbox[3]
+            if dw <= 0 || dh <= 0 {
+                dx = 0
+                dy = 0
+                dw = 1
+                dh = 1
+            }
+            useTrans = true
+        }
+        delayCs = frames[fi].durationMs // 10
         if delayCs < 2 { delayCs = 2 }
 
-        # Graphic Control Extension
+        # Graphic Control Extension (disposal=1 Do Not Dispose; enable transparent index 255 on delta frames)
         out.push(33)
         out.push(249)
         out.push(4)
-        out.push(4)
-        gifPushU16Le(out, delayCs)
-        out.push(0)
+        if useTrans {
+            out.push(5)
+            gifPushU16Le(out, delayCs)
+            out.push(255)
+        } else {
+            out.push(4)
+            gifPushU16Le(out, delayCs)
+            out.push(0)
+        }
         out.push(0)
 
         # Image Descriptor
         out.push(44)
-        gifPushU16Le(out, 0)
-        gifPushU16Le(out, 0)
-        gifPushU16Le(out, w)
-        gifPushU16Le(out, h)
+        gifPushU16Le(out, dx)
+        gifPushU16Le(out, dy)
+        gifPushU16Le(out, dw)
+        gifPushU16Le(out, dh)
         out.push(0)
 
         # LZW Minimum Code Size = 8
         out.push(8)
-        lzw = gifLzwCompress(rf.pixels)
-        for j in range(len(lzw)) {
-            out.push(lzw[j])
-        }
+        enc.encodeRectCore(rf.pixels, prevPix, useTrans, w, dx, dy, dw, dh, 255, out)
     }
 
     # GIF Trailer

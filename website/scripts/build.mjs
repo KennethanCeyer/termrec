@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { verifyHtmlEntities } from "./verify-entities.mjs";
 
 const rootDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const distDir = path.join(rootDir, "dist");
@@ -293,6 +294,17 @@ async function main() {
   fs.writeFileSync(path.join(distDir, "sitemap.xml"), sitemap, "utf8");
 
   console.log(`[build] pre-rendered ${routes.length} SSR/SEO route(s) + sitemap.xml into dist/`);
+
+  const entityCheck = verifyHtmlEntities(rootDir);
+  if (!entityCheck.ok) {
+    for (const err of entityCheck.errors) {
+      console.error(`[build] entity-guard FAIL: ${err}`);
+    }
+    throw new Error(`HTML entity build guard failed with ${entityCheck.errors.length} error(s)`);
+  }
+  console.log(
+    `[build] entity guard passed (${entityCheck.counts.upx} .upx, ${entityCheck.counts.html} html, ${entityCheck.counts.distJs} js)`
+  );
 }
 
 main().catch((err) => {

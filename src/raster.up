@@ -33,11 +33,12 @@ class RasterPalette {
                 }
             }
         }
-        # Fill 240..255 with crisp grayscale ramp
-        for k in range(16) {
+        # Fill 240..254 with crisp grayscale ramp (slot 255 reserved as GIF89a transparent index; #ffffff exists at slot 239)
+        for k in range(15) {
             gv = k * 17
             this.setSlot(240 + k, gv, gv, gv, "")
         }
+        this.setSlot(255, 0, 0, 0, "")
     }
 
     func setSlot(slot: int, r: int, g: int, b: int, hexKey: str) {
@@ -58,7 +59,7 @@ class RasterPalette {
         b = c[2]
         bestIdx = 0
         bestDist = 999999999
-        for i in range(256) {
+        for i in range(255) {
             base = i * 3
             dr = r - this.rgb[base]
             dg = g - this.rgb[base + 1]
@@ -456,6 +457,96 @@ func rasterDrawHangul(pix: List<int>, w: int, h: int, px0: int, py0: int, sc: in
     return false
 }
 
+func rasterDrawCellGlyph(pix: List<int>, w: int, h: int, fr: VtFrame, r: int, c: int, theme: TermTheme, pal: RasterPalette, sc: int, cellW: int, cellH: int, padX: int, padY: int, chromeH: int) {
+    idx = r * fr.cols + c
+    g = fr.glyphs[idx]
+    if g == "" { return }
+    isWide = (c + 1 < fr.cols && fr.glyphs[idx + 1] == "")
+    drawW = cellW
+    if isWide { drawW = cellW * 2 }
+    px0 = padX + c * cellW
+    py0 = chromeH + padY + r * cellH
+    at = fr.attrs[idx]
+    fgHex = fr.fgs[idx]
+    if fgHex == "" { fgHex = theme.fg }
+    bgHex = fr.bgs[idx]
+    if (at & 16) != 0 {
+        tmp = fgHex
+        if bgHex == "" { fgHex = theme.bg }
+        else { fgHex = bgHex }
+        bgHex = tmp
+    }
+
+    if bgHex != "" {
+        rasterFillRect(pix, w, h, px0, py0, drawW, cellH, pal.nearest(bgHex))
+    }
+
+    if g != " " {
+        fIdx = pal.nearest(fgHex)
+        if (at & 2) != 0 && fgHex == theme.fg {
+            fIdx = pal.nearest(theme.palette[8])
+        }
+        cp = rasterComposeNfdHangul(g)
+        drewWide = false
+        if isWide {
+            drewWide = rasterDrawHangul(pix, w, h, px0, py0, sc, fIdx, cp)
+            if !drewWide {
+                # Crisp 2-cell wide Unicode box indicator for CJK/Emoji in zero-dep bitmap mode
+                rasterFillRect(pix, w, h, px0 + 2 * sc, py0 + 2 * sc, 12 * sc, sc, fIdx)
+                rasterFillRect(pix, w, h, px0 + 2 * sc, py0 + 13 * sc, 12 * sc, sc, fIdx)
+                rasterFillRect(pix, w, h, px0 + 2 * sc, py0 + 2 * sc, sc, 12 * sc, fIdx)
+                rasterFillRect(pix, w, h, px0 + 13 * sc, py0 + 2 * sc, sc, 12 * sc, fIdx)
+                rasterFillRect(pix, w, h, px0 + 5 * sc, py0 + 6 * sc, 6 * sc, sc, fIdx)
+                rasterFillRect(pix, w, h, px0 + 5 * sc, py0 + 9 * sc, 6 * sc, sc, fIdx)
+                drewWide = true
+            }
+        }
+        if !drewWide {
+            hexRows = fontGlyphHex(g)
+            isBold = (at & 1) != 0
+            if sc == 1 {
+                for gy in range(16) {
+                    bits = fontHexByte(hexRows, gy)
+                    if bits == 0 { continue }
+                    if isBold { bits = bits | (bits >> 1) }
+                    rowOff = (py0 + gy) * w + px0
+                    if (bits & 128) != 0 { pix[rowOff] = fIdx }
+                    if (bits & 64) != 0 { pix[rowOff + 1] = fIdx }
+                    if (bits & 32) != 0 { pix[rowOff + 2] = fIdx }
+                    if (bits & 16) != 0 { pix[rowOff + 3] = fIdx }
+                    if (bits & 8) != 0 { pix[rowOff + 4] = fIdx }
+                    if (bits & 4) != 0 { pix[rowOff + 5] = fIdx }
+                    if (bits & 2) != 0 { pix[rowOff + 6] = fIdx }
+                    if (bits & 1) != 0 { pix[rowOff + 7] = fIdx }
+                }
+            } else {
+                for gy in range(16) {
+                    bits = fontHexByte(hexRows, gy)
+                    if bits == 0 { continue }
+                    if isBold { bits = bits | (bits >> 1) }
+                    row0 = (py0 + gy * 2) * w + px0
+                    row1 = row0 + w
+                    for gx in range(8) {
+                        if (bits & (128 >> gx)) != 0 {
+                            dx = gx * 2
+                            pix[row0 + dx] = fIdx
+                            pix[row0 + dx + 1] = fIdx
+                            pix[row1 + dx] = fIdx
+                            pix[row1 + dx + 1] = fIdx
+                        }
+                    }
+                }
+            }
+        }
+        if (at & 8) != 0 {
+            rasterFillRect(pix, w, h, px0, py0 + 14 * sc, drawW, sc, fIdx)
+        }
+        if (at & 32) != 0 {
+            rasterFillRect(pix, w, h, px0, py0 + 8 * sc, drawW, sc, fIdx)
+        }
+    }
+}
+
 func rasterFrame(fr: VtFrame, theme: TermTheme, pal: RasterPalette, scale: int, showChrome: bool) -> RasterFrame {
     sc = clamp(scale, 1, 2)
     cellW = 8 * sc
@@ -469,7 +560,6 @@ func rasterFrame(fr: VtFrame, theme: TermTheme, pal: RasterPalette, scale: int, 
     h = chromeH + padY * 2 + fr.rows * cellH
 
     bgIdx = pal.nearest(theme.bg)
-    fgDef = pal.nearest(theme.fg)
     curIdx = pal.nearest(theme.cursor)
     brdIdx = pal.nearest(theme.border)
     chrIdx = pal.nearest(theme.chromeBg)
@@ -494,72 +584,8 @@ func rasterFrame(fr: VtFrame, theme: TermTheme, pal: RasterPalette, scale: int, 
     }
 
     for r in range(fr.rows) {
-        base = r * fr.cols
-        py0 = chromeH + padY + r * cellH
         for c in range(fr.cols) {
-            idx = base + c
-            g = fr.glyphs[idx]
-            if g == "" { continue }
-            isWide = (c + 1 < fr.cols && fr.glyphs[idx + 1] == "")
-            drawW = cellW
-            if isWide { drawW = cellW * 2 }
-            px0 = padX + c * cellW
-            at = fr.attrs[idx]
-            fgHex = fr.fgs[idx]
-            if fgHex == "" { fgHex = theme.fg }
-            bgHex = fr.bgs[idx]
-            if (at & 16) != 0 {
-                tmp = fgHex
-                if bgHex == "" { fgHex = theme.bg }
-                else { fgHex = bgHex }
-                bgHex = tmp
-            }
-
-            if bgHex != "" {
-                rasterFillRect(pix, w, h, px0, py0, drawW, cellH, pal.nearest(bgHex))
-            }
-
-            if g != " " {
-                fIdx = pal.nearest(fgHex)
-                if (at & 2) != 0 && fgHex == theme.fg {
-                    fIdx = pal.nearest(theme.palette[8])
-                }
-                cp = rasterComposeNfdHangul(g)
-                drewWide = false
-                if isWide {
-                    drewWide = rasterDrawHangul(pix, w, h, px0, py0, sc, fIdx, cp)
-                    if !drewWide {
-                        # Crisp 2-cell wide Unicode box indicator for CJK/Emoji in zero-dep bitmap mode
-                        rasterFillRect(pix, w, h, px0 + 2 * sc, py0 + 2 * sc, 12 * sc, sc, fIdx)
-                        rasterFillRect(pix, w, h, px0 + 2 * sc, py0 + 13 * sc, 12 * sc, sc, fIdx)
-                        rasterFillRect(pix, w, h, px0 + 2 * sc, py0 + 2 * sc, sc, 12 * sc, fIdx)
-                        rasterFillRect(pix, w, h, px0 + 13 * sc, py0 + 2 * sc, sc, 12 * sc, fIdx)
-                        rasterFillRect(pix, w, h, px0 + 5 * sc, py0 + 6 * sc, 6 * sc, sc, fIdx)
-                        rasterFillRect(pix, w, h, px0 + 5 * sc, py0 + 9 * sc, 6 * sc, sc, fIdx)
-                        drewWide = true
-                    }
-                }
-                if !drewWide {
-                    hexRows = fontGlyphHex(g)
-                    isBold = (at & 1) != 0
-                    for gy in range(16) {
-                        bits = fontHexByte(hexRows, gy)
-                        if bits == 0 { continue }
-                        for gx in range(8) {
-                            mask = 1 << (7 - gx)
-                            if (bits & mask) != 0 {
-                                rasterFillRect(pix, w, h, px0 + gx * sc, py0 + gy * sc, sc, sc, fIdx)
-                                if isBold && gx + 1 < 8 {
-                                    rasterFillRect(pix, w, h, px0 + (gx + 1) * sc, py0 + gy * sc, sc, sc, fIdx)
-                                }
-                            }
-                        }
-                    }
-                }
-                if (at & 8) != 0 {
-                    rasterFillRect(pix, w, h, px0, py0 + 14 * sc, drawW, sc, fIdx)
-                }
-            }
+            rasterDrawCellGlyph(pix, w, h, fr, r, c, theme, pal, sc, cellW, cellH, padX, padY, chromeH)
         }
     }
 
@@ -570,4 +596,92 @@ func rasterFrame(fr: VtFrame, theme: TermTheme, pal: RasterPalette, scale: int, 
     }
 
     return RasterFrame(w, h, fr.durationMs, pix)
+}
+
+func rasterFrameDiff(pix: List<int>, w: int, h: int, prev: VtFrame, cur: VtFrame, theme: TermTheme, pal: RasterPalette, scale: int, showChrome: bool) -> List<int> {
+    # Incrementally updates `pix` from `prev` to `cur` and returns dirty pixel bbox [x, y, width, height].
+    sc = clamp(scale, 1, 2)
+    cellW = 8 * sc
+    cellH = 16 * sc
+    padX = 14 * sc
+    padY = 12 * sc
+    chromeH = 0
+    if showChrome { chromeH = 26 * sc }
+
+    bgIdx = pal.nearest(theme.bg)
+    curIdx = pal.nearest(theme.cursor)
+    cols = cur.cols
+    rows = cur.rows
+
+    minCol = cols
+    maxCol = -1
+    minRow = rows
+    maxRow = -1
+
+    prevCurValid = prev.cursorVisible && prev.curRow >= 0 && prev.curRow < rows && prev.curCol >= 0 && prev.curCol < cols
+    curCurValid = cur.cursorVisible && cur.curRow >= 0 && cur.curRow < rows && cur.curCol >= 0 && cur.curCol < cols
+    cursorMoved = (prevCurValid != curCurValid) || (curCurValid && (prev.curRow != cur.curRow || prev.curCol != cur.curCol))
+
+    rowDirty = listFill(cols, 0)
+    for r in range(rows) {
+        base = r * cols
+        anyDirty = false
+        for c in range(cols) {
+            idx = base + c
+            d = 0
+            if cur.attrs[idx] != prev.attrs[idx] || cur.glyphs[idx] != prev.glyphs[idx] || cur.fgs[idx] != prev.fgs[idx] || cur.bgs[idx] != prev.bgs[idx] {
+                d = 1
+            } else if prevCurValid && cursorMoved && r == prev.curRow && c == prev.curCol {
+                d = 1
+            } else if curCurValid && cursorMoved && r == cur.curRow && c == cur.curCol {
+                d = 1
+            }
+            rowDirty[c] = d
+            if d != 0 { anyDirty = true }
+        }
+        if !anyDirty { continue }
+
+        # Propagate dirty flags across 2-cell wide characters (previous or current)
+        for c in range(cols) {
+            if rowDirty[c] == 0 { continue }
+            idx = base + c
+            if c > 0 && (cur.glyphs[idx] == "" || prev.glyphs[idx] == "") {
+                rowDirty[c - 1] = 1
+            }
+            if c + 1 < cols && (cur.glyphs[idx + 1] == "" || prev.glyphs[idx + 1] == "") {
+                rowDirty[c + 1] = 1
+            }
+        }
+
+        py0 = chromeH + padY + r * cellH
+        # 1. Clear dirty cells to default background
+        for c in range(cols) {
+            if rowDirty[c] == 0 { continue }
+            if r < minRow { minRow = r }
+            if r > maxRow { maxRow = r }
+            if c < minCol { minCol = c }
+            if c > maxCol { maxCol = c }
+            rasterFillRect(pix, w, h, padX + c * cellW, py0, cellW, cellH, bgIdx)
+        }
+        # 2. Redraw dirty cells
+        for c in range(cols) {
+            if rowDirty[c] == 0 { continue }
+            rasterDrawCellGlyph(pix, w, h, cur, r, c, theme, pal, sc, cellW, cellH, padX, padY, chromeH)
+        }
+        # 3. Redraw cursor if it sits on a dirty cell in this row
+        if curCurValid && r == cur.curRow && rowDirty[cur.curCol] != 0 {
+            cx = padX + cur.curCol * cellW
+            cy = py0 + sc
+            rasterFillRect(pix, w, h, cx, cy, cellW, cellH - sc * 2, curIdx)
+        }
+    }
+
+    if maxRow < minRow || maxCol < minCol {
+        return [0, 0, 0, 0]
+    }
+    dx = padX + minCol * cellW
+    dy = chromeH + padY + minRow * cellH
+    dw = (maxCol - minCol + 1) * cellW
+    dh = (maxRow - minRow + 1) * cellH
+    return [dx, dy, dw, dh]
 }

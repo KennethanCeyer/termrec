@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseCast, createCastPlayerEngine } from "@kennethanceyer/termrec-player";
+import { verifyHtmlEntities } from "./verify-entities.mjs";
 
 const websiteDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const repoDir = path.resolve(websiteDir, "..");
@@ -291,6 +292,14 @@ async function main() {
   } else {
     auditCss();
     auditHtml();
+    const ent = verifyHtmlEntities(websiteDir);
+    if (!ent.ok) {
+      for (const e of ent.errors) fail(`HTML entity guard: ${e}`);
+    } else {
+      pass(
+        `HTML entity guard passed (${ent.counts.upx} .upx, ${ent.counts.ssrJs} .ssr js, ${ent.counts.html} html, ${ent.counts.distJs} dist js)`
+      );
+    }
     await auditCastFixtures();
     await auditUpSnippets();
     await auditCliFlags();

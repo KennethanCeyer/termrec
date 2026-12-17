@@ -263,21 +263,42 @@ assert "<script" not in svg_txt
 groups = [g for g in root if g.tag.endswith("}g") and g.attrib.get("id", "").startswith("f")]
 assert len(groups) >= 8, f"expected animated multi-frame SVG, got {len(groups)} frames"
 
-# Check final SVG frame text lines
+# Check final SVG frame text lines (resolving <defs>/<use> deduplicated rows)
+defs_map = {}
+for d in root:
+    if d.tag.endswith("}defs"):
+        for dg in d:
+            if dg.attrib.get("id"):
+                defs_map["#" + dg.attrib["id"]] = dg
+
+def collect_frame_texts(grp):
+    ym = {}
+    for el in grp:
+        if el.tag.endswith("}text"):
+            y = round(float(el.attrib.get("y", "0")), 1)
+            x = float(el.attrib.get("x", "0"))
+            ym.setdefault(y, []).append((x, el.text or ""))
+        elif el.tag.endswith("}use"):
+            ref = el.attrib.get("href") or el.attrib.get("{http://www.w3.org/1999/xlink}href", "")
+            dy = float(el.attrib.get("y", "0"))
+            tgt = defs_map.get(ref)
+            if tgt is not None:
+                for sub in tgt:
+                    if sub.tag.endswith("}text"):
+                        y = round(float(sub.attrib.get("y", "0")) + dy, 1)
+                        x = float(sub.attrib.get("x", "0"))
+                        ym.setdefault(y, []).append((x, sub.text or ""))
+    return ym
+
 last_g = groups[-1]
-y_map = {}
-for el in last_g:
-    if el.tag.endswith("}text"):
-        y = el.attrib.get("y")
-        x = float(el.attrib.get("x", "0"))
-        y_map.setdefault(y, []).append((x, el.text or ""))
-svg_lines = ["".join(t for _, t in sorted(y_map[y], key=lambda p: p[0])) for y in sorted(y_map, key=lambda v: float(v))]
+y_map = collect_frame_texts(last_g)
+svg_lines = ["".join(t for _, t in sorted(y_map[y], key=lambda p: p[0])) for y in sorted(y_map)]
 svg_joined = "\\n".join(svg_lines)
 assert "abcdef" in svg_joined, f"abcdef missing in final SVG frame: {svg_lines}"
 assert expected_phrase in svg_joined, f"Unicode phrase missing in final SVG frame: {svg_lines}"
 assert "COLOR_OK" in svg_joined, f"COLOR_OK missing in final SVG frame: {svg_lines}"
 # Also confirm earlier IME pre-edit state (hangul_ha) appeared in an intermediate SVG frame (real typing captured!)
-all_svg_text = "".join(el.text or "" for g in groups for el in g if el.tag.endswith("}text"))
+all_svg_text = "".join(t for g in groups for segs in collect_frame_texts(g).values() for _, t in segs)
 assert hangul_ha in all_svg_text, "intermediate IME composition syllable not captured in SVG frames"
 
 print("IME_PTY_E2E_OK")
@@ -564,13 +585,28 @@ last_g = groups[-1]
 pad_x = 22.0
 char_w = 14.0 * 0.602
 
+defs_map = {}
+for d in root:
+    if d.tag.endswith("}defs"):
+        for dg in d:
+            if dg.attrib.get("id"):
+                defs_map["#" + dg.attrib["id"]] = dg
+
 y_rows = {}
 for el in last_g:
     if el.tag.endswith("}text"):
-        y_rows.setdefault(el.attrib["y"], []).append((float(el.attrib["x"]), el.text or ""))
+        y_rows.setdefault(round(float(el.attrib["y"]), 1), []).append((float(el.attrib["x"]), el.text or ""))
+    elif el.tag.endswith("}use"):
+        ref = el.attrib.get("href") or el.attrib.get("{http://www.w3.org/1999/xlink}href", "")
+        dy = float(el.attrib.get("y", "0"))
+        tgt = defs_map.get(ref)
+        if tgt is not None:
+            for sub in tgt:
+                if sub.tag.endswith("}text"):
+                    y_rows.setdefault(round(float(sub.attrib["y"]) + dy, 1), []).append((float(sub.attrib["x"]), sub.text or ""))
 
 target_segs = None
-for y in sorted(y_rows, key=lambda v: float(v)):
+for y in sorted(y_rows):
     segs = sorted(y_rows[y], key=lambda t: t[0])
     joined = "".join(t for _, t in segs)
     if joined == (nfc_ko + " " + nfd_ko + " " + jp + " " + em + " " + comb):
