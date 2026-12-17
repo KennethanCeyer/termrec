@@ -1,435 +1,1648 @@
 import { useEffect, useRef, useState } from 'react'
 import { TermrecCastPlayer } from './TermrecCastPlayer.upx'
-import { TERMREC_HOME_CAST, TERMREC_SPLIT_CAST, TERMREC_IME_CAST, TERMREC_SCRIPT_CAST } from '../data/casts.upx'
+import { TERMREC_HOME_CAST } from '../data/casts.upx'
 
-const TOUR_CHAPTERS = [
+const SHOWCASE_CHAPTERS = [
     {
         id: "live",
         num: "01",
-        tab: "Live .cast",
-        title: "Interactive .cast playback.",
-        summary: "Scrub, change speed, copy output, and sync light/dark themes live.",
-        kind: "player",
-        cast: TERMREC_HOME_CAST,
-        castTitle: "termrec.cast",
+        tab: "Cast Player",
+        title: "Interactive Cast Player",
+        icon: "ri-play-circle-line",
+        summary: "Scrub frame-by-frame, adjust playback speed, copy terminal output, and sync light or dark palettes inside an anchored player window.",
         cmd: "termrec record demo.svg --save-cast demo.cast",
-        callouts: [
-            {
-                id: "vt100",
-                side: "left",
-                topPct: 16,
-                ax: 256, ay: 176, lx: 198, ly: 104,
-                badge: "VT100 / RGB",
-                title: "TrueColor Emulation",
-                desc: "24-bit ANSI, alternate screens, and exact cursor movement."
-            },
-            {
-                id: "scrub",
-                side: "left",
-                topPct: 62,
-                ax: 312, ay: 378, lx: 198, ly: 342,
-                badge: "RFC 8259",
-                title: "Lossless Timeline",
-                desc: "Seek any frame or re-render later without re-recording."
-            },
-            {
-                id: "sync",
-                side: "right",
-                topPct: 28,
-                ax: 846, ay: 136, lx: 918, ly: 168,
-                badge: "0 deps",
-                title: "Live Theme Sync",
-                desc: "Switches palette cleanly with your site's data-theme."
-            }
-        ]
+        fileLabel: "demo.cast",
+        badges: ["RFC 8259 v2", "0.5x - 2x Speed", "Live Theme Sync"]
     },
     {
         id: "svg",
         num: "02",
         tab: "Pure-CSS SVG",
-        title: "Vector SVG for GitHub READMEs.",
-        summary: "Pure CSS @keyframes animations with zero JavaScript.",
-        kind: "media",
-        darkSrc: "/assets/demo_dark.svg",
-        lightSrc: "/assets/demo_light.svg",
-        alt: "Pure-CSS animated SVG terminal recording",
+        title: "Pure CSS SVG Export",
+        icon: "ri-code-s-slash-line",
+        summary: "Merges adjacent runs into compact vector <text> nodes and pure CSS @keyframes tracks with zero JavaScript for GitHub READMEs.",
         cmd: "termrec record demo.svg --theme minimal-dark",
-        callouts: [
-            {
-                id: "css",
-                side: "left",
-                topPct: 20,
-                ax: 282, ay: 136, lx: 198, ly: 120,
-                badge: "0 JS",
-                title: "GitHub Sanitizer Safe",
-                desc: "Embeds in Markdown via native <img> with zero scripts."
-            },
-            {
-                id: "runs",
-                side: "right",
-                topPct: 22,
-                ax: 838, ay: 146, lx: 918, ly: 132,
-                badge: "Vector",
-                title: "Merged Text Runs",
-                desc: "Sharp at any zoom level with compact <text> output."
-            },
-            {
-                id: "dual",
-                side: "right",
-                topPct: 60,
-                ax: 816, ay: 344, lx: 918, ly: 334,
-                badge: "Light / Dark",
-                title: "Dual-Theme Pairs",
-                desc: "Export matched dark and light files from one .cast."
-            }
-        ]
+        fileLabel: "demo.svg",
+        badges: ["0 JS", "CSS @keyframes", "Dual Light/Dark"]
     },
     {
         id: "split",
         num: "03",
-        tab: "Split-View",
-        title: "Synchronized multi-pane recordings.",
-        summary: "Compose horizontal, vertical, or nested PTY grids on one canvas.",
-        kind: "player",
-        cast: TERMREC_SPLIT_CAST,
-        castTitle: "split.cast",
-        cmd: "termrec rec split.svg --layout \"h:0.46(0,v:0.5(1,2))\" --save-cast split.cast",
-        callouts: [
-            {
-                id: "layout",
-                side: "left",
-                topPct: 22,
-                ax: 290, ay: 148, lx: 198, ly: 132,
-                badge: "--layout",
-                title: "Nested Pane DSL",
-                desc: "Split horizontally, vertically, or mix ratios per pane."
-            },
-            {
-                id: "pty",
-                side: "left",
-                topPct: 62,
-                ax: 320, ay: 330, lx: 198, ly: 342,
-                badge: "Concurrent",
-                title: "Parallel PTYs",
-                desc: "Run server, client, and monitor commands in lockstep."
-            },
-            {
-                id: "webp",
-                side: "right",
-                topPct: 36,
-                ax: 834, ay: 224, lx: 918, ly: 212,
-                badge: "2x HiDPI",
-                title: "Lossless WebP",
-                desc: "Supersampled RGBA with crisp Unicode box drawing."
-            }
-        ]
+        tab: "Multi-PTY Grid",
+        title: "Multi-PTY Grid Composition",
+        icon: "ri-layout-grid-line",
+        summary: "Zoom out to inspect horizontal, vertical, and nested PTY grids running in lockstep, then compose them into one unified canvas.",
+        cmd: "termrec rec split.svg --layout \"h:0.46(0,v:0.5(1,2))\"",
+        fileLabel: "split.cast",
+        badges: ["--layout DSL", "3 Concurrent PTYs", "2x HiDPI WebP"]
     },
     {
         id: "ime",
         num: "04",
-        tab: "Themes & IME",
-        title: "Auto theme detection and CJK IME.",
-        summary: "Matches your active terminal colors and preserves Hangul and CJK input.",
-        kind: "player",
-        cast: TERMREC_IME_CAST,
-        castTitle: "ime.cast",
+        tab: "TrueColor & IME",
+        title: "TrueColor & Hangul/CJK Preservation",
+        icon: "ri-translate-2",
+        summary: "Detects OSC 10/11 palettes automatically and aligns double-wide Hangul and CJK pre-edit syllables onto exact 2-column cell grids.",
         cmd: "termrec detect && termrec record ime.cast --record-input",
-        callouts: [
-            {
-                id: "osc",
-                side: "left",
-                topPct: 20,
-                ax: 292, ay: 142, lx: 198, ly: 120,
-                badge: "OSC 10/11",
-                title: "Auto Palette & Font",
-                desc: "Reads upterm, iTerm2, Windows Terminal, and live OSC."
-            },
-            {
-                id: "hangul",
-                side: "right",
-                topPct: 24,
-                ax: 826, ay: 162, lx: 918, ly: 144,
-                badge: "UTF-8",
-                title: "Atomic IME Input",
-                desc: "Preserves Hangul, CJK pre-edit, and double-wide glyphs."
-            },
-            {
-                id: "gif",
-                side: "right",
-                topPct: 62,
-                ax: 816, ay: 342, lx: 918, ly: 340,
-                badge: "11,172",
-                title: "Built-in Hangul GIF",
-                desc: "Synthesizes full Hangul syllables natively in GIF89a."
-            }
-        ]
+        fileLabel: "ime.cast",
+        badges: ["24-bit RGB", "OSC 10/11 Sync", "2-Col Hangul/CJK"]
     },
     {
         id: "script",
         num: "05",
         tab: "Scripted CI",
-        title: "Deterministic demos in CI.",
-        summary: "Drive repeatable recordings from plain .script files on every release.",
-        kind: "player",
-        cast: TERMREC_SCRIPT_CAST,
-        castTitle: "scripted-ci.cast",
-        cmd: "termrec record demo.svg --script demo.script --typing-speed 22",
-        callouts: [
-            {
-                id: "dsl",
-                side: "left",
-                topPct: 22,
-                ax: 288, ay: 152, lx: 198, ly: 132,
-                badge: "--script",
-                title: "Repeatable Steps",
-                desc: "Supports comments, :clear breaks, and heredoc blocks."
-            },
-            {
-                id: "pace",
-                side: "right",
-                topPct: 26,
-                ax: 830, ay: 170, lx: 918, ly: 156,
-                badge: "--max-idle",
-                title: "Controlled Pacing",
-                desc: "Tune typing speed, step pauses, and idle compression."
-            },
-            {
-                id: "rerender",
-                side: "right",
-                topPct: 62,
-                ax: 816, ay: 346, lx: 918, ly: 342,
-                badge: "CI Ready",
-                title: "Zero Browser Deps",
-                desc: "Single native binary runs headless in Linux/macOS CI."
-            }
-        ]
+        title: "Deterministic .script CI Pipeline",
+        icon: "ri-git-branch-line",
+        summary: "Drive repeatable headless recordings from plain .script steps with --max-idle pacing and zero browser dependencies in CI.",
+        cmd: "termrec record demo.svg --script demo.script --max-idle 1.5",
+        fileLabel: "release.script",
+        badges: ["--script DSL", "--max-idle 1.5s", "Headless CI"]
     }
 ]
 
-func clamp01(v) {
-    if v < 0 { return 0 }
-    if v > 1 { return 1 }
+const SCRIPT_LINES = [
+    { num: "01", kind: "cmt", text: "# release-demo.script" },
+    { num: "02", kind: "cmd", text: "up pkg add up.num" },
+    { num: "03", kind: "dir", text: ":pause 0.6" },
+    { num: "04", kind: "cmd", text: "up run -O3 quickstart.up" },
+    { num: "05", kind: "dir", text: ":clear" },
+    { num: "06", kind: "cmd", text: "ls -lh results.npy" },
+    { num: "07", kind: "dir", text: ":max-idle 1.5" }
+]
+
+const SVG_KEYFRAME_SNIPPET = [
+    { cls: "tok-kw", text: "@keyframes tr-play {" },
+    { cls: "tok-num", text: "  0%, 14.2% { opacity: 1; }" },
+    { cls: "tok-num", text: "  14.3%, 100% { opacity: 0; }" },
+    { cls: "tok-kw", text: "}" },
+    { cls: "tok-cmt", text: "/* 42 frames · 0 B JS */" },
+    { cls: "tok-prop", text: "#f14 { animation: tr-play" },
+    { cls: "tok-str", text: "  5.8s steps(1) infinite; }" }
+]
+
+const IME_SWATCHES_DARK = [
+    { label: "BG", hex: "#000000" },
+    { label: "FG", hex: "#ffffff" },
+    { label: "GRN", hex: "#7ee787" },
+    { label: "CYN", hex: "#56d4dd" },
+    { label: "PUR", hex: "#d2a8ff" },
+    { label: "AMB", hex: "#f2cc60" }
+]
+
+const IME_SWATCHES_LIGHT = [
+    { label: "BG", hex: "#ffffff" },
+    { label: "FG", hex: "#101216" },
+    { label: "GRN", hex: "#15803d" },
+    { label: "CYN", hex: "#0e7490" },
+    { label: "PUR", hex: "#8250df" },
+    { label: "AMB", hex: "#a16207" }
+]
+
+const CAST_EVENT_WEIGHTS = [
+    0.24, 0.68, 0.35, 0.52, 0.88, 0.42, 0.30, 0.74, 0.62, 0.28, 0.48, 0.94,
+    0.58, 0.34, 0.76, 0.45, 0.32, 0.84, 0.70, 0.40, 0.26, 0.66, 0.90, 0.50,
+    0.38, 0.72, 0.60, 0.28, 0.54, 0.86, 0.44, 0.34, 0.78, 0.64, 0.36, 0.92,
+    0.52, 0.30, 0.68, 0.46, 0.26, 0.80, 0.56, 0.38, 0.70, 0.48, 0.34, 0.22
+]
+
+const IME_COMPOSITION_STEPS = [
+    { stage: "Jamo", glyph: "ㅎ", next: "", code: "U+314E" },
+    { stage: "Vowel", glyph: "하", next: "", code: "U+D558" },
+    { stage: "Syllable", glyph: "한", next: "", code: "U+D55C" },
+    { stage: "Commit", glyph: "한", next: "글", code: "U+D55C U+AE00" }
+]
+
+func clamp(v, lo, hi) {
+    if v < lo { return lo }
+    if v > hi { return hi }
     return v
 }
 
-func computeStagePose(progress, chapterCount) {
-    const seg = progress * chapterCount
-    const idx = Math.min(chapterCount - 1, Math.floor(seg))
-    const localT = clamp01(seg - idx)
-    const transitionWave = Math.sin(localT * Math.PI)
-    const popImpulse = Math.pow(Math.sin(Math.min(1, localT * 2.1) * Math.PI), 1.4) * (localT < 0.48 ? 1 : 0)
-    const dir = (idx % 2 === 0) ? 1 : -1
+func stepDampedProgress(current, target, dt, smoothing, maxSpeed) {
+    const delta = target - current
+    if Math.abs(delta) < 0.0005 { return target }
+    const expStep = delta * (1 - Math.exp(-smoothing * dt))
+    const maxStep = maxSpeed * dt
+    const clampedStep = clamp(expStep, -maxStep, maxStep)
+    return current + clampedStep
+}
 
+func getCanvasPalette(isDark) {
+    if isDark {
+        return {
+            bg: "#000000",
+            surface: "#111111",
+            elevated: "#1a1a1a",
+            border: "#262626",
+            borderStrong: "#3f3f46",
+            fg: "#ffffff",
+            fgSub: "#a1a1aa",
+            fgDim: "#71717a",
+            grid: "rgba(255, 255, 255, 0.06)",
+            accentSoft: "rgba(255, 255, 255, 0.08)",
+            accentMid: "rgba(255, 255, 255, 0.18)",
+            green: "#7ee787",
+            cyan: "#56d4dd",
+            amber: "#f2cc60",
+            purple: "#d2a8ff",
+            blue: "#79c0ff"
+        }
+    }
     return {
-        rx: (2.0 + popImpulse * 3.8) * (1 - localT * 0.35),
-        ry: dir * (1.6 + popImpulse * 4.6) * (1 - localT * 0.45),
-        ty: 6 - transitionWave * 8 - popImpulse * 6,
-        tz: popImpulse * 22 + transitionWave * 8,
-        sc: 0.988 + popImpulse * 0.024 + transitionWave * 0.01
+        bg: "#ffffff",
+        surface: "#fafafa",
+        elevated: "#f4f4f5",
+        border: "#eaeaea",
+        borderStrong: "#d4d4d8",
+        fg: "#101216",
+        fgSub: "#52525b",
+        fgDim: "#71717a",
+        grid: "rgba(16, 18, 22, 0.055)",
+        accentSoft: "rgba(16, 18, 22, 0.055)",
+        accentMid: "rgba(16, 18, 22, 0.16)",
+        green: "#15803d",
+        cyan: "#0e7490",
+        amber: "#a16207",
+        purple: "#8250df",
+        blue: "#0550ae"
     }
 }
 
-func curvedLeaderPath(c) {
-    const midX = Math.round((c.ax + c.lx) / 2)
-    return "M " + c.ax + " " + c.ay + " C " + midX + " " + c.ay + ", " + midX + " " + c.ly + ", " + c.lx + " " + c.ly
+func drawRoundRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w * 0.5, h * 0.5)
+    ctx.beginPath()
+    ctx.moveTo(x + rad, y)
+    ctx.lineTo(x + w - rad, y)
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad)
+    ctx.lineTo(x + w, y + h - rad)
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h)
+    ctx.lineTo(x + rad, y + h)
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad)
+    ctx.lineTo(x, y + rad)
+    ctx.quadraticCurveTo(x, y, x + rad, y)
+    ctx.closePath()
+}
+
+func drawCastTimelineCanvas(ctx, w, h, t, pal) {
+    ctx.fillStyle = pal.bg
+    ctx.fillRect(0, 0, w, h)
+
+    const stripH = w < 520 ? 92 : 108
+    const topY = h - stripH
+
+    ctx.fillStyle = pal.surface
+    ctx.fillRect(0, topY, w, stripH)
+
+    ctx.strokeStyle = pal.border
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(0, topY + 0.5)
+    ctx.lineTo(w, topY + 0.5)
+    ctx.stroke()
+
+    const padX = 16
+    const innerW = Math.max(120, w - padX * 2)
+
+    const speedPhase = Math.floor(t / 4.2) % 3
+    const speedMult = speedPhase === 0 ? 1.0 : (speedPhase === 1 ? 1.5 : 2.0)
+    const speedLabel = speedPhase === 0 ? "1.0x" : (speedPhase === 1 ? "1.5x" : "2.0x")
+    const cycle = (t * 0.17 * speedMult) % 1
+    const curSec = (cycle * 5.8).toFixed(2)
+
+    ctx.font = "600 10px 'Roboto Mono', monospace"
+    ctx.fillStyle = pal.fgDim
+    ctx.textBaseline = "middle"
+    ctx.textAlign = "left"
+    ctx.fillText("ASCIICAST V2 TIMELINE", padX, topY + 18)
+
+    ctx.textAlign = "right"
+    ctx.fillStyle = pal.fg
+    ctx.fillText("00:0" + curSec + " / 00:05.80  ·  " + speedLabel + "  ·  THEME SYNC", w - padX, topY + 18)
+
+    const barAreaTop = topY + 34
+    const barAreaH = stripH - 60
+    const count = CAST_EVENT_WEIGHTS.length
+    const step = innerW / count
+    const barW = Math.max(2, step - 3)
+    const playX = padX + cycle * innerW
+
+    for (let i = 0; i < count; i = i + 1) {
+        const bx = padX + i * step
+        const weight = CAST_EVENT_WEIGHTS[i]
+        const wave = 0.85 + 0.15 * Math.sin(t * 2.2 + i * 0.45)
+        const bh = Math.max(5, weight * wave * barAreaH)
+        const by = barAreaTop + (barAreaH - bh)
+        const active = (bx + barW * 0.5) <= playX
+        const nearHead = Math.abs((bx + barW * 0.5) - playX) < step * 1.4
+
+        if nearHead {
+            ctx.fillStyle = pal.cyan
+        } else if active {
+            ctx.fillStyle = pal.fg
+        } else {
+            ctx.fillStyle = pal.borderStrong
+        }
+        ctx.fillRect(bx, by, barW, bh)
+    }
+
+    const railY = topY + stripH - 20
+    ctx.fillStyle = pal.border
+    ctx.fillRect(padX, railY, innerW, 2)
+    ctx.fillStyle = pal.fg
+    ctx.fillRect(padX, railY, Math.max(2, cycle * innerW), 2)
+
+    ctx.strokeStyle = pal.fg
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.moveTo(playX, barAreaTop - 3)
+    ctx.lineTo(playX, railY + 5)
+    ctx.stroke()
+
+    ctx.fillStyle = pal.bg
+    ctx.beginPath()
+    ctx.arc(playX, railY + 1, 4.5, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = pal.fg
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+
+    ctx.font = "500 9px 'Roboto Mono', monospace"
+    ctx.fillStyle = pal.fgDim
+    ctx.textBaseline = "alphabetic"
+    const ticks = ["0.0s", "1.5s", "3.0s", "4.5s", "5.8s"]
+    for (let k = 0; k < ticks.length; k = k + 1) {
+        const tx = padX + (innerW * k) / (ticks.length - 1)
+        ctx.textAlign = k === 0 ? "left" : (k === ticks.length - 1 ? "right" : "center")
+        ctx.fillText(ticks[k], tx, topY + stripH - 5)
+    }
+}
+
+func drawSvgExportCanvas(ctx, w, h, t, pal, compact) {
+    ctx.fillStyle = pal.bg
+    ctx.fillRect(0, 0, w, h)
+
+    const drawW = compact ? w : Math.floor(w * 0.62)
+    const pad = 16
+    const innerW = Math.max(160, drawW - pad * 2)
+
+    // Subtle coordinate dot grid
+    ctx.fillStyle = pal.grid
+    for (let gx = 16; gx < drawW - 8; gx = gx + 24) {
+        for (let gy = 16; gy < h - 8; gy = gy + 24) {
+            ctx.fillRect(gx, gy, 1.5, 1.5)
+        }
+    }
+
+    // Top Panel: Merged <text> Runs Vector Preview
+    const topBoxH = Math.floor(h * 0.44)
+    drawRoundRect(ctx, pad, pad, innerW, topBoxH, 8)
+    ctx.fillStyle = pal.surface
+    ctx.fill()
+    ctx.strokeStyle = pal.borderStrong
+    ctx.lineWidth = 1
+    ctx.stroke()
+
+    ctx.font = "600 10px 'Roboto Mono', monospace"
+    ctx.fillStyle = pal.fgDim
+    ctx.textBaseline = "middle"
+    ctx.textAlign = "left"
+    ctx.fillText("VECTOR <text> SPAN MERGER", pad + 12, pad + 16)
+
+    ctx.textAlign = "right"
+    ctx.fillStyle = pal.green
+    ctx.fillText("80 cells -> 3 runs", pad + innerW - 12, pad + 16)
+
+    const lines = [
+        { prefix: "$ ", cmd: "termrec rec demo.svg", flag: " --theme minimal" },
+        { prefix: "[ok] ", cmd: "merged 1,280 cells", flag: " -> 42 keyframes" },
+        { prefix: "[ok] ", cmd: "demo.svg  18.4 KB", flag: " (0 B JavaScript)" },
+        { prefix: "[ok] ", cmd: "GitHub <img> safe", flag: " dual light/dark" }
+    ]
+
+    const scanIdx = Math.floor(t * 1.1) % lines.length
+    const scanProg = (t * 1.1) % 1
+    const lineStartY = pad + 40
+    const lineGap = Math.max(22, Math.floor((topBoxH - 48) / lines.length))
+
+    ctx.font = "500 11px 'Roboto Mono', monospace"
+    for (let i = 0; i < lines.length; i = i + 1) {
+        const ly = lineStartY + i * lineGap
+        const ln = lines[i]
+        const isScan = i === scanIdx
+
+        if isScan {
+            drawRoundRect(ctx, pad + 10, ly - 10, innerW - 20, 20, 4)
+            ctx.fillStyle = pal.accentSoft
+            ctx.fill()
+            const sweepW = Math.max(12, (innerW - 20) * scanProg)
+            ctx.strokeStyle = pal.cyan
+            ctx.lineWidth = 1
+            ctx.strokeRect(pad + 10.5, ly - 9.5, sweepW, 19)
+        }
+
+        ctx.textAlign = "left"
+        ctx.fillStyle = i === 0 ? pal.fg : pal.green
+        ctx.fillText(ln.prefix, pad + 16, ly)
+        const pW = ctx.measureText(ln.prefix).width
+
+        ctx.fillStyle = pal.fg
+        ctx.fillText(ln.cmd, pad + 16 + pW, ly)
+        const cW = ctx.measureText(ln.cmd).width
+
+        if pad + 16 + pW + cW + 40 < pad + innerW - 10 {
+            ctx.fillStyle = pal.fgSub
+            ctx.fillText(ln.flag, pad + 16 + pW + cW, ly)
+        }
+    }
+
+    // Bottom Panel: Pure CSS @keyframes Track Compression
+    const trackTop = pad + topBoxH + 14
+    const trackH = Math.max(110, h - trackTop - pad)
+    drawRoundRect(ctx, pad, trackTop, innerW, trackH, 8)
+    ctx.fillStyle = pal.surface
+    ctx.fill()
+    ctx.strokeStyle = pal.border
+    ctx.lineWidth = 1
+    ctx.stroke()
+
+    ctx.font = "600 10px 'Roboto Mono', monospace"
+    ctx.fillStyle = pal.fgDim
+    ctx.textAlign = "left"
+    ctx.fillText("CSS @KEYFRAMES STEPS(1) TRACKS", pad + 12, trackTop + 16)
+
+    const playProg = (t * 0.18) % 1
+    const activeFrame = Math.min(41, Math.floor(playProg * 42))
+    ctx.textAlign = "right"
+    ctx.fillStyle = pal.fg
+    ctx.fillText("FRAME #" + (activeFrame + 1) + " / 42  ·  0 JS", pad + innerW - 12, trackTop + 16)
+
+    const laneX = pad + 56
+    const laneW = Math.max(80, innerW - 72)
+    const lanes = [
+        { label: "#f01", start: 0.00, end: 0.18 },
+        { label: "#f11", start: 0.18, end: 0.39 },
+        { label: "#f22", start: 0.39, end: 0.62 },
+        { label: "#f33", start: 0.62, end: 0.82 },
+        { label: "#f42", start: 0.82, end: 1.00 }
+    ]
+    const laneStartY = trackTop + 34
+    const laneStepY = Math.max(18, Math.floor((trackH - 60) / lanes.length))
+
+    for (let j = 0; j < lanes.length; j = j + 1) {
+        const lane = lanes[j]
+        const ly = laneStartY + j * laneStepY
+        const isHit = playProg >= lane.start && playProg < lane.end
+
+        ctx.font = "500 10px 'Roboto Mono', monospace"
+        ctx.textAlign = "left"
+        ctx.fillStyle = isHit ? pal.fg : pal.fgDim
+        ctx.fillText(lane.label, pad + 12, ly + 5)
+
+        // Track slot
+        ctx.fillStyle = pal.elevated
+        ctx.fillRect(laneX, ly, laneW, 10)
+
+        // Active opacity window
+        const segX = laneX + lane.start * laneW
+        const segW = Math.max(6, (lane.end - lane.start) * laneW)
+        ctx.fillStyle = isHit ? pal.fg : pal.borderStrong
+        ctx.fillRect(segX, ly, segW, 10)
+    }
+
+    // Playhead across tracks
+    const headX = laneX + playProg * laneW
+    ctx.strokeStyle = pal.cyan
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.moveTo(headX, laneStartY - 4)
+    ctx.lineTo(headX, laneStartY + lanes.length * laneStepY - 4)
+    ctx.stroke()
+
+    ctx.font = "500 10px 'Roboto Mono', monospace"
+    ctx.fillStyle = pal.fgSub
+    ctx.textAlign = "left"
+    ctx.fillText("68 raw events -> 42 keyframes  ·  18.4 KB vector SVG", pad + 12, trackTop + trackH - 12)
+}
+
+func drawSplitGridCanvas(ctx, w, h, t, pal, zoomedOut) {
+    ctx.fillStyle = pal.bg
+    ctx.fillRect(0, 0, w, h)
+
+    if zoomedOut {
+        // Quadrant hairline dividers
+        const midX = Math.floor(w * 0.5)
+        const midY = Math.floor(h * 0.5)
+        ctx.strokeStyle = pal.border
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.moveTo(midX + 0.5, 0)
+        ctx.lineTo(midX + 0.5, h)
+        ctx.moveTo(0, midY + 0.5)
+        ctx.lineTo(w, midY + 0.5)
+        ctx.stroke()
+
+        // Render live Composite Lockstep Synthesizer in Bottom-Left quadrant [0..midX, midY..h]
+        const qx = 12
+        const qy = midY + 12
+        const qw = Math.max(120, midX - 24)
+        const qh = Math.max(100, h - midY - 24)
+
+        drawRoundRect(ctx, qx, qy, qw, qh, 8)
+        ctx.fillStyle = pal.surface
+        ctx.fill()
+        ctx.strokeStyle = pal.borderStrong
+        ctx.lineWidth = 1
+        ctx.stroke()
+
+        ctx.font = "600 10px 'Roboto Mono', monospace"
+        ctx.fillStyle = pal.fg
+        ctx.textAlign = "left"
+        ctx.textBaseline = "middle"
+        ctx.fillText("COMPOSITE CANVAS", qx + 10, qy + 16)
+
+        ctx.textAlign = "right"
+        ctx.fillStyle = pal.green
+        ctx.fillText("LOCKSTEP 60 FPS", qx + qw - 10, qy + 16)
+
+        // Nested layout schematic h:0.46(0, v:0.5(1,2))
+        const diagX = qx + 12
+        const diagY = qy + 30
+        const diagW = Math.max(80, qw - 24)
+        const diagH = Math.max(46, qh - 62)
+        const leftW = Math.floor(diagW * 0.46)
+        const rightW = diagW - leftW - 4
+        const halfH = Math.floor((diagH - 4) * 0.5)
+
+        const pulse0 = 0.5 + 0.5 * Math.sin(t * 4.0)
+        const pulse1 = 0.5 + 0.5 * Math.sin(t * 4.0 - 1.1)
+        const pulse2 = 0.5 + 0.5 * Math.sin(t * 4.0 - 2.2)
+
+        // Pane 0 box
+        drawRoundRect(ctx, diagX, diagY, leftW, diagH, 4)
+        ctx.fillStyle = pal.elevated
+        ctx.fill()
+        ctx.strokeStyle = pulse0 > 0.7 ? pal.fg : pal.borderStrong
+        ctx.stroke()
+
+        // Pane 1 box
+        drawRoundRect(ctx, diagX + leftW + 4, diagY, rightW, halfH, 4)
+        ctx.fillStyle = pal.elevated
+        ctx.fill()
+        ctx.strokeStyle = pulse1 > 0.7 ? pal.cyan : pal.borderStrong
+        ctx.stroke()
+
+        // Pane 2 box
+        drawRoundRect(ctx, diagX + leftW + 4, diagY + halfH + 4, rightW, diagH - halfH - 4, 4)
+        ctx.fillStyle = pal.elevated
+        ctx.fill()
+        ctx.strokeStyle = pulse2 > 0.7 ? pal.green : pal.borderStrong
+        ctx.stroke()
+
+        ctx.font = "600 9px 'Roboto Mono', monospace"
+        ctx.textAlign = "center"
+        ctx.fillStyle = pal.fg
+        ctx.fillText("PTY 0", diagX + leftW * 0.5, diagY + diagH * 0.5)
+        ctx.fillText("PTY 1", diagX + leftW + 4 + rightW * 0.5, diagY + halfH * 0.5)
+        ctx.fillText("PTY 2", diagX + leftW + 4 + rightW * 0.5, diagY + halfH + 4 + (diagH - halfH - 4) * 0.5)
+
+        // Animated merge pulse dot along divider
+        const syncPos = (t * 0.55) % 1
+        const py = diagY + syncPos * diagH
+        ctx.fillStyle = pal.cyan
+        ctx.beginPath()
+        ctx.arc(diagX + leftW + 2, py, 3, 0, Math.PI * 2)
+        ctx.fill()
+
+        ctx.font = "500 9px 'Roboto Mono', monospace"
+        ctx.fillStyle = pal.fgDim
+        ctx.textAlign = "left"
+        ctx.fillText("h:0.46(0,v:0.5(1,2))  ·  drift 0.0ms", qx + 12, qy + qh - 12)
+        return
+    }
+
+    // 1.00x Composed Full-Canvas Unified Multi-Pane Output
+    const pad = 16
+    const innerW = Math.max(180, w - pad * 2)
+    const innerH = Math.max(160, h - pad * 2)
+    const leftW = Math.floor(innerW * 0.46)
+    const rightW = innerW - leftW - 8
+    const topH = Math.floor((innerH - 8) * 0.5)
+    const botH = innerH - topH - 8
+
+    // Pane 0: Server
+    drawRoundRect(ctx, pad, pad, leftW, innerH, 8)
+    ctx.fillStyle = pal.surface
+    ctx.fill()
+    ctx.strokeStyle = pal.borderStrong
+    ctx.lineWidth = 1
+    ctx.stroke()
+
+    ctx.font = "600 10px 'Roboto Mono', monospace"
+    ctx.fillStyle = pal.fgDim
+    ctx.textAlign = "left"
+    ctx.textBaseline = "middle"
+    ctx.fillText("PANE 0 · SERVER :8080", pad + 12, pad + 16)
+
+    const srvLogs = [
+        "listening 127.0.0.1:8080",
+        "GET /health    200  0.3ms",
+        "GET /api/v1    200  0.6ms",
+        "POST /jobs     201  1.1ms",
+        "GET /metrics   200  0.4ms",
+        "GET /api/v1    200  0.5ms"
+    ]
+    const tick = Math.floor(t * 2.2)
+    ctx.font = "500 11px 'Roboto Mono', monospace"
+    for (let i = 0; i < srvLogs.length; i = i + 1) {
+        const y = pad + 42 + i * 24
+        if y > pad + innerH - 16 { break }
+        const isFresh = (i === (tick % srvLogs.length))
+        ctx.fillStyle = isFresh ? pal.green : pal.fgSub
+        ctx.fillText(srvLogs[i], pad + 12, y)
+    }
+
+    // Pane 1: Client
+    const rx = pad + leftW + 8
+    drawRoundRect(ctx, rx, pad, rightW, topH, 8)
+    ctx.fillStyle = pal.surface
+    ctx.fill()
+    ctx.strokeStyle = pal.borderStrong
+    ctx.stroke()
+
+    ctx.font = "600 10px 'Roboto Mono', monospace"
+    ctx.fillStyle = pal.fgDim
+    ctx.fillText("PANE 1 · CLIENT", rx + 12, pad + 16)
+
+    ctx.font = "500 11px 'Roboto Mono', monospace"
+    ctx.fillStyle = pal.fg
+    ctx.fillText("$ curl -s localhost:8080/health", rx + 12, pad + 42)
+    const rps = 42080 + Math.floor(Math.sin(t * 3.1) * 95)
+    ctx.fillStyle = pal.cyan
+    ctx.fillText("{\"status\":\"ok\",\"rps\":" + rps + "}", rx + 12, pad + 66)
+
+    // Pane 2: Monitor
+    const by = pad + topH + 8
+    drawRoundRect(ctx, rx, by, rightW, botH, 8)
+    ctx.fillStyle = pal.surface
+    ctx.fill()
+    ctx.strokeStyle = pal.borderStrong
+    ctx.stroke()
+
+    ctx.font = "600 10px 'Roboto Mono', monospace"
+    ctx.fillStyle = pal.fgDim
+    ctx.fillText("PANE 2 · MONITOR", rx + 12, by + 16)
+
+    const cpu = (1.3 + 0.3 * Math.sin(t * 2.4)).toFixed(1)
+    ctx.font = "500 11px 'Roboto Mono', monospace"
+    ctx.fillStyle = pal.fg
+    ctx.fillText("cpu " + cpu + "%   rss 4.8 MB   p99 0.9ms", rx + 12, by + 40)
+
+    // Live sparkline inside Pane 2
+    const sparkX = rx + 12
+    const sparkY = by + 56
+    const sparkW = Math.max(60, rightW - 24)
+    const sparkH = Math.max(24, botH - 70)
+    ctx.strokeStyle = pal.fg
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    const pts = 24
+    for (let s = 0; s < pts; s = s + 1) {
+        const px = sparkX + (sparkW * s) / (pts - 1)
+        const v = 0.5 + 0.34 * Math.sin(t * 3.0 + s * 0.55) + 0.12 * Math.cos(s * 1.3)
+        const py = sparkY + (1 - v) * sparkH
+        if s === 0 { ctx.moveTo(px, py) } else { ctx.lineTo(px, py) }
+    }
+    ctx.stroke()
+}
+
+func drawImeGridCanvas(ctx, w, h, t, pal) {
+    ctx.fillStyle = pal.bg
+    ctx.fillRect(0, 0, w, h)
+
+    const topOffset = 54
+    const padX = 16
+    const innerW = Math.max(200, w - padX * 2)
+    const cols = 18
+    const cellW = Math.floor(innerW / cols)
+    const gridW = cellW * cols
+    const startX = Math.floor((w - gridW) * 0.5)
+    const cellH = Math.min(44, Math.max(32, Math.floor((h - topOffset - 92) / 4)))
+    const gridY = topOffset + 22
+
+    // Column ruler
+    ctx.font = "500 9px 'Roboto Mono', monospace"
+    ctx.fillStyle = pal.fgDim
+    ctx.textAlign = "center"
+    ctx.textBaseline = "middle"
+    for (let c = 0; c < cols; c = c + 1) {
+        const cx = startX + c * cellW + cellW * 0.5
+        if cellW >= 20 || c % 2 === 0 {
+            ctx.fillText(c < 10 ? ("0" + c) : ("" + c), cx, gridY - 10)
+        }
+    }
+
+    // 4-row monospace cell grid
+    const rows = 4
+    ctx.strokeStyle = pal.grid
+    ctx.lineWidth = 1
+    for (let r = 0; r <= rows; r = r + 1) {
+        const y = gridY + r * cellH + 0.5
+        ctx.beginPath()
+        ctx.moveTo(startX, y)
+        ctx.lineTo(startX + gridW, y)
+        ctx.stroke()
+    }
+    for (let c = 0; c <= cols; c = c + 1) {
+        const x = startX + c * cellW + 0.5
+        ctx.beginPath()
+        ctx.moveTo(x, gridY)
+        ctx.lineTo(x, gridY + rows * cellH)
+        ctx.stroke()
+    }
+
+    // Row 0: ASCII 1-column cells
+    const asciiRow = "$ termrec --ime ok"
+    ctx.font = "500 13px 'Roboto Mono', monospace"
+    ctx.textAlign = "center"
+    ctx.textBaseline = "middle"
+    for (let i = 0; i < asciiRow.length && i < cols; i = i + 1) {
+        const ch = asciiRow.charAt(i)
+        const x = startX + i * cellW
+        const y = gridY
+        ctx.fillStyle = i === 0 ? pal.green : (i >= 16 ? pal.cyan : pal.fg)
+        ctx.fillText(ch, x + cellW * 0.5, y + cellH * 0.5)
+    }
+
+    // Row 1: Double-wide Hangul & CJK alignment cells (2 columns each)
+    const wideTokens = [
+        { col: 0, text: "터", width: 2, color: pal.fg },
+        { col: 2, text: "미", width: 2, color: pal.fg },
+        { col: 4, text: "널", width: 2, color: pal.fg },
+        { col: 6, text: " ", width: 1, color: pal.fgDim },
+        { col: 7, text: "녹", width: 2, color: pal.cyan },
+        { col: 9, text: "화", width: 2, color: pal.cyan },
+        { col: 11, text: " ", width: 1, color: pal.fgDim },
+        { col: 12, text: "漢", width: 2, color: pal.purple },
+        { col: 14, text: "字", width: 2, color: pal.purple },
+        { col: 16, text: "2w", width: 2, color: pal.green }
+    ]
+
+    const activeWideIdx = Math.floor(t * 1.4) % wideTokens.length
+    const row1Y = gridY + cellH
+    for (let j = 0; j < wideTokens.length; j = j + 1) {
+        const tok = wideTokens[j]
+        if tok.text === " " { continue }
+        const tx = startX + tok.col * cellW
+        const tw = tok.width * cellW
+        const isHi = j === activeWideIdx
+
+        ctx.fillStyle = isHi ? pal.accentMid : pal.accentSoft
+        ctx.fillRect(tx + 1, row1Y + 1, tw - 2, cellH - 2)
+
+        ctx.strokeStyle = isHi ? pal.fg : pal.borderStrong
+        ctx.lineWidth = 1
+        ctx.strokeRect(tx + 1.5, row1Y + 1.5, tw - 3, cellH - 3)
+
+        ctx.font = tok.text === "2w"
+            ? "600 11px 'Roboto Mono', monospace"
+            : "600 15px 'Pretendard', sans-serif"
+        ctx.fillStyle = tok.color
+        ctx.fillText(tok.text, tx + tw * 0.5, row1Y + cellH * 0.5)
+    }
+
+    // Row 2: Live Atomic IME Pre-Edit Composition
+    const compIdx = Math.floor(t * 1.25) % IME_COMPOSITION_STEPS.length
+    const comp = IME_COMPOSITION_STEPS[compIdx]
+    const row2Y = gridY + cellH * 2
+
+    const prefix = "IME:"
+    ctx.font = "600 11px 'Roboto Mono', monospace"
+    for (let p = 0; p < prefix.length; p = p + 1) {
+        ctx.fillStyle = pal.fgDim
+        ctx.fillText(prefix.charAt(p), startX + p * cellW + cellW * 0.5, row2Y + cellH * 0.5)
+    }
+
+    const compX = startX + 5 * cellW
+    ctx.fillStyle = pal.accentMid
+    ctx.fillRect(compX + 1, row2Y + 1, cellW * 2 - 2, cellH - 2)
+    ctx.strokeStyle = pal.purple
+    ctx.lineWidth = 1.5
+    ctx.strokeRect(compX + 1.5, row2Y + 1.5, cellW * 2 - 3, cellH - 3)
+
+    ctx.font = "700 15px 'Pretendard', sans-serif"
+    ctx.fillStyle = pal.fg
+    ctx.fillText(comp.glyph, compX + cellW, row2Y + cellH * 0.5)
+
+    if comp.next {
+        const nextX = startX + 7 * cellW
+        ctx.fillStyle = pal.accentSoft
+        ctx.fillRect(nextX + 1, row2Y + 1, cellW * 2 - 2, cellH - 2)
+        ctx.strokeStyle = pal.cyan
+        ctx.lineWidth = 1.5
+        ctx.strokeRect(nextX + 1.5, row2Y + 1.5, cellW * 2 - 3, cellH - 3)
+        ctx.fillStyle = pal.fg
+        ctx.fillText(comp.next, nextX + cellW, row2Y + cellH * 0.5)
+    }
+
+    const blinkOn = Math.floor(t * 2.5) % 2 === 0
+    if blinkOn {
+        const cursorCol = comp.next ? 9 : 7
+        ctx.fillStyle = pal.fg
+        ctx.fillRect(startX + cursorCol * cellW + 4, row2Y + 6, 3, cellH - 12)
+    }
+
+    ctx.font = "500 10px 'Roboto Mono', monospace"
+    ctx.textAlign = "right"
+    ctx.fillStyle = pal.fgSub
+    ctx.fillText(comp.stage.toUpperCase() + "  " + comp.code, startX + gridW - 6, row2Y + cellH * 0.5)
+
+    // Row 3: 24-bit TrueColor ANSI Ramp
+    const row3Y = gridY + cellH * 3
+    const rampColors = [
+        "#101216", "#27272a", "#52525b", "#0550ae", "#0e7490", "#15803d",
+        "#65a30d", "#a16207", "#c2410c", "#be123c", "#8250df", "#56d4dd",
+        "#7ee787", "#79c0ff", "#d2a8ff", "#f2cc60", "#d4d4d8", "#ffffff"
+    ]
+    for (let rc = 0; rc < cols; rc = rc + 1) {
+        const shift = (rc + Math.floor(t * 3.0)) % rampColors.length
+        ctx.fillStyle = rampColors[shift]
+        ctx.fillRect(startX + rc * cellW + 2, row3Y + 8, cellW - 4, cellH - 16)
+    }
+
+    // Bottom alignment status strip
+    const footY = gridY + rows * cellH + 22
+    ctx.font = "500 10px 'Roboto Mono', monospace"
+    ctx.textAlign = "left"
+    ctx.fillStyle = pal.fgSub
+    ctx.fillText("DOUBLE-WIDE ALIGNMENT: 0px DRIFT  ·  24-BIT RGB  ·  11,172 HANGUL SYLLABLES", startX, footY)
+}
+
+func drawScriptPipelineCanvas(ctx, w, h, t, pal, compact) {
+    ctx.fillStyle = pal.bg
+    ctx.fillRect(0, 0, w, h)
+
+    const x0 = compact ? 0 : Math.floor(w * 0.36)
+    const drawW = w - x0
+    const pad = 16
+    const innerW = Math.max(160, drawW - pad * 2)
+
+    // Top Panel: Headless CI Pipeline Flow
+    const topH = Math.floor(h * 0.48)
+    drawRoundRect(ctx, x0 + pad, pad, innerW, topH, 8)
+    ctx.fillStyle = pal.surface
+    ctx.fill()
+    ctx.strokeStyle = pal.borderStrong
+    ctx.lineWidth = 1
+    ctx.stroke()
+
+    ctx.font = "600 10px 'Roboto Mono', monospace"
+    ctx.fillStyle = pal.fgDim
+    ctx.textAlign = "left"
+    ctx.textBaseline = "middle"
+    ctx.fillText("HEADLESS CI RECORDING PIPELINE", x0 + pad + 12, pad + 16)
+
+    ctx.textAlign = "right"
+    ctx.fillStyle = pal.green
+    ctx.fillText("0 BROWSER DEPS", x0 + pad + innerW - 12, pad + 16)
+
+    const nodes = [
+        { label: ".script", sub: "7 steps" },
+        { label: "PTY Run", sub: "22 ch/s" },
+        { label: "Max Idle", sub: "<= 1.5s" },
+        { label: "Emit", sub: "SVG/WebP" }
+    ]
+    const activeStage = Math.floor(t * 1.15) % nodes.length
+    const nodeGap = 12
+    const nodeW = Math.max(48, Math.floor((innerW - 24 - nodeGap * (nodes.length - 1)) / nodes.length))
+    const nodeH = 54
+    const nodeY = pad + Math.floor((topH - nodeH) * 0.52)
+
+    for (let i = 0; i < nodes.length; i = i + 1) {
+        const nx = x0 + pad + 12 + i * (nodeW + nodeGap)
+        const isCurrent = i === activeStage
+        const isDone = i < activeStage
+
+        if i < nodes.length - 1 {
+            const lineY = nodeY + nodeH * 0.5
+            ctx.strokeStyle = isDone ? pal.fg : pal.borderStrong
+            ctx.lineWidth = 1.5
+            ctx.beginPath()
+            ctx.moveTo(nx + nodeW, lineY)
+            ctx.lineTo(nx + nodeW + nodeGap, lineY)
+            ctx.stroke()
+
+            if isCurrent {
+                const pktT = (t * 1.15) % 1
+                const px = nx + nodeW + pktT * nodeGap
+                ctx.fillStyle = pal.cyan
+                ctx.fillRect(px - 2.5, lineY - 2.5, 5, 5)
+            }
+        }
+
+        drawRoundRect(ctx, nx, nodeY, nodeW, nodeH, 6)
+        ctx.fillStyle = isCurrent ? pal.elevated : pal.bg
+        ctx.fill()
+        ctx.strokeStyle = isCurrent ? pal.fg : (isDone ? pal.green : pal.borderStrong)
+        ctx.lineWidth = isCurrent ? 1.5 : 1
+        ctx.stroke()
+
+        ctx.font = "600 10px 'Roboto Mono', monospace"
+        ctx.textAlign = "center"
+        ctx.fillStyle = isCurrent ? pal.fg : pal.fgSub
+        ctx.fillText(nodes[i].label, nx + nodeW * 0.5, nodeY + 20)
+
+        ctx.font = "500 9px 'Roboto Mono', monospace"
+        ctx.fillStyle = isCurrent ? pal.cyan : pal.fgDim
+        ctx.fillText(nodes[i].sub, nx + nodeW * 0.5, nodeY + 37)
+    }
+
+    // Output artifact pills row inside top panel
+    const artY = pad + topH - 18
+    ctx.font = "500 10px 'Roboto Mono', monospace"
+    ctx.textAlign = "left"
+    ctx.fillStyle = pal.fgSub
+    ctx.fillText("artifacts: demo.svg (15.6 KB)  ·  demo.webp (2x)  ·  ci.cast (1.8 KB)", x0 + pad + 12, artY)
+
+    // Bottom Panel: --max-idle 1.5s Pacing Compressor
+    const botY = pad + topH + 14
+    const botH = Math.max(100, h - botY - pad)
+    drawRoundRect(ctx, x0 + pad, botY, innerW, botH, 8)
+    ctx.fillStyle = pal.surface
+    ctx.fill()
+    ctx.strokeStyle = pal.border
+    ctx.lineWidth = 1
+    ctx.stroke()
+
+    ctx.font = "600 10px 'Roboto Mono', monospace"
+    ctx.fillStyle = pal.fgDim
+    ctx.textAlign = "left"
+    ctx.fillText("--MAX-IDLE 1.5s PACING COMPRESSION", x0 + pad + 12, botY + 16)
+
+    ctx.textAlign = "right"
+    ctx.fillStyle = pal.fg
+    ctx.fillText("9.8s raw -> 5.6s output", x0 + pad + innerW - 12, botY + 16)
+
+    const barX = x0 + pad + 56
+    const barW = Math.max(80, innerW - 70)
+    const rawY = botY + 38
+    const outY = botY + 66
+
+    // Raw timeline (with long idle gaps)
+    ctx.font = "500 10px 'Roboto Mono', monospace"
+    ctx.textAlign = "left"
+    ctx.fillStyle = pal.fgDim
+    ctx.fillText("RAW", x0 + pad + 12, rawY + 7)
+    ctx.fillStyle = pal.elevated
+    ctx.fillRect(barX, rawY, barW, 14)
+
+    const rawSegs = [
+        { s: 0.00, e: 0.14, idle: false },
+        { s: 0.14, e: 0.40, idle: true },
+        { s: 0.40, e: 0.56, idle: false },
+        { s: 0.56, e: 0.84, idle: true },
+        { s: 0.84, e: 0.98, idle: false }
+    ]
+    for (let r = 0; r < rawSegs.length; r = r + 1) {
+        const seg = rawSegs[r]
+        ctx.fillStyle = seg.idle ? pal.borderStrong : pal.fgSub
+        ctx.fillRect(barX + seg.s * barW, rawY, (seg.e - seg.s) * barW, 14)
+    }
+
+    // Compressed deterministic timeline
+    ctx.fillStyle = pal.fg
+    ctx.fillText("CI", x0 + pad + 12, outY + 7)
+    ctx.fillStyle = pal.elevated
+    ctx.fillRect(barX, outY, barW, 14)
+
+    const outSegs = [
+        { s: 0.00, e: 0.14, idle: false },
+        { s: 0.14, e: 0.23, idle: true },
+        { s: 0.23, e: 0.39, idle: false },
+        { s: 0.39, e: 0.48, idle: true },
+        { s: 0.48, e: 0.62, idle: false }
+    ]
+    for (let o = 0; o < outSegs.length; o = o + 1) {
+        const seg = outSegs[o]
+        ctx.fillStyle = seg.idle ? pal.cyan : pal.fg
+        ctx.fillRect(barX + seg.s * barW, outY, (seg.e - seg.s) * barW, 14)
+    }
+
+    // Animated deterministic scanhead on CI output bar
+    const ciHead = (t * 0.22) % 0.62
+    const hx = barX + ciHead * barW
+    ctx.strokeStyle = pal.green
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(hx, outY - 4)
+    ctx.lineTo(hx, outY + 18)
+    ctx.stroke()
+
+    ctx.font = "500 10px 'Roboto Mono', monospace"
+    ctx.fillStyle = pal.fgSub
+    ctx.textAlign = "left"
+    ctx.fillText("SAVED 4.2s IDLE  ·  REPRODUCIBLE ACROSS LINUX / MACOS CI", x0 + pad + 12, botY + botH - 12)
 }
 
 export func TermrecScrollShowcase({ theme }) {
+    const sectionRef = useRef(null)
     const trackRef = useRef(null)
-    const lockTargetRef = useRef(null)
-    const lockTimerRef = useRef(null)
-    const [progress, setProgress] = useState(0.05)
+    const canvasRef = useRef(null)
+    const viewportRef = useRef(null)
+    const railBarRef = useRef(null)
+    const snapTrackRef = useRef(null)
+    const sentinelRefs = useRef([])
+    const snapCardRefs = useRef([])
+
+    const navLockRef = useRef(false)
+    const navTimerRef = useRef(null)
+    const mobileLockRef = useRef(false)
+    const mobileTimerRef = useRef(null)
+
     const [activeIdx, setActiveIdx] = useState(0)
+    const [splitZoomedOut, setSplitZoomedOut] = useState(true)
     const [reducedMotion, setReducedMotion] = useState(false)
 
-    useEffect(() => {
-        if typeof window === "undefined" { return }
-        const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
-        setReducedMotion(mq.matches)
+    const activeIdxRef = useRef(0)
+    const splitZoomedOutRef = useRef(true)
+    const isDarkRef = useRef(theme === "dark")
+    const reducedMotionRef = useRef(false)
+    const inViewRef = useRef(true)
+    const docVisibleRef = useRef(true)
+    const dampedPosRef = useRef(0)
 
-        let rafId = 0
-        const clearNavLock = () => {
-            lockTargetRef.current = null
-            if lockTimerRef.current != null {
-                clearTimeout(lockTimerRef.current)
-                lockTimerRef.current = null
+    activeIdxRef.current = activeIdx
+    splitZoomedOutRef.current = splitZoomedOut
+    isDarkRef.current = theme === "dark"
+
+    // Reset Chapter 3 to zoomed-out 0.50x overview whenever entering Chapter 3
+    useEffect(() => {
+        if activeIdx === 2 {
+            setSplitZoomedOut(true)
+        }
+    }, [activeIdx])
+
+    // Reduced-motion media query subscription
+    useEffect(() => {
+        if typeof window === "undefined" || !window.matchMedia { return }
+        const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
+        const sync = () => {
+            reducedMotionRef.current = mq.matches
+            setReducedMotion(mq.matches)
+        }
+        sync()
+        if mq.addEventListener {
+            mq.addEventListener("change", sync)
+            return () => mq.removeEventListener("change", sync)
+        }
+        return undefined
+    }, [])
+
+    // Desktop IntersectionObserver on 5 sentinel bands (zero raw scroll scrubbing)
+    useEffect(() => {
+        if typeof window === "undefined" || typeof IntersectionObserver === "undefined" { return }
+
+        const unlockNav = () => {
+            navLockRef.current = false
+            if navTimerRef.current != null {
+                clearTimeout(navTimerRef.current)
+                navTimerRef.current = null
             }
         }
 
-        const update = () => {
-            rafId = 0
-            if window.innerWidth <= 1080 { return }
-            if lockTargetRef.current != null {
-                if Math.abs(window.scrollY - lockTargetRef.current) <= 8 {
-                    clearNavLock()
-                } else {
-                    return
+        const pickCenteredSentinel = () => {
+            const mid = window.innerHeight * 0.5
+            let bestIdx = -1
+            let bestDist = 999999
+            for (let i = 0; i < SHOWCASE_CHAPTERS.length; i = i + 1) {
+                const el = sentinelRefs.current[i]
+                if !el { continue }
+                const r = el.getBoundingClientRect()
+                if r.top <= mid && r.bottom >= mid {
+                    return i
+                }
+                const center = r.top + r.height * 0.5
+                const d = Math.abs(center - mid)
+                if d < bestDist {
+                    bestDist = d
+                    bestIdx = i
                 }
             }
-            const el = trackRef.current
-            if !el { return }
-            const rect = el.getBoundingClientRect()
-            const scrollable = Math.max(1, rect.height - window.innerHeight)
-            const clamped = clamp01(-rect.top / scrollable)
-            setProgress(clamped)
-            const idx = Math.min(TOUR_CHAPTERS.length - 1, Math.floor(clamped * TOUR_CHAPTERS.length * 0.9999))
-            setActiveIdx(idx)
+            return bestIdx
         }
 
-        const onScroll = () => {
-            if rafId === 0 {
-                rafId = window.requestAnimationFrame(update)
+        const observer = new IntersectionObserver((entries) => {
+            if window.innerWidth <= 1080 { return }
+            if navLockRef.current { return }
+            let hit = false
+            for (let i = 0; i < entries.length; i = i + 1) {
+                if entries[i].isIntersecting {
+                    hit = true
+                    break
+                }
             }
+            if !hit { return }
+            const chosen = pickCenteredSentinel()
+            if chosen >= 0 && chosen !== activeIdxRef.current {
+                setActiveIdx(chosen)
+            }
+        }, {
+            root: null,
+            rootMargin: "-48% 0px -48% 0px",
+            threshold: 0
+        })
+
+        for (let i = 0; i < SHOWCASE_CHAPTERS.length; i = i + 1) {
+            const el = sentinelRefs.current[i]
+            if el { observer.observe(el) }
         }
 
-        update()
-        window.addEventListener("scroll", onScroll, { passive: true })
-        window.addEventListener("resize", onScroll, { passive: true })
-        window.addEventListener("wheel", clearNavLock, { passive: true })
-        window.addEventListener("touchstart", clearNavLock, { passive: true })
+        const onScrollEnd = () => {
+            if navLockRef.current { unlockNav() }
+        }
+        const onUserInterrupt = () => {
+            if navLockRef.current { unlockNav() }
+        }
+
+        window.addEventListener("scrollend", onScrollEnd)
+        window.addEventListener("wheel", onUserInterrupt, { passive: true })
+        window.addEventListener("touchstart", onUserInterrupt, { passive: true })
+
         return () => {
-            clearNavLock()
-            if rafId !== 0 { window.cancelAnimationFrame(rafId) }
-            window.removeEventListener("scroll", onScroll)
-            window.removeEventListener("resize", onScroll)
-            window.removeEventListener("wheel", clearNavLock)
-            window.removeEventListener("touchstart", clearNavLock)
+            unlockNav()
+            observer.disconnect()
+            window.removeEventListener("scrollend", onScrollEnd)
+            window.removeEventListener("wheel", onUserInterrupt)
+            window.removeEventListener("touchstart", onUserInterrupt)
         }
     }, [])
 
-    const jumpTo = (idx) => {
-        const targetP = (idx + 0.22) / TOUR_CHAPTERS.length
+    // Mobile horizontal snap track IntersectionObserver
+    useEffect(() => {
+        if typeof window === "undefined" || typeof IntersectionObserver === "undefined" { return }
+        const root = snapTrackRef.current
+        if !root { return }
+
+        const snapObserver = new IntersectionObserver((entries) => {
+            if window.innerWidth > 1080 { return }
+            if mobileLockRef.current { return }
+            for (let i = 0; i < entries.length; i = i + 1) {
+                if entries[i].isIntersecting && entries[i].intersectionRatio >= 0.55 {
+                    const idxAttr = entries[i].target.getAttribute("data-slide")
+                    const parsed = Number(idxAttr)
+                    if !isNaN(parsed) && parsed >= 0 && parsed < SHOWCASE_CHAPTERS.length {
+                        setActiveIdx(parsed)
+                    }
+                }
+            }
+        }, {
+            root: root,
+            threshold: 0.6
+        })
+
+        for (let i = 0; i < SHOWCASE_CHAPTERS.length; i = i + 1) {
+            const card = snapCardRefs.current[i]
+            if card { snapObserver.observe(card) }
+        }
+
+        return () => snapObserver.disconnect()
+    }, [])
+
+    // 60fps DPR-aware HTML5 <canvas> loop with viewport + visibility + reduced-motion gating
+    useEffect(() => {
+        if typeof window === "undefined" { return }
+        const canvas = canvasRef.current
+        const viewport = viewportRef.current
+        const sectionEl = sectionRef.current
+        if !canvas || !viewport { return }
+
+        const ctx = canvas.getContext("2d")
+        if !ctx { return }
+
+        let rafId = 0
+        let lastMs = 0
+        let elapsedSec = 2.4
+        let cssW = 640
+        let cssH = 420
+
+        const resizeCanvas = () => {
+            const rect = viewport.getBoundingClientRect()
+            cssW = Math.max(240, Math.round(rect.width))
+            cssH = Math.max(220, Math.round(rect.height))
+            const dpr = Math.min(window.devicePixelRatio || 1, 2)
+            canvas.width = Math.round(cssW * dpr)
+            canvas.height = Math.round(cssH * dpr)
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+        }
+
+        const renderFrame = (timeSec) => {
+            const pal = getCanvasPalette(isDarkRef.current)
+            const idx = activeIdxRef.current
+            const compact = cssW < 520
+
+            if idx === 0 {
+                drawCastTimelineCanvas(ctx, cssW, cssH, timeSec, pal)
+            } else if idx === 1 {
+                drawSvgExportCanvas(ctx, cssW, cssH, timeSec, pal, compact)
+            } else if idx === 2 {
+                drawSplitGridCanvas(ctx, cssW, cssH, timeSec, pal, splitZoomedOutRef.current)
+            } else if idx === 3 {
+                drawImeGridCanvas(ctx, cssW, cssH, timeSec, pal)
+            } else {
+                drawScriptPipelineCanvas(ctx, cssW, cssH, timeSec, pal, compact)
+            }
+
+            if railBarRef.current {
+                const pct = ((dampedPosRef.current + 1) / SHOWCASE_CHAPTERS.length) * 100
+                railBarRef.current.style.height = clamp(pct, 20, 100).toFixed(2) + "%"
+            }
+        }
+
+        const stopLoop = () => {
+            if rafId !== 0 {
+                window.cancelAnimationFrame(rafId)
+                rafId = 0
+            }
+            canvas.setAttribute("data-canvas-running", "false")
+        }
+
+        const tick = (nowMs) => {
+            if !inViewRef.current || !docVisibleRef.current || reducedMotionRef.current {
+                stopLoop()
+                return
+            }
+            const dt = lastMs === 0 ? 0.016 : clamp((nowMs - lastMs) * 0.001, 0.001, 0.05)
+            lastMs = nowMs
+            elapsedSec = elapsedSec + dt
+
+            dampedPosRef.current = stepDampedProgress(
+                dampedPosRef.current,
+                activeIdxRef.current,
+                dt,
+                10.0,
+                6.0
+            )
+
+            renderFrame(elapsedSec)
+            rafId = window.requestAnimationFrame(tick)
+        }
+
+        const syncLoop = () => {
+            if inViewRef.current && docVisibleRef.current && !reducedMotionRef.current {
+                if rafId === 0 {
+                    lastMs = 0
+                    canvas.setAttribute("data-canvas-running", "true")
+                    rafId = window.requestAnimationFrame(tick)
+                }
+            } else {
+                stopLoop()
+                dampedPosRef.current = activeIdxRef.current
+                renderFrame(2.4)
+            }
+        }
+
+        resizeCanvas()
+        docVisibleRef.current = document.visibilityState === "visible"
+        syncLoop()
+
+        let ro = null
+        if typeof ResizeObserver !== "undefined" {
+            ro = new ResizeObserver(() => {
+                resizeCanvas()
+                if rafId === 0 {
+                    renderFrame(reducedMotionRef.current ? 2.4 : elapsedSec)
+                }
+            })
+            ro.observe(viewport)
+        }
+
+        let visObserver = null
+        if typeof IntersectionObserver !== "undefined" && sectionEl {
+            visObserver = new IntersectionObserver((entries) => {
+                const entry = entries[0]
+                if !entry { return }
+                inViewRef.current = entry.isIntersecting
+                syncLoop()
+            }, {
+                root: null,
+                threshold: 0.01
+            })
+            visObserver.observe(sectionEl)
+        }
+
+        const onVisChange = () => {
+            docVisibleRef.current = document.visibilityState === "visible"
+            syncLoop()
+        }
+
+        const onWinResize = () => {
+            resizeCanvas()
+            if rafId === 0 {
+                renderFrame(reducedMotionRef.current ? 2.4 : elapsedSec)
+            }
+        }
+
+        document.addEventListener("visibilitychange", onVisChange)
+        window.addEventListener("resize", onWinResize, { passive: true })
+
+        return () => {
+            stopLoop()
+            if ro { ro.disconnect() }
+            if visObserver { visObserver.disconnect() }
+            document.removeEventListener("visibilitychange", onVisChange)
+            window.removeEventListener("resize", onWinResize)
+        }
+    }, [reducedMotion])
+
+    // Immediate crisp redraw when theme, activeIdx, or splitZoom changes while paused / reduced-motion
+    useEffect(() => {
+        if typeof window === "undefined" { return }
+        const canvas = canvasRef.current
+        const viewport = viewportRef.current
+        if !canvas || !viewport { return }
+        if !reducedMotion && canvas.getAttribute("data-canvas-running") === "true" { return }
+        const ctx = canvas.getContext("2d")
+        if !ctx { return }
+        const rect = viewport.getBoundingClientRect()
+        const cssW = Math.max(240, Math.round(rect.width))
+        const cssH = Math.max(220, Math.round(rect.height))
+        const dpr = Math.min(window.devicePixelRatio || 1, 2)
+        if canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr) {
+            canvas.width = Math.round(cssW * dpr)
+            canvas.height = Math.round(cssH * dpr)
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+        dampedPosRef.current = activeIdx
+        const pal = getCanvasPalette(theme === "dark")
+        const compact = cssW < 520
+        if activeIdx === 0 {
+            drawCastTimelineCanvas(ctx, cssW, cssH, 2.4, pal)
+        } else if activeIdx === 1 {
+            drawSvgExportCanvas(ctx, cssW, cssH, 2.4, pal, compact)
+        } else if activeIdx === 2 {
+            drawSplitGridCanvas(ctx, cssW, cssH, 2.4, pal, splitZoomedOut)
+        } else if activeIdx === 3 {
+            drawImeGridCanvas(ctx, cssW, cssH, 2.4, pal)
+        } else {
+            drawScriptPipelineCanvas(ctx, cssW, cssH, 2.4, pal, compact)
+        }
+        if railBarRef.current {
+            const pct = ((activeIdx + 1) / SHOWCASE_CHAPTERS.length) * 100
+            railBarRef.current.style.height = clamp(pct, 20, 100).toFixed(2) + "%"
+        }
+    }, [theme, activeIdx, splitZoomedOut, reducedMotion])
+
+    const selectChapter = (idx) => {
         setActiveIdx(idx)
-        setProgress(targetP)
-        if typeof window === "undefined" || !trackRef.current { return }
-        if window.innerWidth <= 1080 { return }
-        const rect = trackRef.current.getBoundingClientRect()
-        const top = rect.top + window.scrollY
-        const scrollable = Math.max(1, rect.height - window.innerHeight)
-        const targetY = Math.max(0, top + Math.min(1, targetP) * scrollable)
-        lockTargetRef.current = targetY
-        if lockTimerRef.current != null { clearTimeout(lockTimerRef.current) }
-        lockTimerRef.current = setTimeout(() => {
-            lockTargetRef.current = null
-            lockTimerRef.current = null
-        }, 750)
-        window.scrollTo({ top: targetY, behavior: "smooth" })
+        if typeof window === "undefined" { return }
+
+        if window.innerWidth <= 1080 {
+            const track = snapTrackRef.current
+            if track {
+                mobileLockRef.current = true
+                if mobileTimerRef.current != null { clearTimeout(mobileTimerRef.current) }
+                mobileTimerRef.current = setTimeout(() => {
+                    mobileLockRef.current = false
+                    mobileTimerRef.current = null
+                }, 520)
+                const slideW = track.clientWidth
+                track.scrollTo({
+                    left: idx * slideW,
+                    behavior: reducedMotionRef.current ? "auto" : "smooth"
+                })
+            }
+            return
+        }
+
+        const sentinel = sentinelRefs.current[idx]
+        if !sentinel { return }
+        navLockRef.current = true
+        if navTimerRef.current != null { clearTimeout(navTimerRef.current) }
+        navTimerRef.current = setTimeout(() => {
+            navLockRef.current = false
+            navTimerRef.current = null
+        }, reducedMotionRef.current ? 120 : 950)
+
+        const rect = sentinel.getBoundingClientRect()
+        const targetY = Math.max(0, window.scrollY + rect.top + rect.height * 0.5 - window.innerHeight * 0.5)
+        window.scrollTo({
+            top: targetY,
+            behavior: reducedMotionRef.current ? "auto" : "smooth"
+        })
     }
 
-    const active = TOUR_CHAPTERS[activeIdx] || TOUR_CHAPTERS[0]
-    const pose = reducedMotion
-        ? { rx: 0, ry: 0, ty: 0, tz: 0, sc: 1 }
-        : computeStagePose(progress, TOUR_CHAPTERS.length)
-
+    const active = SHOWCASE_CHAPTERS[activeIdx] || SHOWCASE_CHAPTERS[0]
     const isDark = theme === "dark"
-    const mediaSrc = active.kind === "media" ? (isDark ? active.darkSrc : active.lightSrc) : ""
-    const winTransform = "perspective(1500px) translate3d(0px, " + pose.ty.toFixed(1) + "px, " + pose.tz.toFixed(1) + "px) rotateX(" + pose.rx.toFixed(2) + "deg) rotateY(" + pose.ry.toFixed(2) + "deg) scale(" + pose.sc.toFixed(4) + ")"
+    const swatches = isDark ? IME_SWATCHES_DARK : IME_SWATCHES_LIGHT
+    const isSplitOverview = activeIdx === 2 && splitZoomedOut
 
-    const leftCallouts = active.callouts.filter((c) => c.side === "left")
-    const rightCallouts = active.callouts.filter((c) => c.side === "right")
-
-    return <section className="tr-tour-section" aria-label="Interactive feature walkthrough">
-        <div className="tr-tour-track" ref={trackRef}>
-            <div className="tr-tour-sticky">
-                <div className="container">
-                    <div className="tr-tour-top">
-                        <div>
-                            <p className="section-eyebrow tnum">{active.num} / 05</p>
-                            <h2 className="tr-tour-heading">{active.title}</h2>
-                            <p className="tr-tour-sub">{active.summary}</p>
-                        </div>
-
-                        <div className="tr-tour-nav" role="tablist" aria-label="Tour chapters">
-                            {TOUR_CHAPTERS.map((ch, idx) => <button
-                                key={ch.id}
-                                type="button"
-                                role="tab"
-                                aria-selected={idx === activeIdx}
-                                className={idx === activeIdx ? "tr-tour-tab is-active" : "tr-tour-tab"}
-                                onClick={() => jumpTo(idx)}
-                            >
-                                <span className="tnum">{ch.num}</span>
-                                <span>{ch.tab}</span>
-                            </button>)}
+    return <section
+        ref={sectionRef}
+        className="tr-showcase-section"
+        aria-label="Interactive feature walkthrough"
+        data-active-chapter={active.id}
+    >
+        <div className="tr-showcase-track" ref={trackRef}>
+            <div className="tr-showcase-sticky">
+                <div className="container tr-showcase-container">
+                    <div className="tr-showcase-head">
+                        <p className="section-eyebrow">Architecture Walkthrough</p>
+                        <div className="tr-showcase-head-row">
+                            <h2 className="tr-showcase-heading">One anchored stage. Five recording modes.</h2>
+                            <span className="tr-showcase-counter tnum">{active.num} / 05</span>
                         </div>
                     </div>
 
-                    <div className="tr-tour-rail" aria-hidden="true">
-                        <div className="tr-tour-rail-fill" style={{ width: Math.max(8, Math.round(progress * 100)) + "%" }} />
+                    {/* Mobile compact chapter tabs (shown <= 1080px) */}
+                    <div className="tr-mobile-tabs" role="tablist" aria-label="Showcase chapters">
+                        {SHOWCASE_CHAPTERS.map((ch, idx) => <button
+                            key={ch.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={idx === activeIdx}
+                            className={idx === activeIdx ? "tr-mobile-tab is-active" : "tr-mobile-tab"}
+                            onClick={() => selectChapter(idx)}
+                        >
+                            <span className="tnum">{ch.num}</span>
+                            <span>{ch.tab}</span>
+                        </button>)}
                     </div>
 
-                    <div className="tr-tour-canvas">
-                        <div className="tr-callout-col tr-callout-left">
-                            {leftCallouts.map((c) => <div
-                                key={active.id + "-" + c.id}
-                                className="tr-callout-card"
-                                style={{ top: c.topPct + "%" }}
-                            >
-                                <span className="tr-callout-badge tnum">{c.badge}</span>
-                                <strong className="tr-callout-title">{c.title}</strong>
-                                <p className="tr-callout-desc">{c.desc}</p>
-                            </div>)}
+                    <div className="tr-showcase-grid">
+                        {/* Desktop Fixed Left Reading Anchor (max-width: 400px) */}
+                        <div className="tr-showcase-rail-col">
+                            <div className="tr-rail-track" aria-hidden="true">
+                                <div className="tr-rail-fill" ref={railBarRef} style={{ height: ((activeIdx + 1) * 20) + "%" }} />
+                            </div>
+                            <div className="tr-accordion" role="tablist" aria-orientation="vertical" aria-label="Feature chapters">
+                                {SHOWCASE_CHAPTERS.map((ch, idx) => {
+                                    const isActive = idx === activeIdx
+                                    return <div
+                                        key={ch.id}
+                                        className={isActive ? "tr-acc-item is-active" : "tr-acc-item"}
+                                    >
+                                        <button
+                                            type="button"
+                                            role="tab"
+                                            id={"tr-tab-" + ch.id}
+                                            aria-selected={isActive}
+                                            aria-controls={"tr-panel-" + ch.id}
+                                            className="tr-acc-trigger"
+                                            onClick={() => selectChapter(idx)}
+                                        >
+                                            <span className="tr-acc-num tnum">{ch.num}</span>
+                                            <span className="tr-acc-title">{ch.title}</span>
+                                            <i className={ch.icon + " tr-acc-icon"} aria-hidden="true" />
+                                        </button>
+                                        <div
+                                            id={"tr-panel-" + ch.id}
+                                            role="tabpanel"
+                                            aria-labelledby={"tr-tab-" + ch.id}
+                                            className="tr-acc-body"
+                                        >
+                                            <div className="tr-acc-body-inner">
+                                                <p className="tr-acc-summary">{ch.summary}</p>
+                                                <div className="tr-acc-badges">
+                                                    {ch.badges.map((b) => <span key={b} className="tr-acc-badge tnum">{b}</span>)}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                })}
+                            </div>
                         </div>
 
-                        <div className="tr-tour-center">
-                            <div className="tr-tour-window" style={{ transform: winTransform }}>
-                                <div className="tr-tour-win-bar">
-                                    <span className="tr-tour-win-cmd">
+                        {/* Right Upright (0deg) Fixed-Ratio Window Stage */}
+                        <div className="tr-stage-col">
+                            <div className={"tr-window is-mode-" + active.id} data-mode={active.id}>
+                                <div className="tr-win-chrome">
+                                    <div className="tr-win-tabs" aria-hidden="true">
+                                        {SHOWCASE_CHAPTERS.map((ch, idx) => <button
+                                            key={ch.id}
+                                            type="button"
+                                            tabIndex={-1}
+                                            className={idx === activeIdx ? "tr-win-tab is-active" : "tr-win-tab"}
+                                            onClick={() => selectChapter(idx)}
+                                        >
+                                            <i className={ch.icon} aria-hidden="true" />
+                                            <span>{ch.tab}</span>
+                                        </button>)}
+                                    </div>
+                                    <span className="tr-win-mode tnum">{isDark ? "minimal-dark" : "minimal-light"}</span>
+                                </div>
+
+                                <div className="tr-win-cmdbar">
+                                    <span className="tr-win-cmd">
                                         <i className="ri-terminal-line" aria-hidden="true" />
                                         <code>{active.cmd}</code>
                                     </span>
-                                    <span className="tr-tour-win-mode">{isDark ? "minimal-dark" : "minimal-light"}</span>
+                                    {activeIdx === 2
+                                        ? <button
+                                            type="button"
+                                            className="tr-win-zoom-btn tnum"
+                                            onClick={() => setSplitZoomedOut(!splitZoomedOut)}
+                                        >
+                                            <i className={splitZoomedOut ? "ri-zoom-in-line" : "ri-zoom-out-line"} aria-hidden="true" />
+                                            <span>{splitZoomedOut ? "0.50x Grid" : "1.00x Composed"}</span>
+                                        </button>
+                                        : <span className="tr-win-file tnum">{active.fileLabel}</span>}
                                 </div>
-                                <div className={active.kind === "player" ? "tr-tour-stage is-player" : "tr-tour-stage"}>
-                                    {active.kind === "player"
-                                        ? <TermrecCastPlayer
-                                            key={active.id}
-                                            cast={active.cast || TERMREC_HOME_CAST}
-                                            title={active.castTitle || "termrec.cast"}
+
+                                <div className="tr-win-viewport" ref={viewportRef}>
+                                    {/* Unified DPR-aware 60fps HTML5 <canvas> layer */}
+                                    <canvas
+                                        ref={canvasRef}
+                                        className="tr-stage-canvas"
+                                        aria-label={active.title + " interactive canvas"}
+                                        data-canvas-running="false"
+                                    />
+
+                                    {/* Chapter 01: Interactive Cast Player anchored cleanly above timeline canvas */}
+                                    <div
+                                        className={activeIdx === 0 ? "tr-layer-player is-visible" : "tr-layer-player"}
+                                        aria-hidden={activeIdx !== 0}
+                                    >
+                                        <TermrecCastPlayer
+                                            cast={TERMREC_HOME_CAST}
+                                            title="demo.cast"
                                             autoplay={true}
                                             loop={true}
                                             themeOverride={null}
                                         />
-                                        : <img
-                                            key={mediaSrc}
-                                            src={mediaSrc}
-                                            alt={active.alt}
-                                            className="tr-tour-img"
-                                        />}
+                                    </div>
+
+                                    {/* Chapter 02: Right-sliding Pure CSS @keyframes Inspector Drawer */}
+                                    <aside
+                                        className={activeIdx === 1 ? "tr-drawer-right is-open" : "tr-drawer-right"}
+                                        aria-hidden={activeIdx !== 1}
+                                    >
+                                        <div className="tr-drawer-head">
+                                            <span className="tr-drawer-label">demo.svg · CSS</span>
+                                            <span className="tr-drawer-pill tnum">0 JS</span>
+                                        </div>
+                                        <pre className="tr-drawer-code"><code>{SVG_KEYFRAME_SNIPPET.map((ln, idx) => <span key={idx} className={ln.cls}>{ln.text}{idx < SVG_KEYFRAME_SNIPPET.length - 1 ? "\n" : ""}</span>)}</code></pre>
+                                        <div className="tr-drawer-meta">
+                                            <div className="tr-drawer-kv">
+                                                <span>Format</span>
+                                                <strong className="tnum">SVG 1.1 Vector</strong>
+                                            </div>
+                                            <div className="tr-drawer-kv">
+                                                <span>Sanitizer</span>
+                                                <strong className="tnum">GitHub &lt;img&gt;</strong>
+                                            </div>
+                                            <div className="tr-drawer-kv">
+                                                <span>Dual Theme</span>
+                                                <strong className="tnum">&lt;picture&gt; pair</strong>
+                                            </div>
+                                        </div>
+                                    </aside>
+
+                                    {/* Chapter 03: Zoom-Out Layout Morph Plane (transform-origin: 0 0; scale(0.50) -> scale(1)) */}
+                                    <div
+                                        className={isSplitOverview ? "tr-zoom-plane is-zoomed-out" : (activeIdx === 2 ? "tr-zoom-plane is-composed" : "tr-zoom-plane")}
+                                        aria-hidden={!isSplitOverview}
+                                    >
+                                        <div className="tr-zoom-pane0">
+                                            <div className="tr-zoom-pane-head">
+                                                <span className="tnum">PANE 0 · SERVER PTY</span>
+                                                <span className="tr-zoom-badge tnum">0.46w</span>
+                                            </div>
+                                            <div className="tr-zoom-pane-body">
+                                                <div className="tr-zoom-line">$ up run server.up --port 8080</div>
+                                                <div className="tr-zoom-line is-ok">listening 127.0.0.1:8080</div>
+                                                <div className="tr-zoom-line">GET /health     200   0.3ms</div>
+                                                <div className="tr-zoom-line">GET /api/v1     200   0.6ms</div>
+                                                <div className="tr-zoom-line">POST /jobs      201   1.1ms</div>
+                                                <div className="tr-zoom-line is-dim">pty 0 locked to compositor clock</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Chapter 03: Sibling PTY Panes revealed around the 0.50x zoomed-out plane */}
+                                    <div
+                                        className={isSplitOverview ? "tr-split-siblings is-visible" : "tr-split-siblings"}
+                                        aria-hidden={!isSplitOverview}
+                                    >
+                                        <div className="tr-split-card tr-split-pane1">
+                                            <div className="tr-split-card-head">
+                                                <span className="tnum">PANE 1 · CLIENT PTY</span>
+                                                <span className="tnum">v:0.5</span>
+                                            </div>
+                                            <div className="tr-split-card-body">
+                                                <code>$ curl -s localhost:8080/health</code>
+                                                <code className="is-accent">{"{\"status\":\"ok\",\"rps\":42100}"}</code>
+                                                <code className="is-dim">latency p50 0.3ms · p99 0.9ms</code>
+                                            </div>
+                                        </div>
+
+                                        <div className="tr-split-card tr-split-pane2">
+                                            <div className="tr-split-card-head">
+                                                <span className="tnum">PANE 2 · MONITOR PTY</span>
+                                                <span className="tnum">v:0.5</span>
+                                            </div>
+                                            <div className="tr-split-card-body">
+                                                <code className="tnum">cpu 1.4%   rss 4.8 MB</code>
+                                                <code className="is-ok tnum">sync drift: 0.0ms</code>
+                                                <code className="is-dim">target: split.svg + 2x WebP</code>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Chapter 04: Top-sliding OSC 10/11 Palette Sync Bar */}
+                                    <div
+                                        className={activeIdx === 3 ? "tr-osc-bar is-open" : "tr-osc-bar"}
+                                        aria-hidden={activeIdx !== 3}
+                                    >
+                                        <span className="tr-osc-label tnum">OSC 10/11 SYNC</span>
+                                        <div className="tr-osc-swatches">
+                                            {swatches.map((sw) => <span key={sw.label} className="tr-osc-chip tnum">
+                                                <span className="tr-osc-dot" style={{ backgroundColor: sw.hex }} />
+                                                <span>{sw.label}</span>
+                                            </span>)}
+                                        </div>
+                                        <span className="tr-osc-font tnum">Roboto Mono 14px</span>
+                                    </div>
+
+                                    {/* Chapter 05: Left-sliding .script Source Drawer */}
+                                    <aside
+                                        className={activeIdx === 4 ? "tr-drawer-left is-open" : "tr-drawer-left"}
+                                        aria-hidden={activeIdx !== 4}
+                                    >
+                                        <div className="tr-drawer-head">
+                                            <span className="tr-drawer-label">release.script</span>
+                                            <span className="tr-drawer-pill tnum">DSL</span>
+                                        </div>
+                                        <div className="tr-script-list">
+                                            {SCRIPT_LINES.map((ln) => <div key={ln.num} className={"tr-script-row is-" + ln.kind}>
+                                                <span className="tr-script-num tnum">{ln.num}</span>
+                                                <code>{ln.text}</code>
+                                            </div>)}
+                                        </div>
+                                        <div className="tr-drawer-meta">
+                                            <div className="tr-drawer-kv">
+                                                <span>Typing</span>
+                                                <strong className="tnum">22 ch/s</strong>
+                                            </div>
+                                            <div className="tr-drawer-kv">
+                                                <span>Idle Cap</span>
+                                                <strong className="tnum">--max-idle 1.5s</strong>
+                                            </div>
+                                        </div>
+                                    </aside>
                                 </div>
                             </div>
                         </div>
+                    </div>
 
-                        <div className="tr-callout-col tr-callout-right">
-                            {rightCallouts.map((c) => <div
-                                key={active.id + "-" + c.id}
-                                className="tr-callout-card"
-                                style={{ top: c.topPct + "%" }}
+                    {/* Mobile Horizontal Snap Track + Indicator Dots (shown <= 1080px) */}
+                    <div className="tr-mobile-snap-wrap">
+                        <div
+                            className="tr-mobile-snap-track"
+                            ref={snapTrackRef}
+                            aria-label="Chapter details carousel"
+                        >
+                            {SHOWCASE_CHAPTERS.map((ch, idx) => <article
+                                key={ch.id}
+                                ref={(el) => { snapCardRefs.current[idx] = el }}
+                                data-slide={idx}
+                                className="tr-mobile-slide"
                             >
-                                <span className="tr-callout-badge tnum">{c.badge}</span>
-                                <strong className="tr-callout-title">{c.title}</strong>
-                                <p className="tr-callout-desc">{c.desc}</p>
-                            </div>)}
+                                <div className="tr-mobile-slide-head">
+                                    <span className="tr-acc-num tnum">{ch.num} / 05</span>
+                                    <i className={ch.icon} aria-hidden="true" />
+                                </div>
+                                <h3 className="tr-mobile-slide-title">{ch.title}</h3>
+                                <p className="tr-mobile-slide-summary">{ch.summary}</p>
+                                <div className="tr-acc-badges">
+                                    {ch.badges.map((b) => <span key={b} className="tr-acc-badge tnum">{b}</span>)}
+                                </div>
+                            </article>)}
                         </div>
 
-                        <svg className="tr-leader-svg" viewBox="0 0 1120 480" preserveAspectRatio="none" aria-hidden="true">
-                            {active.callouts.map((c) => <g key={active.id + "-" + c.id} className="tr-leader-group">
-                                <path d={curvedLeaderPath(c)} className="tr-leader-line" />
-                                <circle cx={c.ax} cy={c.ay} r="6.5" className="tr-leader-ring" />
-                                <circle cx={c.ax} cy={c.ay} r="3" className="tr-leader-dot" />
-                                <circle cx={c.lx} cy={c.ly} r="2.2" className="tr-leader-end" />
-                            </g>)}
-                        </svg>
-                    </div>
-
-                    <div className="tr-mobile-callouts">
-                        {active.callouts.map((c) => <div key={active.id + "-m-" + c.id} className="tr-mobile-callout">
-                            <span className="tr-callout-badge tnum">{c.badge}</span>
-                            <strong className="tr-callout-title">{c.title}</strong>
-                            <p className="tr-callout-desc">{c.desc}</p>
-                        </div>)}
+                        <div className="tr-mobile-dots" role="tablist" aria-label="Slide indicators">
+                            {SHOWCASE_CHAPTERS.map((ch, idx) => <button
+                                key={ch.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={idx === activeIdx}
+                                aria-label={"Go to " + ch.title}
+                                className={idx === activeIdx ? "tr-mobile-dot is-active" : "tr-mobile-dot"}
+                                onClick={() => selectChapter(idx)}
+                            >
+                                <span className="tr-mobile-dot-pip" />
+                            </button>)}
+                        </div>
                     </div>
                 </div>
+            </div>
+
+            {/* Invisible Desktop Sentinel Bands: 26dvh + 5 * 48dvh + 26dvh = 292dvh total */}
+            <div className="tr-showcase-sentinels" aria-hidden="true">
+                {SHOWCASE_CHAPTERS.map((ch, idx) => <div
+                    key={ch.id}
+                    ref={(el) => { sentinelRefs.current[idx] = el }}
+                    className="tr-showcase-sentinel"
+                    data-chapter={idx}
+                />)}
             </div>
         </div>
     </section>
