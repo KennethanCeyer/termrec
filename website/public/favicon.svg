@@ -1,17 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 84" width="96" height="84" role="img" aria-label="termrec icon">
-  <style>
-    .tr-stroke { stroke: #101216; }
-    .tr-muted { stroke: #71717a; }
-    .tr-fill { fill: #101216; }
-    @media (prefers-color-scheme: dark) {
-      .tr-stroke { stroke: #ffffff; }
-      .tr-muted { stroke: #a1a1aa; }
-      .tr-fill { fill: #ffffff; }
-    }
-  </style>
-  <rect class="tr-stroke" x="7" y="9" width="82" height="66" rx="13" fill="none" stroke-width="5.5"/>
-  <circle class="tr-muted" cx="72" cy="25" r="8" fill="none" stroke-width="2.2"/>
-  <circle class="tr-fill" cx="72" cy="25" r="4.2"/>
-  <path class="tr-stroke" d="M 24 37 L 37 48 L 24 59" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <line class="tr-muted" x1="45" y1="59" x2="62" y2="59" stroke-width="5.5" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="termrec icon">
+  <rect width="64" height="64" rx="14" fill="#101216" />
+  <g transform="translate(8, 11) scale(0.5)">
+    <rect x="7" y="9" width="82" height="66" rx="13" stroke="#FFFFFF" stroke-width="6" />
+    <circle cx="72" cy="25" r="8" stroke="#8C8C8C" stroke-width="2.6" />
+    <circle cx="72" cy="25" r="4.2" fill="#FFFFFF" />
+    <path d="M 24 37 L 37 48 L 24 59" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+    <line x1="45" y1="59" x2="62" y2="59" stroke="#8C8C8C" stroke-width="6" stroke-linecap="round" />
+  </g>
 </svg>
