@@ -6,6 +6,7 @@ import path
 import process
 import term
 import themeMinimalDark, themeMinimalLight from theme
+import VtFrame from vt
 import CastRecording, castBuildFrames, castSave from cast
 import svgEncodeFrames, svgWriteFile from svg
 import gifEncodeFrames, gifWriteFile from gif

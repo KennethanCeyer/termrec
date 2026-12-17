@@ -6,12 +6,10 @@ import path
 import process
 import time
 import signal
-import theme
-import vt
-import cast
-import svg
-import split
-import cli
+import themeMinimalDark from theme
+import VtScreen from vt
+import SplitPaneSpec, splitParsePaneArg, splitNormDir, splitBuildSimple, splitParseDsl, splitParseJson, splitComputeLayout, splitPaletteIndex, splitCellSgr, splitRenderRowAnsi, splitRecordSession from split
+import cliDispatch from cli
 
 test "split parsers handle horizontal, vertical, N-way, compound DSL, ratios, and JSON layouts" {
     # Pane arg parsing

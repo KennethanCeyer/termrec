@@ -24,7 +24,8 @@ const INSTALL_TABS = [
         id: "source",
         label: "From Source",
         title: "shell",
-        code: `git clone https://github.com/KennethanCeyer/termrec.git
+        code: `curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.3.0/install.sh | UP_VERSION=0.3.0 sh
+git clone https://github.com/KennethanCeyer/termrec.git
 cd termrec
 up build -O2 -o ~/.local/bin/termrec src/main.up`
     }
