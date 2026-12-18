@@ -2003,6 +2003,7 @@ button.tr-script-row:hover {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .studio-toggle-title {
@@ -2081,10 +2082,11 @@ button.tr-script-row:hover {
 
 .studio-metric-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-4);
-  padding-bottom: var(--space-2);
+  gap: 4px 12px;
+  padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--border-subtle);
   font-size: 13px;
 }
@@ -2098,12 +2100,15 @@ button.tr-script-row:hover {
   color: var(--text-tertiary);
   font-family: var(--font-mono);
   font-size: 12px;
+  flex-shrink: 0;
 }
 
 .studio-metric-val {
   color: var(--text-primary);
   font-weight: 500;
   text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* Footer styles are provided canonically by wrapup/styles.css */
@@ -2346,6 +2351,18 @@ button.tr-script-row:hover {
     flex-direction: column;
     align-items: flex-start;
     gap: 2px;
+  }
+  .studio-tradeoff {
+    padding: var(--space-4);
+  }
+  .studio-metric-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px 12px;
+    padding-bottom: var(--space-3);
+  }
+  .studio-metric-val {
+    text-align: left;
   }
 }
 
