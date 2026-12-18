@@ -522,6 +522,7 @@ func splitCellSgr(fg: str, bg: str, attr: int, theme: TermTheme) -> str {
     if (attr & 4) != 0 { sb.append(";3") }
     if (attr & 8) != 0 { sb.append(";4") }
     if (attr & 16) != 0 { sb.append(";7") }
+    if (attr & 32) != 0 { sb.append(";9") }
     if fg != "" {
         pi = splitPaletteIndex(fg, theme)
         if pi >= 0 && pi < 8 {
@@ -616,6 +617,10 @@ func splitRenderRowAnsi(layout: SplitLayout, panes: List<SplitPaneSpec>, screens
                     fgs[dstIdx] = vt.fgs[srcIdx]
                     bgs[dstIdx] = vt.bgs[srcIdx]
                     attrs[dstIdx] = vt.attrs[srcIdx]
+                }
+                # Prevent a wide Hangul/CJK/emoji cell at the clipped right boundary from overflowing into the divider
+                if copyW < vt.cols && copyW > 0 && vt.glyphs[srcBase + copyW] == "" {
+                    glyphs[rc.x + copyW - 1] = " "
                 }
             }
         }

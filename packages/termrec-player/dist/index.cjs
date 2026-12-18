@@ -116,7 +116,7 @@ const BUILTIN_THEMES = Object.freeze({
 });
 
 const CUBE_LEVELS = [0, 95, 135, 175, 215, 255];
-const SPEED_PRESETS = [0.5, 1, 2];
+const SPEED_PRESETS = [0.5, 1, 1.5, 2];
 const STYLE_ELEMENT_ATTR = "data-termrec-player-styles";
 
 function clampInt(value, min, max) {
@@ -550,7 +550,7 @@ function parseCast(input, options = {}) {
     const code = row[1];
     const data = row[2];
     if (typeof rawTime !== "number" || !Number.isFinite(rawTime)) continue;
-    if (code !== "o" && code !== "i" && code !== "r") continue;
+    if (code !== "o" && code !== "i" && code !== "r" && code !== "m") continue;
     if (typeof data !== "string") continue;
 
     const clampedRaw = rawTime < 0 ? 0 : rawTime;
@@ -567,6 +567,12 @@ function parseCast(input, options = {}) {
   }
 
   const duration = events.length > 0 ? events[events.length - 1].time : 0;
+  const markers = [];
+  for (let i = 0; i < events.length; i += 1) {
+    if (events[i].code === "m") {
+      markers.push({ time: events[i].time, label: events[i].data });
+    }
+  }
 
   const header = {
     version: 2,
@@ -582,6 +588,7 @@ function parseCast(input, options = {}) {
   return {
     header,
     events,
+    markers,
     duration,
     cols: width,
     rows: height,
@@ -1375,6 +1382,11 @@ function createCastPlayerEngine(castInput, options = {}) {
   let eventIndex = 0;
   let playing = false;
   const duration = castDuration(recording);
+  const markers = Array.isArray(recording.markers)
+    ? recording.markers.slice()
+    : (Array.isArray(recording.events)
+        ? recording.events.filter((ev) => ev.code === "m").map((ev) => ({ time: ev.time, label: ev.data }))
+        : []);
 
   let emu = createTerminalEmulator(recording.header.width, recording.header.height, { theme });
 
@@ -1466,6 +1478,63 @@ function createCastPlayerEngine(castInput, options = {}) {
     playing = wasPlaying;
   }
 
+  function getMarkers() {
+    return markers.slice();
+  }
+
+  function getActiveMarkerIndex() {
+    let active = -1;
+    for (let i = 0; i < markers.length; i += 1) {
+      if (markers[i].time <= currentTime + 0.0001) {
+        active = i;
+      } else {
+        break;
+      }
+    }
+    return active;
+  }
+
+  function seekToMarker(indexOrLabel) {
+    let target = null;
+    if (typeof indexOrLabel === "number") {
+      if (indexOrLabel >= 0 && indexOrLabel < markers.length) {
+        target = markers[indexOrLabel];
+      }
+    } else if (typeof indexOrLabel === "string") {
+      for (let i = 0; i < markers.length; i += 1) {
+        if (markers[i].label === indexOrLabel) {
+          target = markers[i];
+          break;
+        }
+      }
+    }
+    if (!target) return null;
+    seek(target.time);
+    return target;
+  }
+
+  function nextMarker() {
+    for (let i = 0; i < markers.length; i += 1) {
+      if (markers[i].time > currentTime + 0.0001) {
+        seek(markers[i].time);
+        return markers[i];
+      }
+    }
+    return null;
+  }
+
+  function prevMarker() {
+    let found = null;
+    for (let i = 0; i < markers.length; i += 1) {
+      if (markers[i].time < currentTime - 0.0001) {
+        found = markers[i];
+      }
+    }
+    if (!found) return null;
+    seek(found.time);
+    return found;
+  }
+
   function getState() {
     const st = emu.getState();
     return {
@@ -1478,6 +1547,8 @@ function createCastPlayerEngine(castInput, options = {}) {
       cols: st.cols,
       rows: st.rows,
       finished: isFinished(),
+      markers: getMarkers(),
+      activeMarkerIndex: getActiveMarkerIndex(),
     };
   }
 
@@ -1511,6 +1582,11 @@ function createCastPlayerEngine(castInput, options = {}) {
     setSpeed,
     setTheme,
     isFinished,
+    getMarkers,
+    getActiveMarkerIndex,
+    seekToMarker,
+    nextMarker,
+    prevMarker,
     getState,
     getFrame,
   };
@@ -1662,9 +1738,36 @@ function createTermrecStyles() {
   pointer-events: none;
 }
 
-.trp-scrubber {
+.trp-root:focus-visible {
+  outline: 2px solid var(--trp-fg);
+  outline-offset: -2px;
+}
+
+.trp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.trp-scrubber-wrap {
+  position: relative;
   flex: 1 1 auto;
   min-width: 80px;
+  display: flex;
+  align-items: center;
+  height: 20px;
+}
+
+.trp-scrubber {
+  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   height: 4px;
   margin: 0;
   appearance: none;
@@ -1690,6 +1793,79 @@ function createTermrecStyles() {
   border-radius: 9999px;
   background: var(--trp-fg);
   border: none;
+}
+
+.trp-marker-dot {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 12px;
+  padding: 0;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--trp-bg);
+  border-radius: 2px;
+  background: var(--trp-muted);
+  cursor: pointer;
+  z-index: 2;
+}
+
+.trp-marker-dot:hover,
+.trp-marker-dot.is-active {
+  background: var(--trp-fg);
+}
+
+.trp-markers {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background-color: var(--trp-surface);
+  border-top: 1px solid var(--trp-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.trp-markers::-webkit-scrollbar {
+  display: none;
+}
+
+.trp-marker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--trp-border);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--trp-muted);
+  font-family: var(--trp-font-mono);
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.trp-marker-pill:hover {
+  color: var(--trp-fg);
+  border-color: var(--trp-muted);
+  background: var(--trp-surface-hover);
+}
+
+.trp-marker-pill.is-active {
+  color: var(--trp-bg);
+  background: var(--trp-fg);
+  border-color: var(--trp-fg);
+}
+
+.trp-marker-pill:focus-visible,
+.trp-marker-dot:focus-visible {
+  outline: 1px solid var(--trp-fg);
+  outline-offset: 1px;
 }
 
 .trp-time {
@@ -1728,9 +1904,14 @@ function createTermrecStyles() {
     padding: 0;
   }
 
-  .trp-scrubber {
+  .trp-scrubber-wrap {
     min-width: 60px;
     flex: 1 1 120px;
+  }
+
+  .trp-markers {
+    padding: 6px 8px;
+    gap: 5px;
   }
 
   .trp-time {
@@ -1767,9 +1948,14 @@ function createTermrecStyles() {
     padding: 0;
   }
 
-  .trp-scrubber {
+  .trp-scrubber-wrap {
     min-width: 60px;
     flex: 1 1 120px;
+  }
+
+  .trp-markers {
+    padding: 6px 8px;
+    gap: 5px;
   }
 
   .trp-time {
@@ -1778,7 +1964,7 @@ function createTermrecStyles() {
 }
 
 @container (max-width: 380px) {
-  .trp-scrubber {
+  .trp-scrubber-wrap {
     flex: 1 1 calc(100% - 40px);
   }
 
@@ -1829,6 +2015,22 @@ function mountTermrecPlayer(container, cast, options = {}) {
 
   const root = doc.createElement("div");
   root.className = "trp-root";
+  root.tabIndex = 0;
+  root.setAttribute("role", "region");
+  root.setAttribute(
+    "aria-label",
+    headerTitle ? `Terminal recording: ${headerTitle}` : "Terminal recording player"
+  );
+
+  const liveRegion = doc.createElement("div");
+  liveRegion.className = "trp-sr-only";
+  liveRegion.setAttribute("aria-live", "polite");
+  liveRegion.setAttribute("aria-atomic", "true");
+
+  function announce(msg) {
+    if (destroyed || !liveRegion) return;
+    liveRegion.textContent = msg;
+  }
 
   let titleEl = null;
   let dimsEl = null;
@@ -1851,6 +2053,7 @@ function mountTermrecPlayer(container, cast, options = {}) {
   const screen = doc.createElement("pre");
   screen.className = "trp-screen";
   viewport.appendChild(screen);
+  viewport.appendChild(liveRegion);
   root.appendChild(viewport);
 
   let playBtn = null;
@@ -1859,8 +2062,37 @@ function mountTermrecPlayer(container, cast, options = {}) {
   let speedBtn = null;
   let copyBtn = null;
   let copyTimer = null;
+  const markers = engine.getMarkers();
+  const markerDots = [];
+  const markerPills = [];
+  const markerListeners = [];
 
   if (showControls) {
+    if (markers.length > 0) {
+      const markerBar = doc.createElement("div");
+      markerBar.className = "trp-markers";
+      markerBar.setAttribute("role", "group");
+      markerBar.setAttribute("aria-label", "Chapter markers");
+      for (let mi = 0; mi < markers.length; mi += 1) {
+        const mk = markers[mi];
+        const pill = doc.createElement("button");
+        pill.type = "button";
+        pill.className = "trp-marker-pill";
+        pill.textContent = `${String(mi + 1).padStart(2, "0")} ${mk.label}`;
+        pill.setAttribute("aria-label", `Jump to chapter ${mi + 1}: ${mk.label} (${formatClock(mk.time)})`);
+        const onPillClick = () => {
+          engine.seekToMarker(mi);
+          render();
+          announce(`Chapter ${mi + 1}: ${mk.label} at ${formatClock(mk.time)}`);
+        };
+        pill.addEventListener("click", onPillClick);
+        markerListeners.push({ el: pill, fn: onPillClick });
+        markerPills.push(pill);
+        markerBar.appendChild(pill);
+      }
+      root.appendChild(markerBar);
+    }
+
     const controls = doc.createElement("div");
     controls.className = "trp-controls";
 
@@ -1868,7 +2100,11 @@ function mountTermrecPlayer(container, cast, options = {}) {
     playBtn.type = "button";
     playBtn.className = "trp-btn trp-btn-icon";
     playBtn.setAttribute("aria-label", "Play");
+    playBtn.setAttribute("title", "Play / Pause (Space)");
     playBtn.innerHTML = PLAY_ICON_SVG;
+
+    const scrubberWrap = doc.createElement("div");
+    scrubberWrap.className = "trp-scrubber-wrap";
 
     scrubber = doc.createElement("input");
     scrubber.type = "range";
@@ -1876,7 +2112,31 @@ function mountTermrecPlayer(container, cast, options = {}) {
     scrubber.min = "0";
     scrubber.max = "1000";
     scrubber.value = "0";
-    scrubber.setAttribute("aria-label", "Seek recording");
+    scrubber.setAttribute("aria-label", "Seek recording (Left/Right arrows seek 5 seconds)");
+    scrubberWrap.appendChild(scrubber);
+
+    const totalDur = engine.recording.duration;
+    if (markers.length > 0 && totalDur > 0) {
+      for (let mi = 0; mi < markers.length; mi += 1) {
+        const mk = markers[mi];
+        const pct = Math.max(0, Math.min(100, (mk.time / totalDur) * 100));
+        const dot = doc.createElement("button");
+        dot.type = "button";
+        dot.className = "trp-marker-dot";
+        dot.style.left = `${pct.toFixed(2)}%`;
+        dot.setAttribute("title", `${mk.label} (${formatClock(mk.time)})`);
+        dot.setAttribute("aria-label", `Chapter marker: ${mk.label} at ${formatClock(mk.time)}`);
+        const onDotClick = () => {
+          engine.seekToMarker(mi);
+          render();
+          announce(`Chapter ${mi + 1}: ${mk.label} at ${formatClock(mk.time)}`);
+        };
+        dot.addEventListener("click", onDotClick);
+        markerListeners.push({ el: dot, fn: onDotClick });
+        markerDots.push(dot);
+        scrubberWrap.appendChild(dot);
+      }
+    }
 
     timeEl = doc.createElement("span");
     timeEl.className = "trp-time";
@@ -1885,6 +2145,7 @@ function mountTermrecPlayer(container, cast, options = {}) {
     speedBtn.type = "button";
     speedBtn.className = "trp-btn";
     speedBtn.setAttribute("aria-label", "Playback speed");
+    speedBtn.setAttribute("title", "Cycle speed (0.5x / 1x / 1.5x / 2x)");
 
     copyBtn = doc.createElement("button");
     copyBtn.type = "button";
@@ -1893,7 +2154,7 @@ function mountTermrecPlayer(container, cast, options = {}) {
     copyBtn.setAttribute("aria-label", "Copy terminal text");
 
     controls.appendChild(playBtn);
-    controls.appendChild(scrubber);
+    controls.appendChild(scrubberWrap);
     controls.appendChild(timeEl);
     controls.appendChild(speedBtn);
     controls.appendChild(copyBtn);
@@ -1911,6 +2172,7 @@ function mountTermrecPlayer(container, cast, options = {}) {
   let lastRenderedScrub = null;
   let lastRenderedTime = null;
   let lastRenderedSpeed = null;
+  let lastRenderedMarkerIdx = -2;
 
   function applyThemeVars(th) {
     root.setAttribute("data-theme", th.mode === "light" ? "light" : "dark");
@@ -1972,7 +2234,23 @@ function mountTermrecPlayer(container, cast, options = {}) {
       const speedText = `${frame.speed}x`;
       if (speedText !== lastRenderedSpeed) {
         speedBtn.textContent = speedText;
+        speedBtn.setAttribute("aria-label", `Playback speed ${speedText}`);
         lastRenderedSpeed = speedText;
+      }
+    }
+    if (markerPills.length > 0 || markerDots.length > 0) {
+      const activeMk = engine.getActiveMarkerIndex();
+      if (activeMk !== lastRenderedMarkerIdx) {
+        for (let mi = 0; mi < markerPills.length; mi += 1) {
+          const isAct = mi === activeMk;
+          markerPills[mi].className = isAct ? "trp-marker-pill is-active" : "trp-marker-pill";
+          if (isAct) markerPills[mi].setAttribute("aria-current", "true");
+          else markerPills[mi].removeAttribute("aria-current");
+        }
+        for (let mi = 0; mi < markerDots.length; mi += 1) {
+          markerDots[mi].className = mi === activeMk ? "trp-marker-dot is-active" : "trp-marker-dot";
+        }
+        lastRenderedMarkerIdx = activeMk;
       }
     }
     if (typeof options.onStateChange === "function") {
@@ -2015,6 +2293,7 @@ function mountTermrecPlayer(container, cast, options = {}) {
   const handlePlayClick = () => {
     const isNowPlaying = engine.toggle();
     render();
+    announce(isNowPlaying ? "Playing" : "Paused");
     if (isNowPlaying) startLoop();
     else stopLoop();
   };
@@ -2033,6 +2312,7 @@ function mountTermrecPlayer(container, cast, options = {}) {
     const next = SPEED_PRESETS[(idx + 1) % SPEED_PRESETS.length];
     engine.setSpeed(next);
     render();
+    announce(`Playback speed ${next}x`);
   };
 
   const handleCopyClick = async () => {
@@ -2043,6 +2323,7 @@ function mountTermrecPlayer(container, cast, options = {}) {
       }
       if (copyBtn && !destroyed) {
         copyBtn.textContent = "Copied";
+        announce("Copied terminal text");
         if (copyTimer) clearTimeout(copyTimer);
         copyTimer = setTimeout(() => {
           if (copyBtn && !destroyed) copyBtn.textContent = "Copy";
@@ -2053,6 +2334,68 @@ function mountTermrecPlayer(container, cast, options = {}) {
     }
   };
 
+  const handleKeyDown = (event) => {
+    if (destroyed || !event) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target;
+    const tag = target && typeof target.tagName === "string" ? target.tagName.toUpperCase() : "";
+    const isButton = tag === "BUTTON";
+    const isTextInput =
+      tag === "TEXTAREA" ||
+      tag === "SELECT" ||
+      (tag === "INPUT" && target.type !== "range");
+    if (isTextInput) return;
+
+    const key = event.key;
+    if (key === " " || key === "Spacebar" || key === "k" || key === "K") {
+      if (isButton && (key === " " || key === "Spacebar")) return;
+      if (typeof event.preventDefault === "function") event.preventDefault();
+      handlePlayClick();
+    } else if (key === "ArrowLeft" || key === "j" || key === "J") {
+      if (typeof event.preventDefault === "function") event.preventDefault();
+      const st = engine.getState();
+      const next = Math.max(0, st.time - 5);
+      engine.seek(next);
+      render();
+      announce(`Rewound to ${formatClock(next)}`);
+    } else if (key === "ArrowRight" || key === "l" || key === "L") {
+      if (typeof event.preventDefault === "function") event.preventDefault();
+      const st = engine.getState();
+      const next = Math.min(st.duration, st.time + 5);
+      engine.seek(next);
+      render();
+      announce(`Forwarded to ${formatClock(next)}`);
+    } else if (key === "Home" || key === "0") {
+      if (typeof event.preventDefault === "function") event.preventDefault();
+      engine.seek(0);
+      render();
+      announce("Jumped to start");
+    } else if (key === "End") {
+      if (typeof event.preventDefault === "function") event.preventDefault();
+      engine.seek(engine.recording.duration);
+      render();
+      announce("Jumped to end");
+    } else if (key === "]" || key === "n" || key === "N") {
+      const mk = engine.nextMarker();
+      if (mk) {
+        if (typeof event.preventDefault === "function") event.preventDefault();
+        render();
+        announce(`Chapter: ${mk.label} at ${formatClock(mk.time)}`);
+      }
+    } else if (key === "[" || key === "p" || key === "P") {
+      const mk = engine.prevMarker();
+      if (mk) {
+        if (typeof event.preventDefault === "function") event.preventDefault();
+        render();
+        announce(`Chapter: ${mk.label} at ${formatClock(mk.time)}`);
+      }
+    } else if (key === "s" || key === "S" || key === ">" || key === ".") {
+      if (typeof event.preventDefault === "function") event.preventDefault();
+      handleSpeedClick();
+    }
+  };
+
+  root.addEventListener("keydown", handleKeyDown);
   if (playBtn) playBtn.addEventListener("click", handlePlayClick);
   if (scrubber) scrubber.addEventListener("input", handleScrubInput);
   if (speedBtn) speedBtn.addEventListener("click", handleSpeedClick);
@@ -2111,6 +2454,36 @@ function mountTermrecPlayer(container, cast, options = {}) {
       applyThemeVars(engine.getFrame().theme);
       render();
     },
+    getMarkers() {
+      return engine.getMarkers();
+    },
+    seekToMarker(indexOrLabel) {
+      if (destroyed) return null;
+      const mk = engine.seekToMarker(indexOrLabel);
+      if (mk) {
+        render();
+        announce(`Chapter: ${mk.label} at ${formatClock(mk.time)}`);
+      }
+      return mk;
+    },
+    nextMarker() {
+      if (destroyed) return null;
+      const mk = engine.nextMarker();
+      if (mk) {
+        render();
+        announce(`Chapter: ${mk.label} at ${formatClock(mk.time)}`);
+      }
+      return mk;
+    },
+    prevMarker() {
+      if (destroyed) return null;
+      const mk = engine.prevMarker();
+      if (mk) {
+        render();
+        announce(`Chapter: ${mk.label} at ${formatClock(mk.time)}`);
+      }
+      return mk;
+    },
     getState() {
       return engine.getState();
     },
@@ -2122,6 +2495,10 @@ function mountTermrecPlayer(container, cast, options = {}) {
       destroyed = true;
       stopLoop();
       if (copyTimer) clearTimeout(copyTimer);
+      root.removeEventListener("keydown", handleKeyDown);
+      for (let i = 0; i < markerListeners.length; i += 1) {
+        markerListeners[i].el.removeEventListener("click", markerListeners[i].fn);
+      }
       if (playBtn) playBtn.removeEventListener("click", handlePlayClick);
       if (scrubber) scrubber.removeEventListener("input", handleScrubInput);
       if (speedBtn) speedBtn.removeEventListener("click", handleSpeedClick);

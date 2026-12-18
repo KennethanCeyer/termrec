@@ -8,9 +8,11 @@
 | --- | --- |
 | `termrec record [out] [-c cmd]` | Record a live PTY session to `.svg`, `.gif`, `.webp`, or `.cast` (alias: `rec`) |
 | `termrec render <in.cast> <out>` | Re-render a saved `.cast` file with any theme, speed, frame rate, or format |
+| `termrec mark <file.cast> <sec> <label>` | Add, list (`--list`), or clear (`--clear`) timeline chapter markers (`"m"` events) |
 | `termrec detect` | Print the detected terminal theme, colors, font family, and font size |
 | `termrec themes` | List built-in color presets |
-| `termrec inspect <file.cast>` | Print dimensions, output/input/resize event counts, duration, and theme metadata |
+| `termrec inspect <file.cast>` | Print dimensions, output/input/resize/marker counts, file size, duration, and theme metadata |
+| `termrec completion <bash\|zsh\|fish\|pwsh>` | Print shell tab-completion script for Bash, Zsh, Fish, or PowerShell |
 | `termrec help` | Print usage summary |
 | `termrec version` | Print version |
 
@@ -25,6 +27,9 @@ When `termrec record` is called without an output path, it saves to `termrec-YYY
 | `--ctrl-c <stop\|forward>` | `stop` | Stop recording cleanly on `Ctrl+C`, or forward single `Ctrl+C` to child and stop on double `Ctrl+C` / `Ctrl+D` / `exit` |
 | `--max-idle <sec>` | `2.0` | Cap idle pauses in seconds (`0` disables idle capping; alias: `--idle-time-limit`) |
 | `--record-input` | false | Record raw stdin keystroke and IME events (`"i"`) in `.cast` files (alias: `--stdin`) |
+| `--redact` | false | Auto-mask API keys, Bearer/JWT tokens, AWS/GCP keys, `ghp_`/`sk-` secrets, URL credentials, and password prompts |
+| `--redact-pattern <regex>` | none | Repeatable custom regex pattern whose matches are masked as `[REDACTED]` |
+| `--mark <sec:label>` | none | Repeatable timeline chapter marker (`m` event) attached during `record` or `render` |
 | `--fps <n>` | `30` | Target keyframe cadence from `5` to `60` |
 | `--script <file>` | none | Record commands line-by-line (including multi-line `<< 'EOF'` heredocs) from a script file inside a real PTY |
 | `--prompt <text>` | `$ ` | Prompt prefix used in scripted mode |

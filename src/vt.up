@@ -430,12 +430,39 @@ class VtScreen {
                 ng[r * nc + copyC - 1] = " "
             }
         }
+        prevCols = this.cols
+        prevRows = this.rows
         this.cols = nc
         this.rows = nr
         this.glyphs = ng
         this.fgs = nf
         this.bgs = nb
         this.attrs = na
+        if this.inAlt && len(this.altGlyphs) == prevCols * prevRows {
+            ag = listFill(tot, " ")
+            af = listFill(tot, "")
+            ab = listFill(tot, "")
+            aa = listFill(tot, 0)
+            arMax = min(prevRows, nr)
+            acMax = min(prevCols, nc)
+            for ar in range(arMax) {
+                for ac in range(acMax) {
+                    asrc = ar * prevCols + ac
+                    adst = ar * nc + ac
+                    ag[adst] = this.altGlyphs[asrc]
+                    af[adst] = this.altFgs[asrc]
+                    ab[adst] = this.altBgs[asrc]
+                    aa[adst] = this.altAttrs[asrc]
+                }
+                if acMax < prevCols && acMax > 0 && this.altGlyphs[ar * prevCols + acMax] == "" {
+                    ag[ar * nc + acMax - 1] = " "
+                }
+            }
+            this.altGlyphs = ag
+            this.altFgs = af
+            this.altBgs = ab
+            this.altAttrs = aa
+        }
         this.curRow = clamp(this.curRow, 0, nr - 1)
         this.curCol = clamp(this.curCol, 0, nc - 1)
         this.scrollTop = 0

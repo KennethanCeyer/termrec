@@ -391,3 +391,121 @@ test("play/pause button DOM is not recreated on steady-state frames so clicks ar
 
   handle.destroy();
 });
+
+test("parseCast & mountTermrecPlayer support chapter markers, keyboard shortcuts, 0.5x/1x/1.5x/2x speeds, and aria-live", () => {
+  function makeEl(tag, ownerDoc) {
+    const attrs = new Map();
+    const listeners = new Map();
+    const children = [];
+    const el = {
+      tagName: tag.toUpperCase(),
+      ownerDocument: ownerDoc,
+      className: "",
+      innerHTML: "",
+      textContent: "",
+      tabIndex: -1,
+      type: "",
+      value: "",
+      children,
+      style: {
+        props: new Map(),
+        setProperty(k, v) { this.props.set(k, v); },
+      },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+      removeAttribute(k) { attrs.delete(k); },
+      appendChild(child) { children.push(child); return child; },
+      addEventListener(evt, fn) {
+        if (!listeners.has(evt)) listeners.set(evt, []);
+        listeners.get(evt).push(fn);
+      },
+      removeEventListener(evt, fn) {
+        listeners.set(evt, (listeners.get(evt) || []).filter((x) => x !== fn));
+      },
+      dispatch(evt, payload) {
+        for (const fn of listeners.get(evt) || []) fn(payload);
+      },
+    };
+    return el;
+  }
+  const headChildren = [];
+  const doc = {
+    head: { appendChild(el) { headChildren.push(el); return el; } },
+    querySelector(sel) { return sel.includes("data-termrec-player-styles") && headChildren.length > 0 ? headChildren[0] : null; },
+    createElement(tag) { return makeEl(tag, doc); },
+  };
+  const markedCast = [
+    JSON.stringify({ version: 2, width: 60, height: 10, title: "marked-demo" }),
+    JSON.stringify([0.5, "m", "Detect"]),
+    JSON.stringify([0.5, "o", "$ termrec detect\r\n"]),
+    JSON.stringify([6.0, "m", "Record"]),
+    JSON.stringify([6.0, "o", "$ termrec record demo.svg\r\n"]),
+    JSON.stringify([12.0, "m", "Render"]),
+    JSON.stringify([12.0, "o", "$ termrec render demo.cast out.svg\r\n"]),
+  ].join("\n");
+
+  const parsed = parseCast(markedCast);
+  assert.equal(parsed.markers.length, 3);
+  assert.equal(parsed.markers[1].label, "Record");
+  assert.equal(parsed.markers[2].time, 12);
+
+  const container = makeEl("div", doc);
+  const handle = mountTermrecPlayer(container, markedCast, {
+    theme: "minimal-dark",
+    autoplay: false,
+    showHeader: true,
+    showControls: true,
+  });
+
+  const rootEl = container.children[0];
+  assert.equal(rootEl.tabIndex, 0);
+  assert.equal(rootEl.getAttribute("role"), "region");
+  const viewportEl = rootEl.children[1];
+  const liveEl = viewportEl.children[1];
+  assert.equal(liveEl.getAttribute("aria-live"), "polite");
+
+  // Space toggles Play/Pause
+  let prevented = false;
+  rootEl.dispatch("keydown", { key: " ", target: rootEl, preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(handle.getState().playing, true);
+  assert.equal(liveEl.textContent, "Playing");
+  rootEl.dispatch("keydown", { key: " ", target: rootEl, preventDefault() {} });
+  assert.equal(handle.getState().playing, false);
+  assert.equal(liveEl.textContent, "Paused");
+
+  // ArrowRight seeks +5s, ArrowLeft seeks -5s
+  rootEl.dispatch("keydown", { key: "ArrowRight", target: rootEl, preventDefault() {} });
+  assert.equal(handle.getState().time, 5);
+  rootEl.dispatch("keydown", { key: "ArrowRight", target: rootEl, preventDefault() {} });
+  assert.equal(handle.getState().time, 10);
+  rootEl.dispatch("keydown", { key: "ArrowLeft", target: rootEl, preventDefault() {} });
+  assert.equal(handle.getState().time, 5);
+
+  // Chapter marker jumps via ] / [ and handle API
+  rootEl.dispatch("keydown", { key: "]", target: rootEl, preventDefault() {} });
+  assert.equal(handle.getState().time, 6);
+  assert.equal(handle.getState().activeMarkerIndex, 1);
+  assert.ok(liveEl.textContent.includes("Record"));
+
+  rootEl.dispatch("keydown", { key: "[", target: rootEl, preventDefault() {} });
+  assert.equal(handle.getState().time, 0.5);
+  assert.equal(handle.getState().activeMarkerIndex, 0);
+
+  handle.seekToMarker("Render");
+  assert.equal(handle.getState().time, 12);
+  assert.equal(handle.getState().activeMarkerIndex, 2);
+
+  // Speed toggle cycles 1 -> 1.5 -> 2 -> 0.5 -> 1
+  assert.equal(handle.getState().speed, 1);
+  rootEl.dispatch("keydown", { key: "s", target: rootEl, preventDefault() {} });
+  assert.equal(handle.getState().speed, 1.5);
+  rootEl.dispatch("keydown", { key: "s", target: rootEl, preventDefault() {} });
+  assert.equal(handle.getState().speed, 2);
+  rootEl.dispatch("keydown", { key: "s", target: rootEl, preventDefault() {} });
+  assert.equal(handle.getState().speed, 0.5);
+  rootEl.dispatch("keydown", { key: "s", target: rootEl, preventDefault() {} });
+  assert.equal(handle.getState().speed, 1);
+
+  handle.destroy();
+});

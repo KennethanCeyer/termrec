@@ -11,7 +11,12 @@ export type BuiltinThemeName =
   | "dracula"
   | "tokyo-night";
 
-export type CastEventCode = "o" | "i" | "r";
+export type CastEventCode = "o" | "i" | "r" | "m";
+
+export interface CastMarker {
+  time: number;
+  label: string;
+}
 
 export interface TermrecTheme {
   readonly name: string;
@@ -68,6 +73,7 @@ export interface CastEvent {
 export interface CastRecording {
   header: CastHeader;
   events: CastEvent[];
+  markers: CastMarker[];
   duration: number;
   cols: number;
   rows: number;
@@ -136,6 +142,8 @@ export interface CastPlayerState {
   cols: number;
   rows: number;
   finished: boolean;
+  markers: CastMarker[];
+  activeMarkerIndex: number;
 }
 
 export interface CastPlayerFrame extends CastFrame {
@@ -162,6 +170,11 @@ export interface CastPlayerEngine {
   setSpeed(speed: number): void;
   setTheme(theme: ThemeOption): void;
   isFinished(): boolean;
+  getMarkers(): CastMarker[];
+  getActiveMarkerIndex(): number;
+  seekToMarker(indexOrLabel: number | string): CastMarker | null;
+  nextMarker(): CastMarker | null;
+  prevMarker(): CastMarker | null;
   getState(): CastPlayerState;
   getFrame(options?: TerminalHtmlOptions): CastPlayerFrame;
 }
@@ -184,6 +197,10 @@ export interface TermrecPlayerHandle {
   reset(): void;
   setSpeed(speed: number): void;
   setTheme(theme: ThemeOption): void;
+  getMarkers(): CastMarker[];
+  seekToMarker(indexOrLabel: number | string): CastMarker | null;
+  nextMarker(): CastMarker | null;
+  prevMarker(): CastMarker | null;
   getState(): CastPlayerState;
   getPlainText(): string;
   destroy(): void;

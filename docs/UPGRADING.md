@@ -21,7 +21,7 @@ termrec upgrade
 # Install or switch to a specific release version
 termrec upgrade --version 0.2.0
 
-# Force reinstall or build directly from source via standalone `up v0.3.0` (`up build`)
+# Force reinstall or build directly from source via standalone `up v0.4.2` (`up build`)
 termrec upgrade --force
 termrec upgrade --from-source
 
@@ -53,7 +53,7 @@ When you run interactive commands (such as `termrec themes`, `termrec detect`, `
 
 ## Installer Script (`install.sh`)
 
-`install.sh` downloads a SHA256-verified prebuilt binary from GitHub Releases first and automatically falls back to building from source (`--from-source`) with standalone `up v0.3.0` (`up build`, pinned in `upkg.toml`) if no prebuilt archive exists for your platform:
+`install.sh` downloads a SHA256-verified prebuilt binary from GitHub Releases first and automatically falls back to building from source (`--from-source`) with standalone `up v0.4.2` (`up build`, pinned in `upkg.toml`) if no prebuilt archive exists for your platform:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | sh

@@ -5,7 +5,7 @@ description = "TUI-native terminal recorder exporting animated SVG, GIF89a, and 
 license = "Apache-2.0"
 
 [toolchain]
-up = "0.4.1"
+up = "0.4.2"
 
 [dependencies]
 

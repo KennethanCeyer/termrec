@@ -1,0 +1,353 @@
+# Comprehensive unit & E2E tests for secret redaction (--redact), chapter markers (termrec mark),
+# CLI UX (completion, typo suggestions, export summaries), and VT/Split/WebP boundary edge cases.
+
+import os
+import file
+import path
+import themeMinimalDark from theme
+import VtScreen, VtFrame from vt
+import CastEvent, CastRecording, castSave, castLoad, castBuildFrames, castTrim, castClampIdle, castRunScripted, castParseScriptSteps, castParseMarkerSpec, castValidateRedactPatterns, castRedactText, castRedactRecording, castCountRedactions from cast
+import SplitPaneSpec, splitBuildSimple, splitComputeLayout, splitRenderRowAnsi from split
+import svgWriteFile from svg
+import gifWriteFile from gif
+import webpWriteFileWithTitle from webp
+import cliDispatch, cliFormatBytes, cliEditDistance, cliSuggestClosest, cliCompletionScript from cli
+
+func rmTmpDir(dir: str) {
+    if !file.exists(dir) { return }
+    entries = file.listDir(dir)
+    for i in range(len(entries)) {
+        file.remove(path.join(dir, entries[i]))
+    }
+    file.remove(dir)
+}
+
+test "secret auto-redaction covers built-in tokens, headers, URLs, passwords, and custom regexes" {
+    ghPat = "ghp_1234567890abcdefghijklmnop1234"
+    ghFine = "github_pat_11ABCDEFG0123456789_xyz987654321"
+    skKey = "sk-proj-abcdefghijklmnopqrstuvwxyz1234"
+    awsId = "AKIAIOSFODNN7EXAMPLE"
+    gcpKey = "AIzaSyDaGmWKa4JsXZ-HjGw7ISLn_3namBGewQe"
+    jwtTok = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc123def456ghi789"
+    slackTok = "xoxb-1234567890-abcdef123456"
+
+    sample = "GH=" + ghPat + " FINE=" + ghFine + " OPENAI=" + skKey +
+        " AWS=" + awsId + " GCP=" + gcpKey + " JWT=" + jwtTok +
+        " SLACK=" + slackTok +
+        " Authorization: Bearer eySomeSecretBearerToken999" +
+        " Authorization: Basic dXNlcjpwYXNzd29yZDEyMw==" +
+        " https://alice:supersecret@db.internal:5432/prod" +
+        " API_KEY=\"my_top_secret_value\"" +
+        " Password: hunter2password" +
+        " AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY" +
+        " -----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEA\n-----END RSA PRIVATE KEY-----" +
+        " CORP-884422 safe-output"
+
+    custom = ["CORP-[0-9]{6}"]
+    assertEq(castValidateRedactPatterns(custom), "")
+    assertTrue(castValidateRedactPatterns(["[unclosed"]) != "")
+    assertEq(castValidateRedactPatterns([""]), "<empty>")
+
+    out = castRedactText(sample, custom)
+    assertFalse(out.contains(ghPat))
+    assertFalse(out.contains(ghFine))
+    assertFalse(out.contains(skKey))
+    assertFalse(out.contains(awsId))
+    assertFalse(out.contains(gcpKey))
+    assertFalse(out.contains(jwtTok))
+    assertFalse(out.contains(slackTok))
+    assertFalse(out.contains("eySomeSecretBearerToken999"))
+    assertFalse(out.contains("dXNlcjpwYXNzd29yZDEyMw=="))
+    assertFalse(out.contains("alice:supersecret"))
+    assertFalse(out.contains("my_top_secret_value"))
+    assertFalse(out.contains("hunter2password"))
+    assertFalse(out.contains("wJalrXUtnFEMI"))
+    assertFalse(out.contains("MIIEowIBAAKCAQEA"))
+    assertFalse(out.contains("CORP-884422"))
+
+    # Preserves safe context, headers, and key labels
+    assertTrue(out.contains("Bearer [REDACTED]"))
+    assertTrue(out.contains("Basic [REDACTED]"))
+    assertTrue(out.contains("https://[REDACTED]@db.internal:5432/prod"))
+    assertTrue(out.contains("API_KEY=\"[REDACTED]\""))
+    assertTrue(out.contains("Password: [REDACTED]"))
+    assertTrue(out.contains("safe-output"))
+    assertEq(castRedactText("", custom), "")
+}
+
+test "stream-aware cast redaction masks split-chunk secrets, ANSI-wrapped typing, and password prompt inputs" {
+    th = themeMinimalDark()
+    rec = CastRecording(80, 24, "Deploy with sk-live-1234567890abcdef1234", th)
+    # Secret split across multiple character chunks with inline ANSI SGR escapes (as in scripted typing)
+    rec.addEvent(100, "$ export TOKEN=")
+    rec.addEvent(120, "\x1b[32mghp_123456\x1b[0m")
+    rec.addEvent(140, "\x1b[32m7890abcdefgh\x1b[0m")
+    rec.addEvent(160, "\x1b[32mijklmnop1234\x1b[0m\r\n")
+    rec.addEvent(300, "Enter Password: ")
+    rec.addInputEvent(320, "s")
+    rec.addInputEvent(340, "e")
+    rec.addInputEvent(360, "c")
+    rec.addInputEvent(380, "r")
+    rec.addInputEvent(400, "\r")
+    rec.addInputEvent(500, "echo done\r")
+    rec.addMarkerEvent(250, "Auth with AKIAIOSFODNN7EXAMPLE")
+
+    redacted = castRedactRecording(rec, th, List<str>())
+    assertFalse(redacted.title.contains("sk-live-1234567890abcdef1234"))
+    assertTrue(redacted.title.contains("[REDACTED]"))
+    assertEq(len(redacted.markerEvents), 1)
+    assertFalse(redacted.markerEvents[0].data.contains("AKIAIOSFODNN7EXAMPLE"))
+
+    joined = ""
+    for i in range(len(redacted.events)) {
+        joined = joined + redacted.events[i].data
+    }
+    assertFalse(joined.contains("ghp_123456"))
+    assertFalse(joined.contains("ijklmnop1234"))
+    assertTrue(joined.contains("[REDACTED]"))
+    assertTrue(castCountRedactions(redacted) >= 2)
+
+    # Password prompt input must be masked while subsequent normal input stays intact
+    inJoined = ""
+    for i in range(len(redacted.inputEvents)) {
+        inJoined = inJoined + redacted.inputEvents[i].data
+    }
+    assertFalse(inJoined.contains("secr"))
+    assertTrue(inJoined.contains("[REDACTED]"))
+    assertTrue(inJoined.contains("echo done"))
+}
+
+test "chapter markers round-trip through castSave/castLoad, trim, idle clamp, scripted :mark, and termrec mark CLI" {
+    th = themeMinimalDark()
+    iso = path.join(file.tempDir(), "termrec_mark_" + str(os.pid()))
+    file.mkdirAll(iso)
+
+    # Parse marker spec helper
+    ms = castParseMarkerSpec("2.5:Build Stage")
+    assertEq(len(ms), 2)
+    assertEq(ms[0], "2500")
+    assertEq(ms[1], "Build Stage")
+    assertEq(len(castParseMarkerSpec("invalid")), 0)
+    assertEq(len(castParseMarkerSpec("-1:bad")), 0)
+
+    # Save & reload chronological merge with markers
+    rec = CastRecording(80, 24, "markers demo", th)
+    rec.addEvent(100, "$ echo one\r\none\r\n")
+    rec.addEvent(2000, "$ echo two\r\ntwo\r\n")
+    rec.addEvent(8000, "$ echo three\r\nthree\r\n")
+    rec.addMarkerSorted(2000, "Second")
+    rec.addMarkerSorted(100, "First")
+    rec.addMarkerSorted(8000, "Third")
+    assertEq(len(rec.markerEvents), 3)
+    assertEq(rec.markerEvents[0].data, "First")
+    assertEq(rec.markerEvents[1].data, "Second")
+    assertEq(rec.markerEvents[2].data, "Third")
+
+    castPath = path.join(iso, "marked.cast")
+    assertTrue(castSave(rec, castPath))
+    loaded = castLoad(castPath, th).expect("loaded")
+    assertEq(len(loaded.markerEvents), 3)
+    assertEq(loaded.markerEvents[0].data, "First")
+    assertEq(loaded.markerEvents[2].timeMs, 8000)
+
+    # Verify clampIdle and trim preserve and adjust markers
+    clamped = castClampIdle(loaded, th, 1500)
+    assertEq(len(clamped.markerEvents), 3)
+    assertTrue(clamped.markerEvents[2].timeMs <= 3100)
+
+    trimmed = castTrim(loaded, th, 1500, 9000, 0)
+    assertEq(len(trimmed.markerEvents), 2)
+    assertEq(trimmed.markerEvents[0].data, "Second")
+    assertEq(trimmed.markerEvents[0].timeMs, 500)
+
+    # Verify CLI `termrec mark` (--list, add, -o, --at/--label, --clear) and `termrec inspect`
+    assertEq(cliDispatch(["inspect", castPath]), 0)
+    assertEq(cliDispatch(["mark", castPath, "--list"]), 0)
+    outMarked = path.join(iso, "marked2.cast")
+    assertEq(cliDispatch(["mark", castPath, "4.2", "Mid", "Point", "-o", outMarked]), 0)
+    re2 = castLoad(outMarked, th).expect("re2")
+    assertEq(len(re2.markerEvents), 4)
+    assertEq(re2.markerEvents[2].data, "Mid Point")
+
+    assertEq(cliDispatch(["mark", outMarked, "--at", "5.5", "--label", "Finish"]), 0)
+    re3 = castLoad(outMarked, th).expect("re3")
+    assertEq(len(re3.markerEvents), 5)
+
+    assertEq(cliDispatch(["mark", outMarked, "--clear"]), 0)
+    re4 = castLoad(outMarked, th).expect("re4")
+    assertEq(len(re4.markerEvents), 0)
+    assertEq(cliDispatch(["mark", outMarked, "--list"]), 0)
+
+    # Error paths for `termrec mark`
+    assertEq(cliDispatch(["mark"]), 1)
+    assertEq(cliDispatch(["mark", path.join(iso, "missing.cast"), "--list"]), 1)
+    assertEq(cliDispatch(["mark", outMarked, "--badflag"]), 1)
+    assertEq(cliDispatch(["mark", outMarked]), 1)
+
+    # Render with --redact and --mark E2E
+    secRec = CastRecording(80, 12, "secret session", th)
+    secRec.addEvent(100, "$ echo ghp_1234567890abcdefghijklmnop1234\r\n")
+    secRec.addEvent(500, "Authorization: Bearer super_secret_token_999\r\n")
+    secCast = path.join(iso, "secret.cast")
+    assertTrue(castSave(secRec, secCast))
+    redactedCast = path.join(iso, "clean.cast")
+    redactedSvg = path.join(iso, "clean.svg")
+    assertEq(cliDispatch(["render", secCast, redactedCast, "--redact", "--mark", "0.1:Intro", "--mark", "0.5:Auth"]), 0)
+    assertEq(cliDispatch(["render", secCast, redactedSvg, "--redact", "--redact-pattern", "secret_token_[0-9]+"]), 0)
+    cleanCastTxt = file.readAll(redactedCast)
+    cleanSvgTxt = file.readAll(redactedSvg)
+    assertFalse(cleanCastTxt.contains("ghp_1234567890abcdefghijklmnop1234"))
+    assertFalse(cleanCastTxt.contains("super_secret_token_999"))
+    assertTrue(cleanCastTxt.contains("[REDACTED]"))
+    assertTrue(cleanCastTxt.contains("\"m\",\"Intro\""))
+    assertFalse(cleanSvgTxt.contains("ghp_1234567890abcdefghijklmnop1234"))
+    assertTrue(cleanSvgTxt.contains("[REDACTED]"))
+
+    # Invalid regex and invalid mark format on render
+    assertEq(cliDispatch(["render", secCast, redactedSvg, "--redact-pattern", "[bad"]), 1)
+    assertEq(cliDispatch(["render", secCast, redactedSvg, "--mark", "notvalid"]), 1)
+
+    # Scripted :mark + --redact E2E on Unix
+    if os.platform() != "windows" {
+        scriptFile = path.join(iso, "ci.script")
+        file.writeAll(scriptFile, ":mark Setup\necho AKIAIOSFODNN7EXAMPLE\n:mark Done\necho ok\n")
+        steps = castParseScriptSteps(file.readAll(scriptFile))
+        sRec = castRunScripted(steps, 60, 10, "ci", th, "$ ", 10, 50)
+        assertEq(len(sRec.markerEvents), 2)
+        assertEq(sRec.markerEvents[0].data, "Setup")
+        assertEq(sRec.markerEvents[1].data, "Done")
+
+        recOut = path.join(iso, "scripted_clean.svg")
+        recCast = path.join(iso, "scripted_clean.cast")
+        assertEq(cliDispatch(["record", recOut, "--script", scriptFile, "--typing-delay", "10", "--step-pause", "50", "--redact", "--mark", "0.0:Start", "--save-cast", recCast, "-q"]), 0)
+        assertFalse(file.readAll(recCast).contains("AKIAIOSFODNN7EXAMPLE"))
+        assertFalse(file.readAll(recOut).contains("AKIAIOSFODNN7EXAMPLE"))
+        assertTrue(file.readAll(recCast).contains("[REDACTED]"))
+        assertEq(cliDispatch(["record", recOut, "-c", "echo hi", "--redact-pattern", "[bad", "-q"]), 1)
+        assertEq(cliDispatch(["record", recOut, "-c", "echo hi", "--mark", "bad", "-q"]), 1)
+    }
+
+    rmTmpDir(iso)
+}
+
+test "CLI UX: byte formatting, typo suggestions, unknown flag rejection, and shell completions" {
+    assertEq(cliFormatBytes(-1), "0 B")
+    assertEq(cliFormatBytes(512), "512 B")
+    assertEq(cliFormatBytes(2048), "2.0 KB")
+    assertEq(cliFormatBytes(2097152), "2.00 MB")
+
+    assertEq(cliEditDistance("record", "recrod"), 2)
+    assertEq(cliEditDistance("", "abc"), 3)
+    assertEq(cliEditDistance("abc", ""), 3)
+    assertEq(cliSuggestClosest("--theem", ["--theme", "--title", "--format"]), "--theme")
+    assertEq(cliSuggestClosest("recrod", ["record", "render", "mark"]), "record")
+    assertEq(cliSuggestClosest("zzzzzzzzzz", ["record", "render"]), "")
+
+    # Unknown command with and without suggestion
+    assertEq(cliDispatch(["recrod"]), 1)
+    assertEq(cliDispatch(["zzzzzzzz"]), 1)
+    # Unknown flag with typo suggestion on record & render
+    assertEq(cliDispatch(["record", "--theem", "nord"]), 1)
+    assertEq(cliDispatch(["render", "--redct"]), 1)
+
+    # Completions for all 4 shells + alias + error paths
+    b = cliCompletionScript("bash")
+    z = cliCompletionScript("zsh")
+    f = cliCompletionScript("fish")
+    p = cliCompletionScript("pwsh")
+    p2 = cliCompletionScript("powershell")
+    assertTrue(b.contains("_termrec_completions"))
+    assertTrue(b.contains("--redact"))
+    assertTrue(z.contains("#compdef termrec"))
+    assertTrue(z.contains("--redact"))
+    assertTrue(f.contains("complete -c termrec"))
+    assertTrue(f.contains("-l redact"))
+    assertTrue(p.contains("Register-ArgumentCompleter"))
+    assertTrue(p2.contains("Register-ArgumentCompleter"))
+    assertEq(cliCompletionScript("tcsh"), "")
+
+    assertEq(cliDispatch(["completion", "bash"]), 0)
+    assertEq(cliDispatch(["completion", "zsh"]), 0)
+    assertEq(cliDispatch(["completion", "fish"]), 0)
+    assertEq(cliDispatch(["completion", "pwsh"]), 0)
+    assertEq(cliDispatch(["completion"]), 1)
+    assertEq(cliDispatch(["completion", "zshh"]), 1)
+    assertEq(cliDispatch(["completion", "unknownshell"]), 1)
+}
+
+test "VT, split-view, and encoder boundary edge cases: 0-frame, single-frame, extreme resize, and Hangul/Emoji right-edge clipping" {
+    th = themeMinimalDark()
+    iso = path.join(file.tempDir(), "termrec_edge_" + str(os.pid()))
+    file.mkdirAll(iso)
+
+    # 1. 0-frame guards on encoders + 0-event and single-event castBuildFrames & CastPlayer
+    emptyFrames = List<VtFrame>()
+    assertFalse(svgWriteFile(emptyFrames, th, "empty", true, path.join(iso, "e0.svg")))
+    assertFalse(gifWriteFile(emptyFrames, th, 1, true, path.join(iso, "e0.gif")))
+    assertFalse(webpWriteFileWithTitle(emptyFrames, th, "empty", 1, true, path.join(iso, "e0.webp")))
+
+    zeroRec = CastRecording(40, 8, "zero", th)
+    zf = castBuildFrames(zeroRec, th, 1.0, 33, 500)
+    assertEq(len(zf), 1)
+    assertTrue(svgWriteFile(zf, th, "zero", true, path.join(iso, "z1.svg")))
+    assertTrue(gifWriteFile(zf, th, 1, false, path.join(iso, "z1.gif")))
+    assertTrue(webpWriteFileWithTitle(zf, th, "zero", 1, true, path.join(iso, "z1.webp")))
+
+    # 2. Extreme resize in VtScreen including resize during alternate screen (?1049h -> resize -> ?1049l)
+    vt = VtScreen(20, 6, th)
+    vt.feed("가나다라마바사아자차\r\nPRIMARY")
+    vt.feed("\x1b[?1049hALT_CONTENT_한글🚀")
+    assertTrue(vt.inAlt)
+    # Shrink to extreme minimum (1x1 -> clamped to 10x4) while in alt screen
+    vt.resize(1, 1)
+    assertEq(vt.cols, 10)
+    assertEq(vt.rows, 4)
+    assertEq(len(vt.glyphs), 40)
+    assertEq(len(vt.altGlyphs), 40)
+    # Expand huge and shrink again while still in alt screen
+    vt.resize(120, 40)
+    assertEq(vt.cols, 120)
+    assertEq(vt.rows, 40)
+    vt.resize(11, 5)
+    assertEq(vt.cols, 11)
+    assertEq(vt.rows, 5)
+    # Leave alt screen — buffer must match resized dimensions cleanly with no out-of-bounds
+    vt.feed("\x1b[?1049l")
+    assertFalse(vt.inAlt)
+    assertEq(len(vt.glyphs), 55)
+    primJoined = vt.plainLines().join("\n")
+    assertTrue(primJoined.contains("PRIMARY"))
+
+    # 3. Multibyte Hangul + Emoji + strikethrough at exact rightmost column (odd width 11)
+    vtEdge = VtScreen(11, 5, th)
+    vtEdge.feed("1234567890한글🚀")
+    vtEdge.feed("\r\n\x1b[9mSTRIKE한글\x1b[29m OK")
+    lines = vtEdge.plainLines()
+    # Column 10 only has 1 cell left, so wide '한' must wrap cleanly to row 1 rather than splitting
+    assertEq(lines[0], "1234567890")
+    assertTrue(lines[1].contains("한글"))
+    assertTrue(lines[1].contains("🚀"))
+
+    # 4. Split-view pane right-edge wide Hangul/Emoji clipping & strikethrough SGR
+    nodes = splitBuildSimple("h", 2)
+    panes = [SplitPaneSpec("한글Pane", "echo a"), SplitPaneSpec("Emoji🚀", "echo b")]
+    layout = splitComputeLayout(nodes, panes, 30, 8)
+    s0 = VtScreen(20, 6, th)
+    s1 = VtScreen(20, 6, th)
+    # Force a wide glyph to straddle the narrower pane width copyW
+    s0.feed("\x1b[9m1234567890123한글테스트\x1b[0m")
+    s1.feed("OK🚀한글")
+    screens = [s0, s1]
+    rowAnsi = splitRenderRowAnsi(layout, panes, screens, th, 2)
+    assertTrue(rowAnsi.contains("│"))
+    assertTrue(rowAnsi.contains(";9"))
+
+    # 5. Single-frame Hangul/Emoji/strikethrough export to SVG, GIF, and WebP
+    edgeFrames = [vtEdge.snapshot(0)]
+    edgeFrames[0].durationMs = 500
+    assertTrue(svgWriteFile(edgeFrames, th, "edge 한글 🚀", true, path.join(iso, "edge.svg")))
+    assertTrue(gifWriteFile(edgeFrames, th, 1, true, path.join(iso, "edge.gif")))
+    assertTrue(webpWriteFileWithTitle(edgeFrames, th, "edge 한글 🚀", 1, true, path.join(iso, "edge.webp")))
+
+    rmTmpDir(iso)
+}

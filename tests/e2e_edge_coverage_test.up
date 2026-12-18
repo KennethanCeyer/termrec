@@ -278,7 +278,8 @@ test "vt, svg, raster, gif, webp, cast, and cli edge branches" {
     assertFalse(cliExportRecording(ptRec, th, castOut, "invalid_fmt", 1, 1.0, true))
 
     if os.platform() != "windows" {
-        assertEq(cliDispatch(["rec", path.join(iso, "f.cast"), "-c", "echo hi", "--font", "Roboto Mono", "--font-size", "16", "--format", "cast", "--unknown", "-q"]), 0)
+        assertEq(cliDispatch(["rec", path.join(iso, "f.cast"), "-c", "echo hi", "--font", "Roboto Mono", "--font-size", "16", "--format", "cast", "-q"]), 0)
+        assertEq(cliDispatch(["rec", path.join(iso, "f.cast"), "-c", "echo hi", "--unknown", "-q"]), 1)
         assertEq(cliDispatch(["rec", path.join(iso, "bad.out"), "-c", "echo hi", "--format", "badfmt", "-q"]), 1)
     }
     assertEq(cliDispatch(["render", path.join(iso, "missing.cast"), path.join(iso, "m.svg"), "--unknown"]), 1)

@@ -498,8 +498,11 @@ for fr in spec["frames"]:
                     x0 = pad_x + c_start * char_w
                     f_use = f_cjk_b if is_bold else f_cjk
                     gb = f_use.getbbox(text)
-                    gw = gb[2] - gb[0]
-                    gx = x0 + (2.0 * char_w - gw) * 0.5 - gb[0]
+                    if gb is not None:
+                        gw = gb[2] - gb[0]
+                        gx = x0 + (2.0 * char_w - gw) * 0.5 - gb[0]
+                    else:
+                        gx = x0
                     sdr.text((gx, cjk_y_off), text, font=f_use, fill=fill_col)
                     if is_under:
                         uy = int(round(line_h - 2 * sc))

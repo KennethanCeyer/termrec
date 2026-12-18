@@ -42,10 +42,10 @@ Pin a version or pick another directory:
 curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | TERMREC_REF=v0.2.0 TERMREC_INSTALL_DIR=~/.local/bin sh
 ```
 
-Build manually from a local clone with standalone [`up v0.3.0`](https://github.com/KennethanCeyer/up/releases/tag/v0.3.0) (bundles LLVM 18 and LLD 18, no separate C compiler required):
+Build manually from a local clone with standalone [`up v0.4.2`](https://github.com/KennethanCeyer/up/releases/tag/v0.4.2) (bundles LLVM 18 and LLD 18, no separate C compiler required):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.3.0/install.sh | UP_VERSION=0.3.0 sh
+curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.4.2/install.sh | UP_VERSION=0.4.2 sh
 git clone https://github.com/KennethanCeyer/termrec.git
 cd termrec
 up build -O2 -o ~/.local/bin/termrec src/main.up
@@ -183,6 +183,27 @@ termrec record tui.webp -c "./monitor.sh"
 
 </details>
 
+<details>
+<summary>Secret auto-redaction, chapter markers, and shell completions</summary>
+
+Mask API keys, Bearer/JWT tokens, AWS/GCP keys, GitHub PATs (`ghp_`), `sk-` secrets, URL credentials, password prompts, and custom regexes automatically with `--redact` and `--redact-pattern`. Add clickable timeline chapter markers (`m` events) with `termrec mark` or `--mark`, and enable shell tab completion via `termrec completion`.
+
+```bash
+# Auto-mask sensitive tokens & custom patterns while recording or re-rendering
+termrec record demo.svg --redact --redact-pattern "CORP-[0-9]{6}" --save-cast demo.cast
+termrec render raw.cast clean.svg --redact
+
+# Add and list timeline chapter markers on any .cast recording
+termrec mark demo.cast 1.5 "Install dependencies"
+termrec mark demo.cast 6.0 "Run tests"
+termrec mark demo.cast --list
+
+# Shell completions (bash, zsh, fish, pwsh)
+eval "$(termrec completion bash)"
+```
+
+</details>
+
 ## Upgrading
 
 `termrec` includes a built-in `termrec upgrade` command (SHA-256 verified prebuilt release download with automatic source fallback) and a quiet 24 hour cached update check on `stderr` (disabled in pipes, `--json`, `record`, and CI, or with `TERMREC_NO_UPDATE_CHECK=1`):
@@ -201,8 +222,8 @@ See [`docs/UPGRADING.md`](./docs/UPGRADING.md) for version pinning and environme
 - [Theme and Font Detection](./docs/THEMES.md): supported terminals and color presets
 - [Output Formats](./docs/FORMATS.md): WebP, GIF89a, SVG, and `.cast` details
 
-> [!WARNING]
-> Review recordings before sharing. `termrec` captures everything printed on screen (and raw input when `--record-input` is set) without redacting secrets, tokens, or local paths.
+> [!TIP]
+> Pass `--redact` (and optional repeatable `--redact-pattern <regex>`) when recording or rendering sessions to automatically mask API keys, Bearer/JWT tokens, AWS/GCP credentials, `ghp_`/`sk-` secrets, and password prompts before sharing. Still review recordings before publishing.
 
 ## License
 
