@@ -61,7 +61,7 @@ const SHOWCASE_CHAPTERS = [
 ]
 
 const EXPORT_FORMATS = [
-    { id: "svg", label: ".svg", size: "18.4 KB", detail: "80x24 vector SVG · GitHub README ready" },
+    { id: "svg", label: ".svg", size: "18.4 KB", detail: "80x24 vector SVG, GitHub README ready" },
     { id: "webp", label: ".webp", size: "29.8 KB", detail: "2x HiDPI lossless animated WebP" },
     { id: "gif", label: ".gif", size: "46.2 KB", detail: "256-color standalone GIF89a" }
 ]
@@ -118,7 +118,7 @@ const EXPORT_THEMES = [
 ]
 
 const IME_TABLE_ROWS = [
-    { lang: "Fullwidth", sample: "ＴＥＲＭＲＥＣ · ＷＩＤＥ", width: "2 col", status: "aligned" },
+    { lang: "Fullwidth", sample: "ＴＥＲＭＲＥＣ, ＷＩＤＥ", width: "2 col", status: "aligned" },
     { lang: "Japanese", sample: "ターミナル録画テスト", width: "2 col", status: "aligned" },
     { lang: "Chinese", sample: "终端录制排版测试", width: "2 col", status: "aligned" },
     { lang: "ASCII", sample: "termrec record ime.cast", width: "1 col", status: "aligned" }
@@ -505,7 +505,7 @@ export func TermrecScrollShowcase({ theme }) {
                                             </button>
                                         </div>}
 
-                                        {activeIdx === 3 && <span className="tr-win-mode tnum">UTF-8 · Auto Detect</span>}
+                                        {activeIdx === 3 && <span className="tr-win-mode tnum">UTF-8, Auto Detect</span>}
 
                                         {activeIdx === 4 && <span className="tr-win-mode tnum">--max-idle 1.5s</span>}
                                     </div>
@@ -636,7 +636,7 @@ export func TermrecScrollShowcase({ theme }) {
                                         </div>
 
                                         <div className="tr-export-foot tnum">
-                                            <span>{exportOutFile} · {curFormat.size}</span>
+                                            <span>{exportOutFile}, {curFormat.size}</span>
                                             <span>{curFormat.detail}</span>
                                         </div>
                                     </div>
@@ -649,7 +649,7 @@ export func TermrecScrollShowcase({ theme }) {
                                         <div className={splitMode === "nested" ? "tr-split-layout is-nested" : "tr-split-layout is-side"}>
                                             <div className="tr-pane tr-pane-0">
                                                 <div className="tr-pane-head tnum">
-                                                    <span>0 · server</span>
+                                                    <span>0, server</span>
                                                     <span className="tr-pane-meta">{splitMode === "nested" ? "46%" : "50%"}</span>
                                                 </div>
                                                 <div className="tr-pane-body tnum">
@@ -666,7 +666,7 @@ export func TermrecScrollShowcase({ theme }) {
                                             <div className="tr-pane-right-col">
                                                 <div className="tr-pane tr-pane-1">
                                                     <div className="tr-pane-head tnum">
-                                                        <span>1 · client</span>
+                                                        <span>1, client</span>
                                                         <span className="tr-pane-meta">{splitMode === "nested" ? "50% h" : "50%"}</span>
                                                     </div>
                                                     <div className="tr-pane-body tnum">
@@ -679,7 +679,7 @@ export func TermrecScrollShowcase({ theme }) {
 
                                                 {splitMode === "nested" && <div className="tr-pane tr-pane-2">
                                                     <div className="tr-pane-head tnum">
-                                                        <span>2 · monitor</span>
+                                                        <span>2, monitor</span>
                                                         <span className="tr-pane-meta">50% h</span>
                                                     </div>
                                                     <div className="tr-pane-body tnum">
@@ -694,7 +694,7 @@ export func TermrecScrollShowcase({ theme }) {
 
                                         <div className="tr-export-foot tnum">
                                             <span>{splitMode === "nested" ? "layout: h:0.46(0,v:0.5(1,2))" : "layout: --split h (2 panes)"}</span>
-                                            <span>split.svg · 2x WebP ready</span>
+                                            <span>split.svg, 2x WebP ready</span>
                                         </div>
                                     </div>
 

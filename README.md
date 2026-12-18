@@ -42,7 +42,7 @@ Pin a version or pick another directory:
 curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | TERMREC_REF=v0.2.0 TERMREC_INSTALL_DIR=~/.local/bin sh
 ```
 
-Build manually from a local clone with standalone [`up v0.3.0`](https://github.com/KennethanCeyer/up/releases/tag/v0.3.0) (self-contained with embedded LLVM 18 + LLD 18 — no external C/Zig compiler required; pinned in `upkg.toml` via `[toolchain] up = "0.3.0"`):
+Build manually from a local clone with standalone [`up v0.3.0`](https://github.com/KennethanCeyer/up/releases/tag/v0.3.0) (bundles LLVM 18 and LLD 18, no separate C compiler required):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.3.0/install.sh | UP_VERSION=0.3.0 sh
