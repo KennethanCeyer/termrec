@@ -54,7 +54,7 @@ export interface CastFont {
 }
 
 export interface CastHeader {
-  version: 2;
+  version: 2 | 3;
   width: number;
   height: number;
   timestamp: number;
@@ -186,6 +186,9 @@ export interface MountTermrecPlayerOptions extends CastPlayerEngineOptions {
   title?: string;
   showHeader?: boolean;
   showControls?: boolean;
+  renderer?: "dom" | "canvas";
+  autoPause?: boolean;
+  autoScale?: boolean;
   onStateChange?: (state: CastPlayerState) => void;
 }
 
@@ -201,7 +204,12 @@ export interface TermrecPlayerHandle {
   seekToMarker(indexOrLabel: number | string): CastMarker | null;
   nextMarker(): CastMarker | null;
   prevMarker(): CastMarker | null;
-  getState(): CastPlayerState;
+  toggleFullscreen(): boolean;
+  isFullscreen(): boolean;
+  copySelectionOrAll(): Promise<string>;
+  getSelectedText(): string;
+  isPausedByViewport(): boolean;
+  getState(): CastPlayerState & { fullscreen: boolean; pausedByViewport: boolean };
   getPlainText(): string;
   destroy(): void;
 }

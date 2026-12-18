@@ -1,14 +1,10 @@
-# Asciicast v2 (.cast) recording format, real POSIX PTY recorder, and VT frame extraction
+# Asciicast v2 & v3 (.cast) data model and RFC 8259 JSON codec
+# Preserves output ("o"), input ("i"), resize ("r"), and marker ("m") events across v2 (absolute) and v3 (interval) formats.
 
 import file
 import json
 import time
-import io
-import term
-import signal
-import regex
 import TermTheme from theme
-import VtScreen, VtFrame, vtUtf8Len from vt
 
 class CastEvent {
     timeMs: int
@@ -43,6 +39,7 @@ class CastClock {
 }
 
 class CastRecording {
+    version: int
     cols: int
     rows: int
     title: str
@@ -58,6 +55,7 @@ class CastRecording {
     stoppedBySignal: bool
 
     func init(cols: int, rows: int, title: str, theme: TermTheme) {
+        this.version = 2
         this.cols = cols
         this.rows = rows
         this.title = title
@@ -122,12 +120,27 @@ class CastRecording {
             lastI = this.inputEvents[len(this.inputEvents) - 1].timeMs
             if lastI > maxMs { maxMs = lastI }
         }
+        if len(this.resizeEvents) > 0 {
+            lastR = this.resizeEvents[len(this.resizeEvents) - 1].timeMs
+            if lastR > maxMs { maxMs = lastR }
+        }
         if len(this.markerEvents) > 0 {
             lastM = this.markerEvents[len(this.markerEvents) - 1].timeMs
             if lastM > maxMs { maxMs = lastM }
         }
         return maxMs
     }
+}
+
+func castCopyMeta(rec: CastRecording, theme: TermTheme) -> CastRecording {
+    out = CastRecording(rec.cols, rec.rows, rec.title, theme)
+    out.version = rec.version
+    out.themeName = rec.themeName
+    out.themeBg = rec.themeBg
+    out.themeFg = rec.themeFg
+    out.fontFamily = rec.fontFamily
+    out.fontSize = rec.fontSize
+    return out
 }
 
 func castHexDigit(b: int) -> int {
@@ -143,7 +156,6 @@ func castHexChar(v: int) -> str {
 }
 
 func castJsonEscapeStr(s: str) -> str {
-    # RFC 8259 compliant JSON string escaping: escapes all control bytes < 0x20 as \u00xx while preserving UTF-8
     n = len(s)
     needsEsc = false
     for i in range(n) {
@@ -165,11 +177,8 @@ func castJsonEscapeStr(s: str) -> str {
         else if b == 10 { sb.append("\\n") }
         else if b == 13 { sb.append("\\r") }
         else if b == 9 { sb.append("\\t") }
-        else if b < 32 {
-            sb.append("\\u00" + castHexChar(b >> 4) + castHexChar(b & 15))
-        } else {
-            sb.appendByte(byte(b))
-        }
+        else if b < 32 { sb.append("\\u00" + castHexChar(b >> 4) + castHexChar(b & 15)) }
+        else { sb.appendByte(byte(b)) }
     }
     sb.append("\"")
     return sb.str()
@@ -186,8 +195,6 @@ func castParseHex4(s: str, off: int) -> int {
 }
 
 func castParseJsonStringAt(s: str, startQuoteIdx: int) -> List<str> {
-    # Parses a JSON string literal starting at startQuoteIdx, supporting \uXXXX and UTF-16 surrogate pairs.
-    # Returns [decodedStr, nextIdxStr] on success or empty list on failure.
     n = len(s)
     if startQuoteIdx < 0 || startQuoteIdx >= n || s.byteAt(startQuoteIdx) != 34 {
         return List<str>()
@@ -196,9 +203,7 @@ func castParseJsonStringAt(s: str, startQuoteIdx: int) -> List<str> {
     i = startQuoteIdx + 1
     while i < n {
         b = s.byteAt(i)
-        if b == 34 {
-            return [sb.str(), str(i + 1)]
-        }
+        if b == 34 { return [sb.str(), str(i + 1)] }
         if b == 92 {
             if i + 1 >= n { return List<str>() }
             esc = s.byteAt(i + 1)
@@ -248,8 +253,6 @@ func castSkipWs(s: str, idx: int) -> int {
 }
 
 func castParseEventLine(line: str) -> List<str> {
-    # Parses an asciicast v2 event row: [timestampSec, "o"|"i"|"r", "data"]
-    # Returns [timeMsStr, kind, data] or empty list on invalid row.
     n = len(line)
     i = castSkipWs(line, 0)
     if i >= n || line.byteAt(i) != 91 { return List<str>() }
@@ -286,19 +289,25 @@ func castFormatEventRow(timeMs: int, kind: str, data: str) -> str {
     return "[" + sec.toFloat(3) + "," + castJsonEscapeStr(kind) + "," + castJsonEscapeStr(data) + "]\n"
 }
 
-func castSave(rec: CastRecording, outPath: str) -> bool {
+func castSerialize(rec: CastRecording, version: int) -> str {
+    ver = 2
+    if version == 3 { ver = 3 }
     sb = StrBuf()
-    sb.append("{\"version\":2,\"width\":" + str(rec.cols) + ",\"height\":" + str(rec.rows) + ",\"timestamp\":" + str(time.nowSec()))
-    if rec.title != "" {
-        sb.append(",\"title\":" + castJsonEscapeStr(rec.title))
+    if ver == 3 {
+        sb.append("{\"version\":3,\"term\":{\"cols\":" + str(rec.cols) + ",\"rows\":" + str(rec.rows) + ",\"type\":\"xterm-256color\",\"theme\":{\"name\":" + castJsonEscapeStr(rec.themeName) + ",\"bg\":" + castJsonEscapeStr(rec.themeBg) + ",\"fg\":" + castJsonEscapeStr(rec.themeFg) + ",\"fontFamily\":" + castJsonEscapeStr(rec.fontFamily) + ",\"fontSize\":" + str(rec.fontSize) + "}},\"timestamp\":" + str(time.nowSec()))
+        if rec.title != "" { sb.append(",\"title\":" + castJsonEscapeStr(rec.title)) }
+        sb.append("}\n")
+    } else {
+        sb.append("{\"version\":2,\"width\":" + str(rec.cols) + ",\"height\":" + str(rec.rows) + ",\"timestamp\":" + str(time.nowSec()))
+        if rec.title != "" { sb.append(",\"title\":" + castJsonEscapeStr(rec.title)) }
+        sb.append(",\"theme\":{\"name\":" + castJsonEscapeStr(rec.themeName) +
+            ",\"bg\":" + castJsonEscapeStr(rec.themeBg) +
+            ",\"fg\":" + castJsonEscapeStr(rec.themeFg) +
+            ",\"fontFamily\":" + castJsonEscapeStr(rec.fontFamily) +
+            ",\"fontSize\":" + str(rec.fontSize) + "}}\n")
     }
-    sb.append(",\"theme\":{\"name\":" + castJsonEscapeStr(rec.themeName) +
-        ",\"bg\":" + castJsonEscapeStr(rec.themeBg) +
-        ",\"fg\":" + castJsonEscapeStr(rec.themeFg) +
-        ",\"fontFamily\":" + castJsonEscapeStr(rec.fontFamily) +
-        ",\"fontSize\":" + str(rec.fontSize) + "}}\n")
 
-    # Merge output ("o"), input ("i"), resize ("r"), and marker ("m") events in chronological timestamp order
+    # Merge output ("o"), input ("i"), resize ("r"), and marker ("m") events chronologically
     oi = 0
     ii = 0
     ri = 0
@@ -307,44 +316,38 @@ func castSave(rec: CastRecording, outPath: str) -> bool {
     nIn = len(rec.inputEvents)
     nRes = len(rec.resizeEvents)
     nMark = len(rec.markerEvents)
+    prevMs = 0
     while oi < nOut || ii < nIn || ri < nRes || mi < nMark {
         bestKind = ""
         bestMs = 9223372036854775807
-        if mi < nMark && rec.markerEvents[mi].timeMs < bestMs {
-            bestMs = rec.markerEvents[mi].timeMs
-            bestKind = "m"
+        if mi < nMark && rec.markerEvents[mi].timeMs < bestMs { bestMs = rec.markerEvents[mi].timeMs; bestKind = "m" }
+        if ri < nRes && rec.resizeEvents[ri].timeMs < bestMs { bestMs = rec.resizeEvents[ri].timeMs; bestKind = "r" }
+        if ii < nIn && rec.inputEvents[ii].timeMs < bestMs { bestMs = rec.inputEvents[ii].timeMs; bestKind = "i" }
+        if oi < nOut && rec.events[oi].timeMs < bestMs { bestMs = rec.events[oi].timeMs; bestKind = "o" }
+        evData = ""
+        if bestKind == "o" { evData = rec.events[oi].data; oi += 1 }
+        else if bestKind == "i" { evData = rec.inputEvents[ii].data; ii += 1 }
+        else if bestKind == "r" { evData = rec.resizeEvents[ri].data; ri += 1 }
+        else { evData = rec.markerEvents[mi].data; mi += 1 }
+        emitMs = bestMs
+        if ver == 3 {
+            emitMs = bestMs - prevMs
+            if emitMs < 0 { emitMs = 0 }
+            prevMs = bestMs
         }
-        if ri < nRes && rec.resizeEvents[ri].timeMs < bestMs {
-            bestMs = rec.resizeEvents[ri].timeMs
-            bestKind = "r"
-        }
-        if ii < nIn && rec.inputEvents[ii].timeMs < bestMs {
-            bestMs = rec.inputEvents[ii].timeMs
-            bestKind = "i"
-        }
-        if oi < nOut && rec.events[oi].timeMs < bestMs {
-            bestMs = rec.events[oi].timeMs
-            bestKind = "o"
-        }
-        if bestKind == "o" {
-            ev = rec.events[oi]
-            sb.append(castFormatEventRow(ev.timeMs, "o", ev.data))
-            oi += 1
-        } else if bestKind == "i" {
-            ev = rec.inputEvents[ii]
-            sb.append(castFormatEventRow(ev.timeMs, "i", ev.data))
-            ii += 1
-        } else if bestKind == "r" {
-            ev = rec.resizeEvents[ri]
-            sb.append(castFormatEventRow(ev.timeMs, "r", ev.data))
-            ri += 1
-        } else {
-            ev = rec.markerEvents[mi]
-            sb.append(castFormatEventRow(ev.timeMs, "m", ev.data))
-            mi += 1
-        }
+        sb.append(castFormatEventRow(emitMs, bestKind, evData))
     }
-    return file.writeAll(outPath, sb.str()) >= 0
+    return sb.str()
+}
+
+func castSaveVersion(rec: CastRecording, outPath: str, version: int) -> bool {
+    return file.writeAll(outPath, castSerialize(rec, version)) >= 0
+}
+
+func castSave(rec: CastRecording, outPath: str) -> bool {
+    ver = rec.version
+    if ver != 3 { ver = 2 }
+    return castSaveVersion(rec, outPath, ver)
 }
 
 func castLoad(inPath: str, fallbackTheme: TermTheme) -> CastRecording? {
@@ -355,1103 +358,61 @@ func castLoad(inPath: str, fallbackTheme: TermTheme) -> CastRecording? {
 
     hdr = json.parse(lines[0].trim())
     if !hdr.isValid() || hdr.kind() != "object" { return nil }
+    ver = 2
+    if hdr.has("version") && hdr.get("version").asInt() == 3 { ver = 3 }
+
     cols = 80
     rows = 24
     title = ""
     if hdr.has("width") && hdr.get("width").asInt() > 0 { cols = hdr.get("width").asInt() }
     if hdr.has("height") && hdr.get("height").asInt() > 0 { rows = hdr.get("height").asInt() }
+    if hdr.has("term") && hdr.get("term").kind() == "object" {
+        tm = hdr.get("term")
+        if tm.has("cols") && tm.get("cols").asInt() > 0 { cols = tm.get("cols").asInt() }
+        if tm.has("rows") && tm.get("rows").asInt() > 0 { rows = tm.get("rows").asInt() }
+    }
     if hdr.has("title") { title = hdr.get("title").asStr() }
 
     rec = CastRecording(cols, rows, title, fallbackTheme)
+    rec.version = ver
+    hasTh = false
+    thObj = hdr
     if hdr.has("theme") && hdr.get("theme").kind() == "object" {
-        th = hdr.get("theme")
-        if th.has("name") && th.get("name").asStr() != "" { rec.themeName = th.get("name").asStr() }
-        if th.has("bg") && th.get("bg").asStr() != "" { rec.themeBg = th.get("bg").asStr() }
-        if th.has("fg") && th.get("fg").asStr() != "" { rec.themeFg = th.get("fg").asStr() }
-        if th.has("fontFamily") && th.get("fontFamily").asStr() != "" { rec.fontFamily = th.get("fontFamily").asStr() }
-        if th.has("fontSize") && th.get("fontSize").asInt() > 0 { rec.fontSize = th.get("fontSize").asInt() }
+        thObj = hdr.get("theme")
+        hasTh = true
+    } else if hdr.has("term") && hdr.get("term").kind() == "object" {
+        tm2 = hdr.get("term")
+        if tm2.has("theme") && tm2.get("theme").kind() == "object" {
+            thObj = tm2.get("theme")
+            hasTh = true
+        }
+    }
+    if hasTh {
+        if thObj.has("name") && thObj.get("name").asStr() != "" { rec.themeName = thObj.get("name").asStr() }
+        if thObj.has("bg") && thObj.get("bg").asStr() != "" { rec.themeBg = thObj.get("bg").asStr() }
+        if thObj.has("fg") && thObj.get("fg").asStr() != "" { rec.themeFg = thObj.get("fg").asStr() }
+        if thObj.has("fontFamily") && thObj.get("fontFamily").asStr() != "" { rec.fontFamily = thObj.get("fontFamily").asStr() }
+        if thObj.has("fontSize") && thObj.get("fontSize").asInt() > 0 { rec.fontSize = thObj.get("fontSize").asInt() }
     }
 
+    accMs = 0
     for i in range(1, len(lines)) {
         ln = lines[i].trim()
-        if ln == "" { continue }
+        if ln == "" || ln.startsWith("#") { continue }
         parsed = castParseEventLine(ln)
         if len(parsed) < 3 { continue }
-        tMs = parsed[0].toInt()
+        rawMs = parsed[0].toInt()
+        tMs = rawMs
+        if ver == 3 {
+            accMs += rawMs
+            tMs = accMs
+        }
         kind = parsed[1]
         data = parsed[2]
-        if kind == "o" {
-            rec.addEvent(tMs, data)
-        } else if kind == "i" {
-            rec.addInputEvent(tMs, data)
-        } else if kind == "r" {
-            rec.resizeEvents.push(CastEvent(tMs, data))
-        } else if kind == "m" {
-            rec.addMarkerEvent(tMs, data)
-        }
+        if kind == "o" { rec.addEvent(tMs, data) }
+        else if kind == "i" { rec.addInputEvent(tMs, data) }
+        else if kind == "r" { rec.resizeEvents.push(CastEvent(tMs, data)) }
+        else if kind == "m" { rec.addMarkerEvent(tMs, data) }
     }
     return rec
-}
-
-func castExtractNonZeroChunk(raw: str) -> str {
-    sb = StrBuf()
-    n = len(raw)
-    for i in range(n) {
-        b = raw.byteAt(i)
-        if b == 0 { break }
-        sb.appendByte(byte(b))
-    }
-    return sb.str()
-}
-
-func castFindByte(s: str, target: int) -> int {
-    n = len(s)
-    for i in range(n) {
-        if s.byteAt(i) == target { return i }
-    }
-    return -1
-}
-
-func castCountByte(s: str, target: int) -> int {
-    cnt = 0
-    n = len(s)
-    for i in range(n) {
-        if s.byteAt(i) == target { cnt += 1 }
-    }
-    return cnt
-}
-
-func castDrainPty(rec: CastRecording, h: int, clock: CastClock, passthrough: bool, maxReads: int, timeoutMs: int) {
-    for d in range(maxReads) {
-        tail = term.ptyRead(h, timeoutMs)
-        if len(tail) == 0 { break }
-        rec.addEvent(clock.advance(), tail)
-        if passthrough {
-            io.print(tail)
-            io.flush()
-        }
-    }
-}
-
-func castRunInteractiveLoop(rec: CastRecording, h: int, cols: int, rows: int, passthrough: bool, idleCap: int, ctrlCMode: str, recordInput: bool, followResize: bool, liveTty: bool) {
-    sigInt = signal.SIGINT()
-    sigTerm = signal.SIGTERM()
-    sigHup = signal.SIGHUP()
-    sigQuit = 3
-    sigWinch = 28
-
-    stdinFile = file.open("/dev/stdin", "r")
-    if liveTty { term.rawMode(true) }
-
-    clock = CastClock(idleCap)
-    curCols = cols
-    curRows = rows
-    lastCtrlCMs = -10000
-    stdinOpen = true
-    emptyReads = 0
-    stoppedByUser = false
-
-    while true {
-        # 1. Graceful termination signals (SIGTERM / SIGHUP / SIGQUIT)
-        if signal.received(sigTerm) || signal.received(sigHup) || signal.received(sigQuit) {
-            signal.clear(sigTerm)
-            signal.clear(sigHup)
-            signal.clear(sigQuit)
-            stoppedByUser = true
-            rec.stoppedBySignal = true
-            break
-        }
-
-        # 2. SIGINT from controlling terminal Ctrl+C (when ISIG is enabled on outer TTY)
-        if signal.received(sigInt) {
-            signal.clear(sigInt)
-            if ctrlCMode == "forward" {
-                nowSig = time.nowMs()
-                if nowSig - lastCtrlCMs <= 600 {
-                    stoppedByUser = true
-                    rec.stoppedBySignal = true
-                    break
-                }
-                lastCtrlCMs = nowSig
-                term.ptyWrite(h, "\x03")
-                if recordInput { rec.addInputEvent(clock.advance(), "\x03") }
-            } else {
-                stoppedByUser = true
-                rec.stoppedBySignal = true
-                break
-            }
-        }
-
-        # 3. Propagate terminal resize (SIGWINCH) to child PTY
-        if liveTty && followResize && signal.received(sigWinch) {
-            signal.clear(sigWinch)
-            nw = term.width()
-            nh = term.height()
-            if nw >= 10 && nh >= 4 && (nw != curCols || nh != curRows) {
-                curCols = nw
-                curRows = nh
-                term.ptyResize(h, nw, nh)
-                rec.addResizeEvent(clock.advance(), nw, nh)
-            }
-        }
-
-        # 4. Forward raw atomic stdin chunks (preserves UTF-8, IME bursts, arrow keys, and bracketed paste)
-        if stdinOpen && term.stdinReady(0) {
-            rawIn = stdinFile.read(4096)
-            inChunk = castExtractNonZeroChunk(rawIn)
-            if len(inChunk) == 0 {
-                if !signal.received(sigInt) && !signal.received(sigTerm) && !signal.received(sigHup) && !signal.received(sigQuit) && !signal.received(sigWinch) {
-                    emptyReads += 1
-                    if emptyReads >= 2 { stdinOpen = false }
-                }
-            } else {
-                emptyReads = 0
-                c3Idx = castFindByte(inChunk, 3)
-                if c3Idx >= 0 {
-                    if ctrlCMode == "stop" {
-                        if c3Idx > 0 {
-                            pre = inChunk.readN(0, c3Idx).toStr()
-                            term.ptyWrite(h, pre)
-                            if recordInput { rec.addInputEvent(clock.advance(), pre) }
-                            castDrainPty(rec, h, clock, passthrough, 6, 10)
-                        }
-                        stoppedByUser = true
-                        rec.stoppedBySignal = true
-                        break
-                    } else {
-                        c3Count = castCountByte(inChunk, 3)
-                        nowC3 = time.nowMs()
-                        if c3Count >= 2 || (nowC3 - lastCtrlCMs <= 600) {
-                            stoppedByUser = true
-                            rec.stoppedBySignal = true
-                            break
-                        }
-                        lastCtrlCMs = nowC3
-                        term.ptyWrite(h, inChunk)
-                        if recordInput { rec.addInputEvent(clock.advance(), inChunk) }
-                    }
-                } else {
-                    term.ptyWrite(h, inChunk)
-                    if recordInput { rec.addInputEvent(clock.advance(), inChunk) }
-                }
-            }
-        }
-
-        # 5. Poll PTY output with low 8ms latency for crisp interactive typing and IME responsiveness
-        chunk = term.ptyRead(h, 8)
-        if len(chunk) > 0 {
-            rec.addEvent(clock.advance(), chunk)
-            if passthrough {
-                io.print(chunk)
-                io.flush()
-            }
-            # Immediately drain any additional ready output without waiting
-            castDrainPty(rec, h, clock, passthrough, 8, 0)
-        }
-
-        # 6. Finish cleanly when the child shell or command exits (exit / Ctrl+D)
-        if !term.ptyAlive(h) {
-            castDrainPty(rec, h, clock, passthrough, 20, 15)
-            break
-        }
-    }
-
-    if stoppedByUser {
-        castDrainPty(rec, h, clock, passthrough, 5, 15)
-    }
-    if liveTty { term.rawMode(false) }
-}
-
-func castRecordSession(cmd: str, cols: int, rows: int, title: str, theme: TermTheme, passthrough: bool, maxIdleMs: int, ctrlCMode: str, recordInput: bool, followResize: bool) -> CastRecording {
-    rec = CastRecording(cols, rows, title, theme)
-    h = term.ptySpawn(cmd, cols, rows)
-    if h <= 0 { return rec }
-
-    sigInt = signal.SIGINT()
-    sigTerm = signal.SIGTERM()
-    sigHup = signal.SIGHUP()
-    sigQuit = 3
-    sigWinch = 28
-    signal.watch(sigInt)
-    signal.watch(sigTerm)
-    signal.watch(sigHup)
-    signal.watch(sigQuit)
-    signal.watch(sigWinch)
-    signal.clear(sigInt)
-    signal.clear(sigTerm)
-    signal.clear(sigHup)
-    signal.clear(sigQuit)
-    signal.clear(sigWinch)
-
-    idleCap = maxIdleMs
-    if idleCap < 0 { idleCap = 2000 }
-
-    stdinTty = term.isStdinTty()
-    stdinInteractive = stdinTty && file.exists("/dev/stdin")
-
-    if stdinInteractive {
-        castRunInteractiveLoop(rec, h, cols, rows, passthrough, idleCap, ctrlCMode, recordInput, followResize, stdinTty)
-    } else {
-        clock = CastClock(idleCap)
-        while true {
-            if signal.received(sigInt) || signal.received(sigTerm) || signal.received(sigHup) {
-                signal.clear(sigInt)
-                signal.clear(sigTerm)
-                signal.clear(sigHup)
-                rec.stoppedBySignal = true
-                castDrainPty(rec, h, clock, passthrough, 5, 15)
-                break
-            }
-            chunk = term.ptyRead(h, 15)
-            if len(chunk) > 0 {
-                rec.addEvent(clock.advance(), chunk)
-                if passthrough {
-                    io.print(chunk)
-                    io.flush()
-                }
-            }
-            if !term.ptyAlive(h) {
-                castDrainPty(rec, h, clock, passthrough, 16, 15)
-                break
-            }
-        }
-    }
-
-    term.ptyClose(h)
-    return rec
-}
-
-func castRecordPty(cmd: str, cols: int, rows: int, title: str, theme: TermTheme, passthrough: bool, maxIdleMs: int) -> CastRecording {
-    cap = maxIdleMs
-    if cap <= 0 { cap = 2000 }
-    return castRecordSession(cmd, cols, rows, title, theme, passthrough, cap, "stop", false, false)
-}
-
-func castHighlightCmdSlice(cmd: str, idx: int, ulen: int, inQuote: bool, tokenIdx: int, tokenIsFlag: bool) -> str {
-    ch = cmd.readN(idx, ulen).toStr()
-    if inQuote { return "\x1b[32m" + ch + "\x1b[0m" }
-    if tokenIdx == 0 { return "\x1b[1m" + ch + "\x1b[0m" }
-    if tokenIdx == 1 && !tokenIsFlag { return "\x1b[36m" + ch + "\x1b[0m" }
-    if tokenIsFlag { return "\x1b[33m" + ch + "\x1b[0m" }
-    return ch
-}
-
-func castExtractHeredocDelim(line: str) -> str {
-    pos = line.indexOf("<<")
-    if pos < 0 { return "" }
-    # Ignore arithmetic shift `<<<` (here-string)
-    if pos + 2 < len(line) && line.byteAt(pos + 2) == 60 { return "" }
-    rest = line.slice(pos + 2, len(line))
-    if rest.startsWith("-") { rest = rest.slice(1, len(rest)) }
-    rest = rest.trim()
-    if len(rest) == 0 { return "" }
-    # Take first whitespace-delimited token and strip surrounding quotes
-    tokEnd = 0
-    while tokEnd < len(rest) {
-        c = rest.byteAt(tokEnd)
-        if c == 32 || c == 9 || c == 59 || c == 62 || c == 124 || c == 38 { break }
-        tokEnd += 1
-    }
-    tok = rest.slice(0, tokEnd)
-    if len(tok) >= 2 && ((tok.startsWith("'") && tok.endsWith("'")) || (tok.startsWith("\"") && tok.endsWith("\""))) {
-        tok = tok.slice(1, len(tok) - 1)
-    }
-    if tok.startsWith("\\") && len(tok) > 1 {
-        tok = tok.slice(1, len(tok))
-    }
-    return tok
-}
-
-func castParseScriptSteps(rawText: str) -> List<str> {
-    rawLines = rawText.split("\n")
-    steps = List<str>()
-    i = 0
-    while i < len(rawLines) {
-        raw = rawLines[i]
-        if raw.endsWith("\r") { raw = raw.replace("\r", "") }
-        ln = raw.trim()
-        if ln == "" || ln.startsWith("#") {
-            i += 1
-            continue
-        }
-        delim = castExtractHeredocDelim(ln)
-        if delim != "" {
-            buf = StrBuf()
-            buf.append(ln)
-            i += 1
-            while i < len(rawLines) {
-                bodyLine = rawLines[i]
-                if bodyLine.endsWith("\r") { bodyLine = bodyLine.replace("\r", "") }
-                buf.append("\n")
-                buf.append(bodyLine)
-                i += 1
-                if bodyLine.trim() == delim { break }
-            }
-            steps.push(buf.str())
-        } else {
-            steps.push(ln)
-            i += 1
-        }
-    }
-    return steps
-}
-
-func castRunScripted(steps: List<str>, cols: int, rows: int, title: str, theme: TermTheme, promptPrefix: str, typingDelayMs: int, pauseMs: int) -> CastRecording {
-    # Deterministic TUI recorder: animates realistic UTF-8 typing and runs each real command in a real PTY
-    rec = CastRecording(cols, rows, title, theme)
-    curMs = 250
-    typeMs = typingDelayMs
-    if typeMs <= 0 { typeMs = 55 }
-    holdMs = pauseMs
-    if holdMs < 0 { holdMs = 900 }
-
-    for si in range(len(steps)) {
-        cmd = steps[si]
-        if cmd == ":clear" {
-            rec.addEvent(curMs, "\x1b[2J\x1b[H")
-            curMs += 200
-            continue
-        }
-        if cmd.startsWith(":mark ") {
-            markLabel = cmd.readN(6, len(cmd) - 6).toStr().trim()
-            if markLabel != "" {
-                rec.addMarkerEvent(curMs, markLabel)
-            }
-            continue
-        }
-        if cmd.startsWith(":pause ") || cmd.startsWith(":sleep ") {
-            argStr = cmd.readN(7, len(cmd) - 7).toStr().trim()
-            pauseSec = argStr.toFloat()
-            if pauseSec > 0.0 {
-                addMs = clamp(int(pauseSec * 1000.0 + 0.5), 0, 30000)
-                curMs += addMs
-            }
-            continue
-        }
-        if cmd.startsWith(":typing-delay ") {
-            argStr = cmd.readN(14, len(cmd) - 14).toStr().trim()
-            newDelay = argStr.toInt()
-            if newDelay >= 5 && newDelay <= 2000 {
-                typeMs = newDelay
-            }
-            continue
-        }
-        if cmd.startsWith(":max-idle ") {
-            argStr = cmd.readN(10, len(cmd) - 10).toStr().trim()
-            capSec = argStr.toFloat()
-            if capSec > 0.0 {
-                capMs = int(capSec * 1000.0 + 0.5)
-                if holdMs > capMs { holdMs = capMs }
-            }
-            continue
-        }
-        rec.addEvent(curMs, promptPrefix)
-        curMs += 180
-        # Type command character-by-character (stepping by full UTF-8 codepoint) with semantic highlighting
-        inQuote = false
-        quoteByte = 0
-        tokenIdx = 0
-        inSpace = true
-        tokenIsFlag = false
-        lineIdx = 0
-        ci = 0
-        cmdLen = len(cmd)
-        while ci < cmdLen {
-            b = cmd.byteAt(ci)
-            ulen = vtUtf8Len(b)
-            if ulen < 1 || ci + ulen > cmdLen { ulen = 1 }
-            if ulen == 1 && b == 10 {
-                rec.addEvent(curMs, "\r\n\x1b[2m>\x1b[0m ")
-                lineIdx += 1
-                inQuote = false
-                quoteByte = 0
-                tokenIdx = 0
-                inSpace = true
-                tokenIsFlag = false
-                curMs += typeMs * 2
-                ci += 1
-                continue
-            }
-            if lineIdx > 0 {
-                if inQuote {
-                    rec.addEvent(curMs, "\x1b[32m" + cmd.readN(ci, ulen).toStr() + "\x1b[0m")
-                    if ulen == 1 && b == quoteByte { inQuote = false }
-                } else if ulen == 1 && (b == 34 || b == 39) {
-                    inQuote = true
-                    quoteByte = b
-                    rec.addEvent(curMs, "\x1b[32m" + cmd.readN(ci, 1).toStr() + "\x1b[0m")
-                } else {
-                    rec.addEvent(curMs, cmd.readN(ci, ulen).toStr())
-                }
-                curMs += typeMs
-                ci += ulen
-                continue
-            }
-            if inQuote {
-                rec.addEvent(curMs, castHighlightCmdSlice(cmd, ci, ulen, true, tokenIdx, tokenIsFlag))
-                if ulen == 1 && b == quoteByte { inQuote = false }
-                curMs += typeMs
-                ci += ulen
-                continue
-            }
-            if ulen == 1 && (b == 32 || b == 9) {
-                if !inSpace {
-                    tokenIdx += 1
-                    inSpace = true
-                    tokenIsFlag = false
-                }
-                rec.addEvent(curMs, cmd.readN(ci, 1).toStr())
-                curMs += typeMs
-                ci += 1
-                continue
-            }
-            if inSpace {
-                inSpace = false
-                tokenIsFlag = ulen == 1 && b == 45
-            }
-            if ulen == 1 && (b == 34 || b == 39) {
-                inQuote = true
-                quoteByte = b
-                rec.addEvent(curMs, castHighlightCmdSlice(cmd, ci, 1, true, tokenIdx, tokenIsFlag))
-                curMs += typeMs
-                ci += 1
-                continue
-            }
-            rec.addEvent(curMs, castHighlightCmdSlice(cmd, ci, ulen, false, tokenIdx, tokenIsFlag))
-            curMs += typeMs
-            ci += ulen
-        }
-        rec.addEvent(curMs, "\r\n")
-        curMs += 140
-
-        # Execute real command inside a real PTY with exact cols x rows
-        h = term.ptySpawn(cmd, cols, rows)
-        if h > 0 {
-            outBuf = StrBuf()
-            for k in range(1500) {
-                chunk = term.ptyRead(h, 20)
-                if len(chunk) > 0 {
-                    outBuf.append(chunk)
-                }
-                if !term.ptyAlive(h) {
-                    for d in range(6) {
-                        tail = term.ptyRead(h, 15)
-                        if len(tail) == 0 { break }
-                        outBuf.append(tail)
-                    }
-                    break
-                }
-            }
-            term.ptyClose(h)
-            captured = outBuf.str()
-            if len(captured) > 0 {
-                lines = captured.split("\n")
-                for li in range(len(lines)) {
-                    seg = lines[li]
-                    if li + 1 < len(lines) { seg = seg + "\n" }
-                    if seg != "" {
-                        rec.addEvent(curMs, seg)
-                        curMs += 28
-                    }
-                }
-            }
-        }
-        curMs += holdMs
-    }
-    rec.addEvent(curMs, promptPrefix)
-    return rec
-}
-
-func castCopyMeta(rec: CastRecording, theme: TermTheme) -> CastRecording {
-    out = CastRecording(rec.cols, rec.rows, rec.title, theme)
-    out.themeName = rec.themeName
-    out.themeBg = rec.themeBg
-    out.themeFg = rec.themeFg
-    out.fontFamily = rec.fontFamily
-    out.fontSize = rec.fontSize
-    return out
-}
-
-func castClampIdle(rec: CastRecording, theme: TermTheme, maxIdleMs: int) -> CastRecording {
-    if maxIdleMs <= 0 { return rec }
-    out = castCopyMeta(rec, theme)
-    prevRaw = 0
-    accMs = 0
-    for i in range(len(rec.events)) {
-        ev = rec.events[i]
-        delta = ev.timeMs - prevRaw
-        if delta < 0 { delta = 0 }
-        if delta > maxIdleMs { delta = maxIdleMs }
-        accMs += delta
-        if ev.timeMs > prevRaw { prevRaw = ev.timeMs }
-        out.addEvent(accMs, ev.data)
-    }
-    prevIn = 0
-    accIn = 0
-    for i in range(len(rec.inputEvents)) {
-        ev = rec.inputEvents[i]
-        delta = ev.timeMs - prevIn
-        if delta < 0 { delta = 0 }
-        if delta > maxIdleMs { delta = maxIdleMs }
-        accIn += delta
-        if ev.timeMs > prevIn { prevIn = ev.timeMs }
-        out.addInputEvent(accIn, ev.data)
-    }
-    prevRes = 0
-    accRes = 0
-    for i in range(len(rec.resizeEvents)) {
-        ev = rec.resizeEvents[i]
-        delta = ev.timeMs - prevRes
-        if delta < 0 { delta = 0 }
-        if delta > maxIdleMs { delta = maxIdleMs }
-        accRes += delta
-        if ev.timeMs > prevRes { prevRes = ev.timeMs }
-        out.resizeEvents.push(CastEvent(accRes, ev.data))
-    }
-    prevMark = 0
-    accMark = 0
-    for i in range(len(rec.markerEvents)) {
-        ev = rec.markerEvents[i]
-        delta = ev.timeMs - prevMark
-        if delta < 0 { delta = 0 }
-        if delta > maxIdleMs { delta = maxIdleMs }
-        accMark += delta
-        if ev.timeMs > prevMark { prevMark = ev.timeMs }
-        out.addMarkerEvent(accMark, ev.data)
-    }
-    return out
-}
-
-func castTrim(rec: CastRecording, theme: TermTheme, startMs: int, endMs: int, maxIdleMs: int) -> CastRecording {
-    sMs = startMs
-    if sMs < 0 { sMs = 0 }
-    eMs = endMs
-    out = castCopyMeta(rec, theme)
-
-    # Bootstrap terminal state accumulated before startMs into t=0
-    preBuf = StrBuf()
-    for i in range(len(rec.events)) {
-        ev = rec.events[i]
-        if ev.timeMs < sMs {
-            preBuf.append(ev.data)
-        } else if eMs <= 0 || ev.timeMs <= eMs {
-            if preBuf.len() > 0 {
-                out.addEvent(0, preBuf.str())
-                preBuf = StrBuf()
-            }
-            out.addEvent(ev.timeMs - sMs, ev.data)
-        }
-    }
-    if preBuf.len() > 0 {
-        out.addEvent(0, preBuf.str())
-    }
-    for i in range(len(rec.inputEvents)) {
-        ev = rec.inputEvents[i]
-        if ev.timeMs >= sMs && (eMs <= 0 || ev.timeMs <= eMs) {
-            out.addInputEvent(ev.timeMs - sMs, ev.data)
-        }
-    }
-    for i in range(len(rec.resizeEvents)) {
-        ev = rec.resizeEvents[i]
-        if ev.timeMs >= sMs && (eMs <= 0 || ev.timeMs <= eMs) {
-            out.resizeEvents.push(CastEvent(ev.timeMs - sMs, ev.data))
-        }
-    }
-    for i in range(len(rec.markerEvents)) {
-        ev = rec.markerEvents[i]
-        if ev.timeMs >= sMs && (eMs <= 0 || ev.timeMs <= eMs) {
-            out.addMarkerEvent(ev.timeMs - sMs, ev.data)
-        }
-    }
-    if maxIdleMs > 0 {
-        return castClampIdle(out, theme, maxIdleMs)
-    }
-    return out
-}
-
-func castBuildFramesWindow(rec: CastRecording, theme: TermTheme, speed: float, minFrameMs: int, endHoldMs: int, startMs: int, endMs: int) -> List<VtFrame> {
-    vt = VtScreen(rec.cols, rec.rows, theme)
-    spd = speed
-    if spd <= 0.0 { spd = 1.0 }
-    minGap = minFrameMs
-    if minGap <= 0 { minGap = 33 }
-    tailHold = endHoldMs
-    if tailHold <= 0 { tailHold = 1600 }
-    sMs = startMs
-    if sMs < 0 { sMs = 0 }
-    eMs = endMs
-
-    frames = List<VtFrame>()
-    nEv = len(rec.events)
-    if nEv == 0 {
-        f0 = vt.snapshot(0)
-        f0.durationMs = tailHold
-        frames.push(f0)
-        return frames
-    }
-
-    # Replay pre-window events silently so the opening frame reflects live screen state at startMs
-    i = 0
-    if sMs > 0 {
-        while i < nEv && rec.events[i].timeMs < sMs {
-            vt.feed(rec.events[i].data)
-            i += 1
-        }
-        frames.push(vt.snapshot(0))
-    }
-
-    # Coalesce events within minGap into clean keyframes and deduplicate identical screen states
-    while i < nEv {
-        if eMs > 0 && rec.events[i].timeMs > eMs { break }
-        tScaled = int(float(rec.events[i].timeMs - sMs) / spd)
-        if tScaled < 0 { tScaled = 0 }
-        vt.feed(rec.events[i].data)
-        j = i + 1
-        while j < nEv {
-            if eMs > 0 && rec.events[j].timeMs > eMs { break }
-            tNext = int(float(rec.events[j].timeMs - sMs) / spd)
-            if tNext < 0 { tNext = 0 }
-            if tNext - tScaled < minGap {
-                vt.feed(rec.events[j].data)
-                j += 1
-            } else {
-                break
-            }
-        }
-        snap = vt.snapshot(tScaled)
-        if len(frames) == 0 || frames[len(frames) - 1].digest != snap.digest {
-            frames.push(snap)
-        }
-        i = j
-    }
-
-    if len(frames) == 0 {
-        f0 = vt.snapshot(0)
-        f0.durationMs = tailHold
-        frames.push(f0)
-        return frames
-    }
-
-    for k in range(len(frames)) {
-        if k + 1 < len(frames) {
-            dur = frames[k + 1].tsMs - frames[k].tsMs
-            if dur < minGap { dur = minGap }
-            frames[k].durationMs = dur
-        } else {
-            frames[k].durationMs = tailHold
-        }
-    }
-    return frames
-}
-
-func castBuildFrames(rec: CastRecording, theme: TermTheme, speed: float, minFrameMs: int, endHoldMs: int) -> List<VtFrame> {
-    return castBuildFramesWindow(rec, theme, speed, minFrameMs, endHoldMs, 0, 0)
-}
-
-func castParseMarkerSpec(spec: str) -> List<str> {
-    # Parses "<sec>:<label>" into [timeMsStr, label], or empty list on invalid syntax.
-    sep = spec.indexOf(":")
-    if sep <= 0 { return List<str>() }
-    tStr = spec.readN(0, sep).toStr().trim()
-    label = spec.readN(sep + 1, len(spec) - sep - 1).toStr().trim()
-    if tStr == "" || label == "" { return List<str>() }
-    tSec = tStr.toFloat()
-    if tSec < 0.0 { return List<str>() }
-    tMs = int(tSec * 1000.0 + 0.5)
-    return [str(tMs), label]
-}
-
-func castBuiltinTokenPatterns() -> List<str> {
-    return [
-        "-----BEGIN [A-Z ]*PRIVATE KEY-----[^-]*-----END [A-Z ]*PRIVATE KEY-----",
-        "(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{20,}",
-        "github_pat_[A-Za-z0-9_]{20,}",
-        "sk-(ant-api[0-9]{2}-|proj-|live-|test-)?[A-Za-z0-9_-]{16,}",
-        "(AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}",
-        "AIza[0-9A-Za-z_-]{35}",
-        "ya29\\.[0-9A-Za-z_-]{20,}",
-        "xox[baprs]-[0-9A-Za-z-]{10,}",
-        "eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}"
-    ]
-}
-
-func castValidateRedactPatterns(customPatterns: List<str>) -> str {
-    for i in range(len(customPatterns)) {
-        pat = customPatterns[i]
-        if pat == "" { return "<empty>" }
-        rx = regex.compile(pat)
-        if !rx.isValid() { return pat }
-    }
-    return ""
-}
-
-func castRedactKvAssignments(text: str) -> str {
-    pat = "([Aa][Ww][Ss]_[Ss][Ee][Cc][Rr][Ee][Tt]_[Aa][Cc][Cc][Ee][Ss][Ss]_[Kk][Ee][Yy]|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy]|[Ss][Ee][Cc][Rr][Ee][Tt]([_-]?[Kk][Ee][Yy])?|[Aa][Cc][Cc][Ee][Ss][Ss][_-]?[Tt][Oo][Kk][Ee][Nn]|[Aa][Uu][Tt][Hh][_-]?[Tt][Oo][Kk][Ee][Nn]|[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Pp][Aa][Ss][Ss][Pp][Hh][Rr][Aa][Ss][Ee]|[Tt][Oo][Kk][Ee][Nn])[ \t]*[:=][ \t]*['\"]?[^ \t\r\n'\"\x1b]{4,}['\"]?"
-    rx = regex.compile(pat)
-    if !rx.isValid() { return text }
-    cur = text
-    out = StrBuf()
-    pos = 0
-    n = len(cur)
-    while pos < n {
-        rem = cur.readN(pos, n - pos).toStr()
-        rel = rx.findIndex(rem)
-        if rel < 0 {
-            out.append(rem)
-            break
-        }
-        m = rx.find(rem)
-        mLen = len(m)
-        if mLen <= 0 {
-            out.append(rem)
-            break
-        }
-        if rel > 0 {
-            out.append(rem.readN(0, rel).toStr())
-        }
-        # Preserve key name, separator (: or =), whitespace, and optional opening quote
-        sepIdx = -1
-        for k in range(mLen) {
-            kb = m.byteAt(k)
-            if kb == 58 || kb == 61 {
-                sepIdx = k
-                break
-            }
-        }
-        if sepIdx >= 0 {
-            valStart = sepIdx + 1
-            while valStart < mLen && (m.byteAt(valStart) == 32 || m.byteAt(valStart) == 9) {
-                valStart += 1
-            }
-            quoteByte = 0
-            if valStart < mLen && (m.byteAt(valStart) == 34 || m.byteAt(valStart) == 39) {
-                quoteByte = m.byteAt(valStart)
-                valStart += 1
-            }
-            out.append(m.readN(0, valStart).toStr())
-            out.append("[REDACTED]")
-            if quoteByte != 0 && m.byteAt(mLen - 1) == quoteByte {
-                out.appendByte(byte(quoteByte))
-            }
-        } else {
-            out.append("[REDACTED]")
-        }
-        pos += rel + mLen
-    }
-    return out.str()
-}
-
-func castRedactUrlCreds(text: str) -> str {
-    rx = regex.compile("[a-zA-Z][a-zA-Z0-9+.-]*://[^ \t\r\n/:@\"'\x1b]+:[^ \t\r\n/@\"'\x1b]+@")
-    if !rx.isValid() { return text }
-    out = StrBuf()
-    pos = 0
-    n = len(text)
-    while pos < n {
-        rem = text.readN(pos, n - pos).toStr()
-        rel = rx.findIndex(rem)
-        if rel < 0 {
-            out.append(rem)
-            break
-        }
-        m = rx.find(rem)
-        mLen = len(m)
-        if mLen <= 0 {
-            out.append(rem)
-            break
-        }
-        if rel > 0 {
-            out.append(rem.readN(0, rel).toStr())
-        }
-        schemeEnd = m.indexOf("://")
-        if schemeEnd >= 0 {
-            out.append(m.readN(0, schemeEnd + 3).toStr())
-            out.append("[REDACTED]@")
-        } else {
-            out.append("[REDACTED]")
-        }
-        pos += rel + mLen
-    }
-    return out.str()
-}
-
-func castRedactText(text: str, customPatterns: List<str>) -> str {
-    if text == "" { return text }
-    cur = text
-    # 1. Built-in direct secret tokens (GitHub, OpenAI/Anthropic sk-, AWS, GCP, Slack, JWT, PEM)
-    tokPats = castBuiltinTokenPatterns()
-    for i in range(len(tokPats)) {
-        rx = regex.compile(tokPats[i])
-        if rx.isValid() {
-            cur = rx.replaceAll(cur, "[REDACTED]")
-        }
-    }
-    # 2. Bearer / Basic authorization tokens (preserving auth scheme)
-    rxBearer = regex.compile("[Bb][Ee][Aa][Rr][Ee][Rr][ \t]+[A-Za-z0-9._~+/=-]{8,}")
-    if rxBearer.isValid() { cur = rxBearer.replaceAll(cur, "Bearer [REDACTED]") }
-    rxBasic = regex.compile("[Bb][Aa][Ss][Ii][Cc][ \t]+[A-Za-z0-9+/=]{12,}")
-    if rxBasic.isValid() { cur = rxBasic.replaceAll(cur, "Basic [REDACTED]") }
-    # 3. URL embedded credentials (https://user:pass@host)
-    cur = castRedactUrlCreds(cur)
-    # 4. Key/value secret assignments and password prompts
-    cur = castRedactKvAssignments(cur)
-    # 5. User-supplied custom regex patterns
-    for i in range(len(customPatterns)) {
-        pat = customPatterns[i]
-        if pat == "" { continue }
-        rx = regex.compile(pat)
-        if rx.isValid() {
-            cur = rx.replaceAll(cur, "[REDACTED]")
-        }
-    }
-    return cur
-}
-
-func castStripAnsiWithMap(events: List<CastEvent>, outEvIdx: List<int>, outByteIdx: List<int>) -> str {
-    # Builds a concatenated plain-text view across events, stripping ANSI CSI SGR sequences
-    # while recording each plain byte's originating (eventIndex, byteIndex) pair.
-    sb = StrBuf()
-    for ei in range(len(events)) {
-        s = events[ei].data
-        n = len(s)
-        i = 0
-        while i < n {
-            b = s.byteAt(i)
-            if b == 27 && i + 1 < n && s.byteAt(i + 1) == 91 {
-                j = i + 2
-                while j < n {
-                    cb = s.byteAt(j)
-                    j += 1
-                    if cb >= 64 && cb <= 126 { break }
-                }
-                i = j
-                continue
-            }
-            sb.appendByte(byte(b))
-            outEvIdx.push(ei)
-            outByteIdx.push(i)
-            i += 1
-        }
-    }
-    return sb.str()
-}
-
-func castCollectMatchSpans(plain: str, pat: str, keepPrefixSep: bool, spansStart: List<int>, spansEnd: List<int>) {
-    rx = regex.compile(pat)
-    if !rx.isValid() { return }
-    pos = 0
-    n = len(plain)
-    while pos < n {
-        rem = plain.readN(pos, n - pos).toStr()
-        rel = rx.findIndex(rem)
-        if rel < 0 { break }
-        m = rx.find(rem)
-        mLen = len(m)
-        if mLen <= 0 { break }
-        absStart = pos + rel
-        absEnd = absStart + mLen
-        if keepPrefixSep {
-            # Keep prefix up to ':' or '=' + spaces + opening quote (or 'Bearer '/'Basic ')
-            sepIdx = -1
-            for k in range(mLen) {
-                kb = m.byteAt(k)
-                if kb == 58 || kb == 61 {
-                    sepIdx = k
-                    break
-                }
-            }
-            if sepIdx >= 0 {
-                valOff = sepIdx + 1
-                while valOff < mLen && (m.byteAt(valOff) == 32 || m.byteAt(valOff) == 9) { valOff += 1 }
-                if valOff < mLen && (m.byteAt(valOff) == 34 || m.byteAt(valOff) == 39) {
-                    q = m.byteAt(valOff)
-                    valOff += 1
-                    if m.byteAt(mLen - 1) == q && absEnd > absStart + valOff { absEnd -= 1 }
-                }
-                absStart += valOff
-            } else {
-                sp = m.indexOf(" ")
-                if sp >= 0 {
-                    valOff = sp + 1
-                    while valOff < mLen && (m.byteAt(valOff) == 32 || m.byteAt(valOff) == 9) { valOff += 1 }
-                    absStart += valOff
-                }
-            }
-        }
-        if absEnd > absStart {
-            spansStart.push(absStart)
-            spansEnd.push(absEnd)
-        }
-        pos += rel + mLen
-    }
-}
-
-func castRedactEventListStream(events: List<CastEvent>, customPatterns: List<str>) -> List<CastEvent> {
-    # Step 1: fast per-event redaction
-    step1 = List<CastEvent>()
-    for i in range(len(events)) {
-        ev = events[i]
-        step1.push(CastEvent(ev.timeMs, castRedactText(ev.data, customPatterns)))
-    }
-    if len(step1) <= 1 { return step1 }
-
-    # Step 2: stream-aware pass across event boundaries and inline ANSI SGR splits
-    evMap = List<int>()
-    byteMap = List<int>()
-    plain = castStripAnsiWithMap(step1, evMap, byteMap)
-    if len(plain) == 0 { return step1 }
-
-    spansStart = List<int>()
-    spansEnd = List<int>()
-    tokPats = castBuiltinTokenPatterns()
-    for i in range(len(tokPats)) {
-        castCollectMatchSpans(plain, tokPats[i], false, spansStart, spansEnd)
-    }
-    castCollectMatchSpans(plain, "[Bb][Ee][Aa][Rr][Ee][Rr][ \t]+[A-Za-z0-9._~+/=-]{8,}", true, spansStart, spansEnd)
-    castCollectMatchSpans(plain, "[Bb][Aa][Ss][Ii][Cc][ \t]+[A-Za-z0-9+/=]{12,}", true, spansStart, spansEnd)
-    kvPat = "([Aa][Ww][Ss]_[Ss][Ee][Cc][Rr][Ee][Tt]_[Aa][Cc][Cc][Ee][Ss][Ss]_[Kk][Ee][Yy]|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy]|[Ss][Ee][Cc][Rr][Ee][Tt]([_-]?[Kk][Ee][Yy])?|[Aa][Cc][Cc][Ee][Ss][Ss][_-]?[Tt][Oo][Kk][Ee][Nn]|[Aa][Uu][Tt][Hh][_-]?[Tt][Oo][Kk][Ee][Nn]|[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Pp][Aa][Ss][Ss][Pp][Hh][Rr][Aa][Ss][Ee]|[Tt][Oo][Kk][Ee][Nn])[ \t]*[:=][ \t]*['\"]?[^ \t\r\n'\"]{4,}['\"]?"
-    castCollectMatchSpans(plain, kvPat, true, spansStart, spansEnd)
-    for i in range(len(customPatterns)) {
-        if customPatterns[i] != "" {
-            castCollectMatchSpans(plain, customPatterns[i], false, spansStart, spansEnd)
-        }
-    }
-    if len(spansStart) == 0 { return step1 }
-
-    # Mark each plain-text byte: 0=keep, 1=emit [REDACTED], 2=drop
-    pLen = len(plain)
-    actions = listFill(pLen, 0)
-    for si in range(len(spansStart)) {
-        s = spansStart[si]
-        e = spansEnd[si]
-        if s < 0 { s = 0 }
-        if e > pLen { e = pLen }
-        if e <= s { continue }
-        # Skip if already redacted placeholder
-        seg = plain.readN(s, e - s).toStr()
-        if seg == "[REDACTED]" { continue }
-        if actions[s] == 0 {
-            actions[s] = 1
-        }
-        for k in range(s + 1, e) {
-            if actions[k] == 0 { actions[k] = 2 }
-        }
-    }
-
-    # Rebuild each event applying byte actions while keeping ANSI escape bytes intact
-    evStarts = listFill(len(step1), -1)
-    evEnds = listFill(len(step1), -1)
-    for pi in range(pLen) {
-        ei = evMap[pi]
-        if evStarts[ei] < 0 { evStarts[ei] = pi }
-        evEnds[ei] = pi + 1
-    }
-
-    out = List<CastEvent>()
-    for ei in range(len(step1)) {
-        ev = step1[ei]
-        pStart = evStarts[ei]
-        pEnd = evEnds[ei]
-        if pStart < 0 {
-            out.push(ev)
-            continue
-        }
-        hasEdit = false
-        for pi in range(pStart, pEnd) {
-            if actions[pi] != 0 {
-                hasEdit = true
-                break
-            }
-        }
-        if !hasEdit {
-            out.push(ev)
-            continue
-        }
-        s = ev.data
-        n = len(s)
-        sb = StrBuf()
-        curPi = pStart
-        bi = 0
-        while bi < n {
-            if curPi < pEnd && byteMap[curPi] == bi {
-                act = actions[curPi]
-                if act == 0 { sb.appendByte(byte(s.byteAt(bi))) }
-                else if act == 1 { sb.append("[REDACTED]") }
-                curPi += 1
-            } else {
-                sb.appendByte(byte(s.byteAt(bi)))
-            }
-            bi += 1
-        }
-        rebuilt = sb.str()
-        if rebuilt != "" {
-            out.push(CastEvent(ev.timeMs, rebuilt))
-        }
-    }
-    return out
-}
-
-func castIsPasswordPrompt(text: str) -> bool {
-    lo = text.toLower()
-    return lo.contains("password:") || lo.contains("passphrase:") || lo.contains("password for ") || lo.contains("enter passphrase")
-}
-
-func castRedactRecording(rec: CastRecording, theme: TermTheme, customPatterns: List<str>) -> CastRecording {
-    out = castCopyMeta(rec, theme)
-    out.title = castRedactText(rec.title, customPatterns)
-    out.events = castRedactEventListStream(rec.events, customPatterns)
-    out.resizeEvents = rec.resizeEvents.clone()
-    for i in range(len(rec.markerEvents)) {
-        mv = rec.markerEvents[i]
-        out.addMarkerEvent(mv.timeMs, castRedactText(mv.data, customPatterns))
-    }
-
-    # Redact input events both by secret pattern and immediately following password/passphrase prompts
-    redactedInputs = castRedactEventListStream(rec.inputEvents, customPatterns)
-    promptTimes = List<int>()
-    for i in range(len(rec.events)) {
-        if castIsPasswordPrompt(rec.events[i].data) {
-            promptTimes.push(rec.events[i].timeMs)
-        }
-    }
-    maskingSecretInput = false
-    nextPromptIdx = 0
-    for i in range(len(redactedInputs)) {
-        iv = redactedInputs[i]
-        while nextPromptIdx < len(promptTimes) && promptTimes[nextPromptIdx] <= iv.timeMs {
-            maskingSecretInput = true
-            nextPromptIdx += 1
-        }
-        if maskingSecretInput {
-            if iv.data.contains("\r") || iv.data.contains("\n") {
-                out.addInputEvent(iv.timeMs, "[REDACTED]\r")
-                maskingSecretInput = false
-            } else {
-                out.addInputEvent(iv.timeMs, "*")
-            }
-        } else {
-            out.addInputEvent(iv.timeMs, iv.data)
-        }
-    }
-    return out
-}
-
-func castCountRedactions(rec: CastRecording) -> int {
-    cnt = 0
-    needle = "[REDACTED]"
-    for i in range(len(rec.events)) {
-        s = rec.events[i].data
-        pos = 0
-        while pos < len(s) {
-            sub = s.readN(pos, len(s) - pos).toStr()
-            idx = sub.indexOf(needle)
-            if idx < 0 { break }
-            cnt += 1
-            pos += idx + len(needle)
-        }
-    }
-    for i in range(len(rec.inputEvents)) {
-        if rec.inputEvents[i].data.contains(needle) { cnt += 1 }
-    }
-    return cnt
 }

@@ -1,0 +1,275 @@
+# CLI subcommands for post-processing .cast recordings: edit, mark, and inspect
+
+import file
+import path
+import term
+import TermTheme, themeDetect, themeByName from theme
+import CastEvent, CastRecording, castSave, castSaveVersion, castLoad from cast
+import castTrim, castClampIdle, castScaleSpeed, castResizeReflow, castParseTrimSpec, castParseDims from cast_edit
+import castValidateRedactPatterns, castRedactRecording, castCountRedactions from cast_redact
+import cliUtilFormatBytes, cliUtilUnknownFlagError, cliUtilEditFlags, cliUtilPrintExportSummary from cli_util
+
+func cliCmdInspect(args: List<str>) -> int {
+    if len(args) < 2 {
+        print(term.red("err") + "  usage: termrec inspect <file.cast>")
+        return 1
+    }
+    th = themeDetect()
+    recOpt = castLoad(args[1], th)
+    if recOpt.isNil() {
+        print(term.red("err") + "  cannot read cast file: " + args[1])
+        return 1
+    }
+    rec = recOpt.expect("cast")
+    durSec = float(rec.durationMs()) / 1000.0
+    print(term.bold("termrec inspect") + "  " + term.dim(args[1]))
+    print(term.gray(term.hr(52)))
+    print("  " + term.dim("format ") + "  asciicast v" + str(rec.version))
+    print("  " + term.dim("size   ") + "  " + str(rec.cols) + "x" + str(rec.rows) + " (" + cliUtilFormatBytes(file.size(args[1])) + ")")
+    if rec.title != "" {
+        print("  " + term.dim("title  ") + "  " + rec.title)
+    }
+    print("  " + term.dim("events ") + "  " + str(len(rec.events)) + " outputs, " + str(len(rec.inputEvents)) + " inputs, " + str(len(rec.resizeEvents)) + " resizes, " + str(len(rec.markerEvents)) + " markers")
+    print("  " + term.dim("length ") + "  " + durSec.toFloat(2) + "s")
+    print("  " + term.dim("theme  ") + "  " + rec.themeName + " (" + rec.themeBg + " / " + rec.themeFg + ")")
+    print("  " + term.dim("font   ") + "  " + rec.fontFamily + " " + str(rec.fontSize) + "px")
+    if len(rec.markerEvents) > 0 {
+        print("  " + term.dim("markers"))
+        for i in range(len(rec.markerEvents)) {
+            mv = rec.markerEvents[i]
+            mSec = (float(mv.timeMs) / 1000.0).toFloat(2) + "s"
+            print("    " + term.cyan(mSec) + "  " + mv.data)
+        }
+    }
+    return 0
+}
+
+func cliCmdMark(args: List<str>) -> int {
+    if len(args) < 2 {
+        print(term.red("err") + "  usage: termrec mark <file.cast> <sec> <label> [-o <out.cast>] | --list | --clear")
+        return 1
+    }
+    inPath = ""
+    outPath = ""
+    secStr = ""
+    label = ""
+    listOnly = false
+    clearAll = false
+
+    i = 1
+    while i < len(args) {
+        a = args[i]
+        if (a == "-o" || a == "--output") && i + 1 < len(args) { outPath = args[i + 1]; i += 2 }
+        else if a == "--at" && i + 1 < len(args) { secStr = args[i + 1]; i += 2 }
+        else if a == "--label" && i + 1 < len(args) { label = args[i + 1]; i += 2 }
+        else if a == "--list" || a == "-l" { listOnly = true; i += 1 }
+        else if a == "--clear" { clearAll = true; i += 1 }
+        else if a.startsWith("-") {
+            return cliUtilUnknownFlagError(a, ["-o", "--output", "--at", "--label", "--list", "-l", "--clear"])
+        } else {
+            if inPath == "" { inPath = a }
+            else if secStr == "" { secStr = a }
+            else if label == "" { label = a }
+            else { label = label + " " + a }
+            i += 1
+        }
+    }
+
+    if inPath == "" {
+        print(term.red("err") + "  usage: termrec mark <file.cast> <sec> <label> [-o <out.cast>] | --list | --clear")
+        return 1
+    }
+    th = themeDetect()
+    recOpt = castLoad(inPath, th)
+    if recOpt.isNil() {
+        print(term.red("err") + "  cannot read cast file: " + inPath)
+        return 1
+    }
+    rec = recOpt.expect("cast")
+    if outPath == "" { outPath = inPath }
+
+    if listOnly {
+        print(term.bold("termrec markers") + "  " + term.dim(inPath))
+        print(term.gray(term.hr(52)))
+        if len(rec.markerEvents) == 0 {
+            print("  " + term.dim("(no markers)"))
+            return 0
+        }
+        for mi in range(len(rec.markerEvents)) {
+            mv = rec.markerEvents[mi]
+            print("  " + term.cyan((float(mv.timeMs) / 1000.0).toFloat(2) + "s") + "  " + mv.data)
+        }
+        return 0
+    }
+
+    if clearAll {
+        rec.markerEvents = List<CastEvent>()
+        if !castSave(rec, outPath) {
+            print(term.red("err") + "  failed to write cast file: " + outPath)
+            return 1
+        }
+        print(term.green("ok") + "   cleared markers in " + term.bold(outPath))
+        return 0
+    }
+
+    if secStr == "" || label == "" {
+        print(term.red("err") + "  usage: termrec mark <file.cast> <sec> <label> [-o <out.cast>]")
+        return 1
+    }
+    secVal = secStr.toFloat()
+    if secVal < 0.0 {
+        print(term.red("err") + "  marker timestamp must be >= 0")
+        return 1
+    }
+    tMs = int(secVal * 1000.0 + 0.5)
+    rec.addMarkerSorted(tMs, label)
+    if !castSave(rec, outPath) {
+        print(term.red("err") + "  failed to write cast file: " + outPath)
+        return 1
+    }
+    print(term.green("ok") + "   added marker @" + secVal.toFloat(2) + "s \"" + label + "\" to " + term.bold(outPath) +
+        " " + term.dim("(" + str(len(rec.markerEvents)) + " markers total)"))
+    return 0
+}
+
+func cliCmdEdit(args: List<str>) -> int {
+    inPath = ""
+    outPath = ""
+    trimSpec = ""
+    startMs = 0
+    endMs = 0
+    maxIdleMs = 0
+    speed = 1.0
+    resizeSpec = ""
+    redactEnabled = false
+    redactPatterns = List<str>()
+    titleOv = ""
+    themeArg = ""
+    castVer = 0
+    quiet = false
+
+    i = 1
+    while i < len(args) {
+        a = args[i]
+        if (a == "-o" || a == "--output") && i + 1 < len(args) { outPath = args[i + 1]; i += 2 }
+        else if a == "--trim" && i + 1 < len(args) { trimSpec = args[i + 1]; i += 2 }
+        else if a == "--start" && i + 1 < len(args) {
+            v = args[i + 1].toFloat()
+            if v > 0.0 { startMs = int(v * 1000.0 + 0.5) }
+            i += 2
+        }
+        else if a == "--end" && i + 1 < len(args) {
+            v = args[i + 1].toFloat()
+            if v > 0.0 { endMs = int(v * 1000.0 + 0.5) }
+            i += 2
+        }
+        else if (a == "--idle-time-limit" || a == "--max-idle") && i + 1 < len(args) {
+            v = args[i + 1].toFloat()
+            if v > 0.0 { maxIdleMs = int(v * 1000.0 + 0.5) }
+            i += 2
+        }
+        else if a == "--speed" && i + 1 < len(args) { speed = args[i + 1].toFloat(); i += 2 }
+        else if a == "--resize" && i + 1 < len(args) { resizeSpec = args[i + 1]; i += 2 }
+        else if a == "--redact" { redactEnabled = true; i += 1 }
+        else if a == "--redact-pattern" && i + 1 < len(args) {
+            redactEnabled = true
+            redactPatterns.push(args[i + 1])
+            i += 2
+        }
+        else if a == "--title" && i + 1 < len(args) { titleOv = args[i + 1]; i += 2 }
+        else if a == "--theme" && i + 1 < len(args) { themeArg = args[i + 1]; i += 2 }
+        else if a == "--format-version" && i + 1 < len(args) { castVer = args[i + 1].toInt(); i += 2 }
+        else if a == "-q" || a == "--quiet" { quiet = true; i += 1 }
+        else if a.startsWith("-") { return cliUtilUnknownFlagError(a, cliUtilEditFlags()) }
+        else {
+            if inPath == "" { inPath = a }
+            else if outPath == "" { outPath = a }
+            i += 1
+        }
+    }
+
+    if inPath == "" {
+        print(term.red("err") + "  usage: termrec edit <in.cast> [-o <out.cast>] [--trim start..end] [--idle-time-limit sec] [--speed N] [--resize CxR] [--redact] [--redact-pattern regex] [--format-version 2|3]")
+        return 1
+    }
+    if trimSpec != "" {
+        tr = castParseTrimSpec(trimSpec)
+        if len(tr) != 2 {
+            print(term.red("err") + "  invalid --trim range: " + trimSpec + " (expected start..end, e.g. 1.0..5.5)")
+            return 1
+        }
+        startMs = tr[0]
+        endMs = tr[1]
+    }
+    if endMs > 0 && endMs < startMs {
+        print(term.red("err") + "  invalid time window: end must be >= start")
+        return 1
+    }
+    if speed <= 0.0 {
+        print(term.red("err") + "  invalid --speed: must be > 0")
+        return 1
+    }
+    badPat = castValidateRedactPatterns(redactPatterns)
+    if badPat != "" {
+        print(term.red("err") + "  invalid --redact-pattern regex: " + badPat)
+        return 1
+    }
+    if castVer != 0 && castVer != 2 && castVer != 3 {
+        print(term.red("err") + "  invalid --format-version: expected 2 or 3")
+        return 1
+    }
+
+    th = themeDetect()
+    if themeArg != "" && themeArg != "auto" {
+        found = themeByName(themeArg)
+        if found.isSome() { th = found.expect("theme") }
+    }
+    recOpt = castLoad(inPath, th)
+    if recOpt.isNil() {
+        print(term.red("err") + "  cannot read cast file: " + inPath)
+        return 1
+    }
+    rec = recOpt.expect("cast")
+    if titleOv != "" { rec.title = titleOv }
+    if themeArg != "" && themeArg != "auto" {
+        rec.themeName = th.name
+        rec.themeBg = th.bg
+        rec.themeFg = th.fg
+    }
+
+    # Apply transformations in deterministic order: trim+idle -> speed -> resize -> redact
+    if startMs > 0 || endMs > 0 || maxIdleMs > 0 {
+        rec = castTrim(rec, th, startMs, endMs, maxIdleMs)
+    }
+    if speed != 1.0 {
+        rec = castScaleSpeed(rec, th, speed)
+    }
+    if resizeSpec != "" {
+        dims = castParseDims(resizeSpec)
+        if len(dims) != 2 {
+            print(term.red("err") + "  invalid --resize value: " + resizeSpec + " (expected COLSxROWS, e.g. 100x30)")
+            return 1
+        }
+        rec = castResizeReflow(rec, th, dims[0], dims[1])
+    }
+    redactedCount = 0
+    if redactEnabled {
+        rec = castRedactRecording(rec, th, redactPatterns)
+        redactedCount = castCountRedactions(rec)
+    }
+
+    if outPath == "" { outPath = inPath }
+    outDir = path.dir(outPath)
+    if outDir != "" && outDir != "." { file.mkdirAll(outDir) }
+    outVer = rec.version
+    if castVer == 2 || castVer == 3 { outVer = castVer }
+    rec.version = outVer
+    if !castSaveVersion(rec, outPath, outVer) {
+        print(term.red("err") + "  failed to write edited cast: " + outPath)
+        return 1
+    }
+    if !quiet {
+        cliUtilPrintExportSummary("edited", outPath, "cast", rec, th, len(rec.events), redactedCount)
+    }
+    return 0
+}

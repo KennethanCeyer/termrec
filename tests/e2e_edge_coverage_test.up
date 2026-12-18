@@ -7,7 +7,9 @@ import process
 import term
 import TermTheme, themeMinimalDark, themeDetect, themeParseWindowsTerminal, themeResolve256 from theme
 import VtScreen from vt
-import CastRecording, castBuildFrames, castRecordPty, castSave from cast
+import CastRecording, castSave from cast
+import castRecordPty from cast_stream
+import castBuildFrames from cast_edit
 import svgEncodeFrames from svg
 import RasterPalette, rasterFrame from raster
 import gifLzwCompress from gif

@@ -9,7 +9,9 @@ import signal
 import term
 import themeMinimalDark from theme
 import VtScreen from vt
-import CastRecording, CastClock, castExtractHeredocDelim, castRunScripted, castDrainPty, castRunInteractiveLoop from cast
+import CastRecording, CastClock from cast
+import castDrainPty, castRunInteractiveLoop from cast_stream
+import castExtractHeredocDelim, castRunScripted from cast_script
 import RasterPalette, rasterFrame, rasterComposeNfdHangul from raster
 import svgEncodeFrames from svg
 import webpHasCmd, webpJsonStr, webpSerializeFramesJson, webpWriteFile from webp

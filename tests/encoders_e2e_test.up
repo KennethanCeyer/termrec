@@ -7,10 +7,11 @@ import process
 import term
 import themeMinimalDark, themeMinimalLight from theme
 import VtFrame from vt
-import CastRecording, castBuildFrames, castSave from cast
+import CastRecording, castSave from cast
+import castBuildFrames from cast_edit
 import svgEncodeFrames, svgWriteFile from svg
 import gifEncodeFrames, gifWriteFile from gif
-import webpWriteFile, webpWriteMinimalFallback from webp
+import webpWriteFile, webpWritePureRaster from webp
 import fontGlyphHex, fontHexByte from font8x16
 import cliDispatch, cliInferFormat from cli
 
@@ -126,7 +127,7 @@ test "pure-up Animated GIF89a and Animated WebP encoders produce real decodable 
     assertTrue(webpWriteFile(frames, th, 1, false, fbPath))
     assertTrue(file.readAll(fbPath).startsWith("RIFF"))
     os.setEnv("TERMREC_FFMPEG_BIN", "")
-    assertTrue(webpWriteMinimalFallback(fbPath))
+    assertTrue(webpWritePureRaster(frames, th, 1, false, fbPath))
 
     encRmDir(root)
 }

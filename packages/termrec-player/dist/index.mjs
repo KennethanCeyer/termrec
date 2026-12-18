@@ -1,15 +1,14 @@
-// @kennethanceyer/termrec-player
-// asciicast v2 (.cast) parser, VT/ANSI emulator, and interactive flat monochrome player powered by UpLight themes.
-import {
-  UPLIGHT_DARK,
-  UPLIGHT_LIGHT,
-  UPLIGHT_DUSK,
-  UPLIGHT_PAPER,
-  toTermrecTheme,
-} from "@kennethanceyer/uplight";
+// @kennethanceyer/termrec-player — ESM bundle
+import { UPLIGHT_DARK, UPLIGHT_LIGHT, UPLIGHT_DUSK, UPLIGHT_PAPER, toTermrecTheme } from "@kennethanceyer/uplight";
 
+// --- themes.mjs ---
+// Theme registry, color helpers, and HTML escaping for @kennethanceyer/termrec-player
 const DEFAULT_FONT_FAMILY =
   "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+
+const SPEED_PRESETS = Object.freeze([0.5, 1, 1.5, 2, 3, 4]);
+const STYLE_ELEMENT_ATTR = "data-termrec-player-styles";
+const CUBE_LEVELS = [0, 95, 135, 175, 215, 255];
 
 function freezeTermrecTheme(spec) {
   return Object.freeze({
@@ -18,7 +17,7 @@ function freezeTermrecTheme(spec) {
   });
 }
 
-export const BUILTIN_THEMES = Object.freeze({
+const BUILTIN_THEMES = Object.freeze({
   "uplight-dark": freezeTermrecTheme(toTermrecTheme(UPLIGHT_DARK, { fontFamily: DEFAULT_FONT_FAMILY })),
   "uplight-light": freezeTermrecTheme(toTermrecTheme(UPLIGHT_LIGHT, { fontFamily: DEFAULT_FONT_FAMILY })),
   "uplight-dusk": freezeTermrecTheme(toTermrecTheme(UPLIGHT_DUSK, { fontFamily: DEFAULT_FONT_FAMILY })),
@@ -99,10 +98,6 @@ export const BUILTIN_THEMES = Object.freeze({
   }),
 });
 
-const CUBE_LEVELS = [0, 95, 135, 175, 215, 255];
-const SPEED_PRESETS = [0.5, 1, 1.5, 2];
-const STYLE_ELEMENT_ATTR = "data-termrec-player-styles";
-
 function clampInt(value, min, max) {
   const n = Math.trunc(Number(value));
   if (!Number.isFinite(n)) return min;
@@ -126,77 +121,62 @@ function isHexColor(value) {
 function inferLightMode(bgHex) {
   if (!isHexColor(bgHex)) return false;
   let s = bgHex.trim().slice(1);
-  if (s.length === 3) {
-    s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
-  }
+  if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
   const r = parseInt(s.slice(0, 2), 16);
   const g = parseInt(s.slice(2, 4), 16);
   const b = parseInt(s.slice(4, 6), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.6;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6;
 }
 
 function parsePaletteInput(rawPalette, fallbackPalette) {
   const base = Array.from(fallbackPalette);
   let items = null;
-  if (Array.isArray(rawPalette)) {
-    items = rawPalette;
-  } else if (typeof rawPalette === "string" && rawPalette.trim() !== "") {
-    items = rawPalette.split(":");
-  }
+  if (Array.isArray(rawPalette)) items = rawPalette;
+  else if (typeof rawPalette === "string" && rawPalette.trim() !== "") items = rawPalette.split(":");
   if (!items) return base;
   for (let i = 0; i < Math.min(items.length, 16); i += 1) {
-    if (isHexColor(items[i])) {
-      base[i] = items[i].trim();
-    }
+    if (isHexColor(items[i])) base[i] = items[i].trim();
   }
   return base;
 }
 
-export function resolveTheme(themeInput) {
+function cloneTheme(t) {
+  return { ...t, palette: [...t.palette] };
+}
+
+function resolveTheme(themeInput) {
   if (!themeInput || themeInput === "auto") {
     if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
       try {
         if (window.matchMedia("(prefers-color-scheme: light)").matches) {
-          return { ...BUILTIN_THEMES["minimal-light"], palette: [...BUILTIN_THEMES["minimal-light"].palette] };
+          return cloneTheme(BUILTIN_THEMES["minimal-light"]);
         }
       } catch {
-        // Ignore matchMedia errors in restricted environments
+        // Ignore matchMedia errors
       }
     }
-    return { ...BUILTIN_THEMES["minimal-dark"], palette: [...BUILTIN_THEMES["minimal-dark"].palette] };
+    return cloneTheme(BUILTIN_THEMES["minimal-dark"]);
   }
 
   if (typeof themeInput === "string") {
     const key = themeInput.trim().toLowerCase();
-    if (key === "uplight-dark") {
-      return { ...BUILTIN_THEMES["uplight-dark"], palette: [...BUILTIN_THEMES["uplight-dark"].palette] };
-    }
-    if (key === "uplight-light") {
-      return { ...BUILTIN_THEMES["uplight-light"], palette: [...BUILTIN_THEMES["uplight-light"].palette] };
-    }
-    if (key === "uplight-dusk" || key === "dusk") {
-      return { ...BUILTIN_THEMES["uplight-dusk"], palette: [...BUILTIN_THEMES["uplight-dusk"].palette] };
-    }
-    if (key === "uplight-paper" || key === "paper") {
-      return { ...BUILTIN_THEMES["uplight-paper"], palette: [...BUILTIN_THEMES["uplight-paper"].palette] };
-    }
-    if (key === "dark" || key === "minimal-dark") {
-      return { ...BUILTIN_THEMES["minimal-dark"], palette: [...BUILTIN_THEMES["minimal-dark"].palette] };
-    }
-    if (key === "light" || key === "minimal-light") {
-      return { ...BUILTIN_THEMES["minimal-light"], palette: [...BUILTIN_THEMES["minimal-light"].palette] };
-    }
-    if (key === "nord") {
-      return { ...BUILTIN_THEMES.nord, palette: [...BUILTIN_THEMES.nord.palette] };
-    }
-    if (key === "dracula") {
-      return { ...BUILTIN_THEMES.dracula, palette: [...BUILTIN_THEMES.dracula.palette] };
-    }
-    if (key === "tokyo-night" || key === "tokyonight") {
-      return { ...BUILTIN_THEMES["tokyo-night"], palette: [...BUILTIN_THEMES["tokyo-night"].palette] };
-    }
-    return { ...BUILTIN_THEMES["minimal-dark"], palette: [...BUILTIN_THEMES["minimal-dark"].palette] };
+    const map = {
+      "uplight-dark": BUILTIN_THEMES["uplight-dark"],
+      "uplight-light": BUILTIN_THEMES["uplight-light"],
+      "uplight-dusk": BUILTIN_THEMES["uplight-dusk"],
+      dusk: BUILTIN_THEMES["uplight-dusk"],
+      "uplight-paper": BUILTIN_THEMES["uplight-paper"],
+      paper: BUILTIN_THEMES["uplight-paper"],
+      dark: BUILTIN_THEMES["minimal-dark"],
+      "minimal-dark": BUILTIN_THEMES["minimal-dark"],
+      light: BUILTIN_THEMES["minimal-light"],
+      "minimal-light": BUILTIN_THEMES["minimal-light"],
+      nord: BUILTIN_THEMES.nord,
+      dracula: BUILTIN_THEMES.dracula,
+      "tokyo-night": BUILTIN_THEMES["tokyo-night"],
+      tokyonight: BUILTIN_THEMES["tokyo-night"],
+    };
+    return cloneTheme(map[key] || BUILTIN_THEMES["minimal-dark"]);
   }
 
   if (typeof themeInput === "object") {
@@ -206,21 +186,22 @@ export function resolveTheme(themeInput) {
         : resolveTheme(inferLightMode(themeInput.bg) ? "minimal-light" : "minimal-dark");
     const bg = isHexColor(themeInput.bg) ? themeInput.bg.trim() : namedBase.bg;
     const fg = isHexColor(themeInput.fg) ? themeInput.fg.trim() : namedBase.fg;
-    const mode = themeInput.mode === "light" || themeInput.mode === "dark"
-      ? themeInput.mode
-      : inferLightMode(bg)
-        ? "light"
-        : "dark";
-    const defaultSurface = mode === "light" ? BUILTIN_THEMES["minimal-light"] : BUILTIN_THEMES["minimal-dark"];
+    const mode =
+      themeInput.mode === "light" || themeInput.mode === "dark"
+        ? themeInput.mode
+        : inferLightMode(bg)
+          ? "light"
+          : "dark";
+    const defSurf = mode === "light" ? BUILTIN_THEMES["minimal-light"] : BUILTIN_THEMES["minimal-dark"];
     return {
       name: typeof themeInput.name === "string" && themeInput.name.trim() !== "" ? themeInput.name.trim() : namedBase.name,
       mode,
       bg,
       fg,
       cursor: isHexColor(themeInput.cursor) ? themeInput.cursor.trim() : fg,
-      border: isHexColor(themeInput.border) ? themeInput.border.trim() : defaultSurface.border,
-      chromeBg: isHexColor(themeInput.chromeBg) ? themeInput.chromeBg.trim() : defaultSurface.chromeBg,
-      muted: isHexColor(themeInput.muted) ? themeInput.muted.trim() : defaultSurface.muted,
+      border: isHexColor(themeInput.border) ? themeInput.border.trim() : defSurf.border,
+      chromeBg: isHexColor(themeInput.chromeBg) ? themeInput.chromeBg.trim() : defSurf.chromeBg,
+      muted: isHexColor(themeInput.muted) ? themeInput.muted.trim() : defSurf.muted,
       fontFamily:
         typeof themeInput.fontFamily === "string" && themeInput.fontFamily.trim() !== ""
           ? themeInput.fontFamily.trim()
@@ -233,23 +214,22 @@ export function resolveTheme(themeInput) {
     };
   }
 
-  return { ...BUILTIN_THEMES["minimal-dark"], palette: [...BUILTIN_THEMES["minimal-dark"].palette] };
+  return cloneTheme(BUILTIN_THEMES["minimal-dark"]);
 }
 
 function resolveColor256(code, theme) {
   const c = clampInt(code, 0, 255);
-  if (c < 16) {
-    return theme.palette[c] || theme.fg;
-  }
+  if (c < 16) return theme.palette[c] || theme.fg;
   if (c >= 232) {
     const gray = 8 + (c - 232) * 10;
     return rgbToHex(gray, gray, gray);
   }
   const n = c - 16;
-  const r = Math.floor(n / 36);
-  const g = Math.floor((n % 36) / 6);
-  const b = n % 6;
-  return rgbToHex(CUBE_LEVELS[r], CUBE_LEVELS[g], CUBE_LEVELS[b]);
+  return rgbToHex(
+    CUBE_LEVELS[Math.floor(n / 36)],
+    CUBE_LEVELS[Math.floor((n % 36) / 6)],
+    CUBE_LEVELS[n % 6],
+  );
 }
 
 function escapeHtml(text) {
@@ -266,156 +246,11 @@ function escapeHtml(text) {
   return out;
 }
 
-function isZeroWidthCodepoint(cp) {
-  if (cp >= 0x0300 && cp <= 0x036f) return true;
-  if (cp >= 0x1160 && cp <= 0x11ff) return true;
-  if (cp >= 0x200b && cp <= 0x200f) return true;
-  if (cp >= 0x202a && cp <= 0x202e) return true;
-  if (cp >= 0x2060 && cp <= 0x206f) return true;
-  if (cp >= 0x20d0 && cp <= 0x20ff) return true;
-  if (cp >= 0xfe00 && cp <= 0xfe0f) return true;
-  if (cp === 0xfeff) return true;
-  return false;
-}
-
-function isWideCodepoint(cp) {
-  if (cp >= 0x1100 && cp <= 0x115f) return true;
-  if (cp >= 0x2e80 && cp <= 0x303e) return true;
-  if (cp >= 0x3040 && cp <= 0x3247) return true;
-  if (cp >= 0x3250 && cp <= 0x4dbf) return true;
-  if (cp >= 0x4e00 && cp <= 0xa4cf) return true;
-  if (cp >= 0xac00 && cp <= 0xd7a3) return true;
-  if (cp >= 0xf900 && cp <= 0xfaff) return true;
-  if (cp >= 0xfe10 && cp <= 0xfe19) return true;
-  if (cp >= 0xfe30 && cp <= 0xfe6f) return true;
-  if (cp >= 0xff01 && cp <= 0xff60) return true;
-  if (cp >= 0xffe0 && cp <= 0xffe6) return true;
-  if (cp >= 0x1f300 && cp <= 0x1faff) return true;
-  if (cp >= 0x20000 && cp <= 0x3fffd) return true;
-  return false;
-}
-
-function parseSgrIntoState(paramStr, state, theme) {
-  if (paramStr === "") {
-    state.fg = "";
-    state.bg = "";
-    state.attr = 0;
-    return;
-  }
-  const parts = paramStr.split(";");
-  let i = 0;
-  while (i < parts.length) {
-    const rawPart = parts[i].trim();
-    if (rawPart.includes(":")) {
-      const sub = rawPart.split(":").map((s) => s.trim());
-      const lead = parseInt(sub[0] || "0", 10);
-      if ((lead === 38 || lead === 48) && sub[1] === "5" && sub.length >= 3) {
-        const col = resolveColor256(parseInt(sub[2], 10), theme);
-        if (lead === 38) state.fg = col;
-        else state.bg = col;
-        i += 1;
-        continue;
-      }
-      if ((lead === 38 || lead === 48) && sub[1] === "2" && sub.length >= 5) {
-        const off = sub.length >= 6 ? 3 : 2;
-        const col = rgbToHex(
-          parseInt(sub[off], 10),
-          parseInt(sub[off + 1], 10),
-          parseInt(sub[off + 2], 10)
-        );
-        if (lead === 38) state.fg = col;
-        else state.bg = col;
-        i += 1;
-        continue;
-      }
-    }
-
-    const code = rawPart === "" ? 0 : parseInt(rawPart, 10);
-    if (!Number.isFinite(code)) {
-      i += 1;
-      continue;
-    }
-
-    if (code === 0) {
-      state.fg = "";
-      state.bg = "";
-      state.attr = 0;
-    } else if (code === 1) {
-      state.attr |= 1;
-    } else if (code === 2) {
-      state.attr |= 2;
-    } else if (code === 3) {
-      state.attr |= 4;
-    } else if (code === 4) {
-      state.attr |= 8;
-    } else if (code === 7) {
-      state.attr |= 16;
-    } else if (code === 22) {
-      state.attr &= ~3;
-    } else if (code === 23) {
-      state.attr &= ~4;
-    } else if (code === 24) {
-      state.attr &= ~8;
-    } else if (code === 27) {
-      state.attr &= ~16;
-    } else if (code >= 30 && code <= 37) {
-      state.fg = resolveColor256(code - 30, theme);
-    } else if (code === 39) {
-      state.fg = "";
-    } else if (code >= 40 && code <= 47) {
-      state.bg = resolveColor256(code - 40, theme);
-    } else if (code === 49) {
-      state.bg = "";
-    } else if (code >= 90 && code <= 97) {
-      state.fg = resolveColor256(code - 90 + 8, theme);
-    } else if (code >= 100 && code <= 107) {
-      state.bg = resolveColor256(code - 100 + 8, theme);
-    } else if (code === 38 && i + 2 < parts.length && parts[i + 1].trim() === "5") {
-      state.fg = resolveColor256(parseInt(parts[i + 2].trim(), 10), theme);
-      i += 2;
-    } else if (code === 38 && i + 4 < parts.length && parts[i + 1].trim() === "2") {
-      state.fg = rgbToHex(
-        parseInt(parts[i + 2].trim(), 10),
-        parseInt(parts[i + 3].trim(), 10),
-        parseInt(parts[i + 4].trim(), 10)
-      );
-      i += 4;
-    } else if (code === 48 && i + 2 < parts.length && parts[i + 1].trim() === "5") {
-      state.bg = resolveColor256(parseInt(parts[i + 2].trim(), 10), theme);
-      i += 2;
-    } else if (code === 48 && i + 4 < parts.length && parts[i + 1].trim() === "2") {
-      state.bg = rgbToHex(
-        parseInt(parts[i + 2].trim(), 10),
-        parseInt(parts[i + 3].trim(), 10),
-        parseInt(parts[i + 4].trim(), 10)
-      );
-      i += 4;
-    }
-    i += 1;
-  }
-}
-
-function buildStyleString(fg, bg, attr, theme) {
-  let resolvedFg = fg;
-  let resolvedBg = bg;
-  if ((attr & 16) !== 0) {
-    const tmp = resolvedFg || theme.fg;
-    resolvedFg = resolvedBg || theme.bg;
-    resolvedBg = tmp;
-  }
-  const styles = [];
-  if (resolvedFg) styles.push(`color:${resolvedFg}`);
-  if (resolvedBg) styles.push(`background-color:${resolvedBg}`);
-  if ((attr & 1) !== 0) styles.push("font-weight:700");
-  if ((attr & 2) !== 0) styles.push("opacity:0.65");
-  if ((attr & 4) !== 0) styles.push("font-style:italic");
-  if ((attr & 8) !== 0) styles.push("text-decoration:underline");
-  return styles.join(";");
-}
-
+// --- parser.mjs ---
+// Asciicast v2 & v3 (.cast) NDJSON parser preserving o (output), i (input), r (resize), and m (marker) events
 function parseResizePayload(data) {
   if (typeof data !== "string") return null;
-  const idx = data.indexOf("x");
+  const idx = data.toLowerCase().indexOf("x");
   if (idx <= 0) return null;
   const cols = parseInt(data.slice(0, idx).trim(), 10);
   const rows = parseInt(data.slice(idx + 1).trim(), 10);
@@ -425,14 +260,15 @@ function parseResizePayload(data) {
   return { cols, rows };
 }
 
-export function parseCast(input, options = {}) {
+function parseCast(input, options = {}) {
   if (typeof input !== "string") {
-    throw new Error("parseCast expects an asciicast v2 NDJSON string");
+    throw new Error("parseCast expects an asciicast v2 or v3 NDJSON string");
   }
   const lines = input.split(/\r?\n/);
   let headerLineIdx = -1;
   for (let i = 0; i < lines.length; i += 1) {
-    if (lines[i].trim() !== "") {
+    const trimmed = lines[i].trim();
+    if (trimmed !== "" && !trimmed.startsWith("#")) {
       headerLineIdx = i;
       break;
     }
@@ -451,24 +287,36 @@ export function parseCast(input, options = {}) {
   if (!rawHeader || typeof rawHeader !== "object" || Array.isArray(rawHeader)) {
     throw new Error("Invalid asciicast header: expected JSON object");
   }
-  if (rawHeader.version !== 2) {
-    throw new Error(`Unsupported asciicast version: ${String(rawHeader.version)}`);
+  const version = rawHeader.version;
+  if (version !== 2 && version !== 3) {
+    throw new Error(`Unsupported asciicast version: ${String(version)}`);
   }
 
+  const rawTerm =
+    rawHeader.term && typeof rawHeader.term === "object" && !Array.isArray(rawHeader.term)
+      ? rawHeader.term
+      : null;
+
   const width =
-    typeof rawHeader.width === "number" && rawHeader.width >= 1
-      ? Math.trunc(rawHeader.width)
-      : 80;
+    rawTerm && typeof rawTerm.cols === "number" && rawTerm.cols >= 1
+      ? Math.trunc(rawTerm.cols)
+      : typeof rawHeader.width === "number" && rawHeader.width >= 1
+        ? Math.trunc(rawHeader.width)
+        : 80;
   const height =
-    typeof rawHeader.height === "number" && rawHeader.height >= 1
-      ? Math.trunc(rawHeader.height)
-      : 24;
+    rawTerm && typeof rawTerm.rows === "number" && rawTerm.rows >= 1
+      ? Math.trunc(rawTerm.rows)
+      : typeof rawHeader.height === "number" && rawHeader.height >= 1
+        ? Math.trunc(rawHeader.height)
+        : 24;
   const timestamp =
     typeof rawHeader.timestamp === "number" && Number.isFinite(rawHeader.timestamp)
       ? Math.trunc(rawHeader.timestamp)
       : 0;
   const headerIdleLimit =
-    typeof rawHeader.idle_time_limit === "number" && Number.isFinite(rawHeader.idle_time_limit) && rawHeader.idle_time_limit > 0
+    typeof rawHeader.idle_time_limit === "number" &&
+    Number.isFinite(rawHeader.idle_time_limit) &&
+    rawHeader.idle_time_limit > 0
       ? rawHeader.idle_time_limit
       : 0;
   const title = typeof rawHeader.title === "string" ? rawHeader.title : "";
@@ -476,7 +324,9 @@ export function parseCast(input, options = {}) {
   const rawTheme =
     rawHeader.theme && typeof rawHeader.theme === "object" && !Array.isArray(rawHeader.theme)
       ? rawHeader.theme
-      : null;
+      : rawTerm && rawTerm.theme && typeof rawTerm.theme === "object" && !Array.isArray(rawTerm.theme)
+        ? rawTerm.theme
+        : null;
 
   let fontFamily =
     rawTheme && typeof rawTheme.fontFamily === "string" && rawTheme.fontFamily.trim() !== ""
@@ -504,11 +354,7 @@ export function parseCast(input, options = {}) {
   };
 
   const theme = rawTheme
-    ? resolveTheme({
-        ...rawTheme,
-        fontFamily: font.family,
-        fontSize: font.size,
-      })
+    ? resolveTheme({ ...rawTheme, fontFamily: font.family, fontSize: font.size })
     : null;
 
   const effectiveIdleLimit =
@@ -522,7 +368,7 @@ export function parseCast(input, options = {}) {
 
   for (let i = headerLineIdx + 1; i < lines.length; i += 1) {
     const trimmed = lines[i].trim();
-    if (trimmed === "") continue;
+    if (trimmed === "" || trimmed.startsWith("#")) continue;
     let row;
     try {
       row = JSON.parse(trimmed);
@@ -538,13 +384,19 @@ export function parseCast(input, options = {}) {
     if (typeof data !== "string") continue;
 
     const clampedRaw = rawTime < 0 ? 0 : rawTime;
-    let delta = clampedRaw - prevRaw;
-    if (delta < 0) delta = 0;
+    let delta;
+    if (version === 3) {
+      // Asciicast v3 stores relative delta interval since previous event
+      delta = clampedRaw;
+    } else {
+      delta = clampedRaw - prevRaw;
+      if (delta < 0) delta = 0;
+      if (clampedRaw > prevRaw) prevRaw = clampedRaw;
+    }
     if (effectiveIdleLimit > 0 && delta > effectiveIdleLimit) {
       delta = effectiveIdleLimit;
     }
     clampedTime += delta;
-    if (clampedRaw > prevRaw) prevRaw = clampedRaw;
 
     const normalizedTime = Math.round(clampedTime * 1_000_000) / 1_000_000;
     events.push({ time: normalizedTime, code, data });
@@ -559,7 +411,7 @@ export function parseCast(input, options = {}) {
   }
 
   const header = {
-    version: 2,
+    version,
     width,
     height,
     timestamp,
@@ -579,7 +431,7 @@ export function parseCast(input, options = {}) {
   };
 }
 
-export function castDuration(recording) {
+function castDuration(recording) {
   if (!recording || typeof recording !== "object") return 0;
   if (typeof recording.duration === "number" && Number.isFinite(recording.duration)) {
     return Math.max(0, recording.duration);
@@ -590,625 +442,533 @@ export function castDuration(recording) {
   return 0;
 }
 
-export function renderAnsiToHtml(text, options = {}) {
+// --- markers.mjs ---
+// Chapter markers utilities and timeline tick/pill UI builders for @kennethanceyer/termrec-player
+
+function formatClock(sec) {
+  const safe = Math.max(0, Math.floor(Number.isFinite(sec) ? sec : 0));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
+function extractMarkers(recording) {
+  if (!recording || typeof recording !== "object") return [];
+  if (Array.isArray(recording.markers)) return recording.markers.slice();
+  if (!Array.isArray(recording.events)) return [];
+  return recording.events
+    .filter((ev) => ev && ev.code === "m")
+    .map((ev) => ({ time: ev.time, label: ev.data }));
+}
+
+function findActiveMarkerIndex(markers, currentTime) {
+  let active = -1;
+  for (let i = 0; i < markers.length; i += 1) {
+    if (markers[i].time <= currentTime + 0.0001) active = i;
+    else break;
+  }
+  return active;
+}
+
+function resolveMarkerTarget(markers, indexOrLabel) {
+  if (typeof indexOrLabel === "number") {
+    return indexOrLabel >= 0 && indexOrLabel < markers.length ? markers[indexOrLabel] : null;
+  }
+  if (typeof indexOrLabel === "string") {
+    for (let i = 0; i < markers.length; i += 1) {
+      if (markers[i].label === indexOrLabel) return markers[i];
+    }
+  }
+  return null;
+}
+
+function findNextMarker(markers, currentTime) {
+  for (let i = 0; i < markers.length; i += 1) {
+    if (markers[i].time > currentTime + 0.0001) return markers[i];
+  }
+  return null;
+}
+
+function findPrevMarker(markers, currentTime) {
+  let found = null;
+  for (let i = 0; i < markers.length; i += 1) {
+    if (markers[i].time < currentTime - 0.0001) found = markers[i];
+  }
+  return found;
+}
+
+function computeMarkerPct(markerTime, duration) {
+  if (!duration || duration <= 0) return 0;
+  return Math.max(0, Math.min(100, (markerTime / duration) * 100));
+}
+
+function buildMarkerPills(doc, markers, onSelect, listeners) {
+  if (!markers || markers.length === 0) return { bar: null, pills: [] };
+  const bar = doc.createElement("div");
+  bar.className = "trp-markers";
+  bar.setAttribute("role", "group");
+  bar.setAttribute("aria-label", "Chapter markers");
+  const pills = [];
+  for (let mi = 0; mi < markers.length; mi += 1) {
+    const mk = markers[mi];
+    const pill = doc.createElement("button");
+    pill.type = "button";
+    pill.className = "trp-marker-pill";
+    pill.textContent = `${String(mi + 1).padStart(2, "0")} ${mk.label}`;
+    pill.setAttribute("aria-label", `Jump to chapter ${mi + 1}: ${mk.label} (${formatClock(mk.time)})`);
+    const fn = () => onSelect(mi, mk);
+    pill.addEventListener("click", fn);
+    listeners.push({ el: pill, fn });
+    pills.push(pill);
+    bar.appendChild(pill);
+  }
+  return { bar, pills };
+}
+
+function buildMarkerTicks(doc, scrubberWrap, markers, duration, onSelect, listeners) {
+  const dots = [];
+  if (!markers || markers.length === 0 || !duration || duration <= 0) return dots;
+  for (let mi = 0; mi < markers.length; mi += 1) {
+    const mk = markers[mi];
+    const dot = doc.createElement("button");
+    dot.type = "button";
+    dot.className = "trp-marker-dot";
+    dot.style.left = `${computeMarkerPct(mk.time, duration).toFixed(2)}%`;
+    dot.setAttribute("title", `${mk.label} (${formatClock(mk.time)})`);
+    dot.setAttribute("aria-label", `Chapter marker: ${mk.label} at ${formatClock(mk.time)}`);
+    const fn = () => onSelect(mi, mk);
+    dot.addEventListener("click", fn);
+    listeners.push({ el: dot, fn });
+    dots.push(dot);
+    scrubberWrap.appendChild(dot);
+  }
+  return dots;
+}
+
+function createPlayerKeyHandler(ctx) {
+  return (event) => {
+    if (ctx.isDestroyed() || !event) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target;
+    const tag = target && typeof target.tagName === "string" ? target.tagName.toUpperCase() : "";
+    if (tag === "TEXTAREA" || tag === "SELECT" || (tag === "INPUT" && target.type !== "range")) return;
+
+    const key = event.key;
+    const prevent = () => { if (typeof event.preventDefault === "function") event.preventDefault(); };
+    if (key === " " || key === "Spacebar" || key === "k" || key === "K") {
+      if (tag === "BUTTON" && (key === " " || key === "Spacebar")) return;
+      prevent(); ctx.onPlayToggle();
+    } else if (key === "ArrowLeft" || key === "j" || key === "J") {
+      prevent();
+      const next = Math.max(0, ctx.engine.getState().time - 5);
+      ctx.engine.seek(next); ctx.render(); ctx.announce(`Rewound to ${formatClock(next)}`);
+    } else if (key === "ArrowRight" || key === "l" || key === "L") {
+      prevent();
+      const st = ctx.engine.getState();
+      const next = Math.min(st.duration, st.time + 5);
+      ctx.engine.seek(next); ctx.render(); ctx.announce(`Forwarded to ${formatClock(next)}`);
+    } else if (key >= "0" && key <= "9") {
+      prevent();
+      const pct = Number(key) / 10;
+      const next = ctx.engine.recording.duration * pct;
+      ctx.engine.seek(next); ctx.render(); ctx.announce(`Seeked to ${Math.round(pct * 100)}% (${formatClock(next)})`);
+    } else if (key === "Home") {
+      prevent(); ctx.engine.seek(0); ctx.render(); ctx.announce("Jumped to start");
+    } else if (key === "End") {
+      prevent(); ctx.engine.seek(ctx.engine.recording.duration); ctx.render(); ctx.announce("Jumped to end");
+    } else if (key === "m" || key === "]" || key === "n" || key === "N") {
+      const mk = ctx.engine.nextMarker() || (ctx.markers.length > 0 ? ctx.engine.seekToMarker(0) : null);
+      if (mk) { prevent(); ctx.render(); ctx.announce(`Chapter: ${mk.label} at ${formatClock(mk.time)}`); }
+    } else if (key === "M" || key === "[" || key === "p" || key === "P") {
+      const mk = ctx.engine.prevMarker();
+      if (mk) { prevent(); ctx.render(); ctx.announce(`Chapter: ${mk.label} at ${formatClock(mk.time)}`); }
+    } else if (key === "f" || key === "F") {
+      prevent(); ctx.onToggleFullscreen();
+    } else if (key === "Escape" && ctx.isCssFullscreen()) {
+      prevent(); ctx.onToggleFullscreen();
+    } else if (key === "s" || key === "S" || key === ">" || key === ".") {
+      prevent(); ctx.onCycleSpeed();
+    } else if (key === "c" || key === "C") {
+      prevent(); ctx.onCopy();
+    }
+  };
+}
+
+// --- vt-engine.mjs ---
+// VT100/xterm ANSI emulator, SGR color resolver, and stateful cast playback engine
+function isZeroWidthCodepoint(cp) {
+  return (
+    (cp >= 0x0300 && cp <= 0x036f) || (cp >= 0x1160 && cp <= 0x11ff) ||
+    (cp >= 0x1ab0 && cp <= 0x1aff) || (cp >= 0x1dc0 && cp <= 0x1dff) ||
+    (cp >= 0x200b && cp <= 0x200f) || (cp >= 0x202a && cp <= 0x202e) ||
+    (cp >= 0x2060 && cp <= 0x206f) || (cp >= 0x20d0 && cp <= 0x20ff) ||
+    cp === 0x3099 || cp === 0x309a || (cp >= 0xd7b0 && cp <= 0xd7ff) ||
+    (cp >= 0xfe00 && cp <= 0xfe0f) || (cp >= 0xfe20 && cp <= 0xfe2f) ||
+    cp === 0xfeff || (cp >= 0x1f3fb && cp <= 0x1f3ff) || (cp >= 0xe0100 && cp <= 0xe01ef)
+  );
+}
+
+function isWideCodepoint(cp) {
+  return (
+    (cp >= 0x1100 && cp <= 0x115f) || cp === 0x231a || cp === 0x231b ||
+    cp === 0x2329 || cp === 0x232a || (cp >= 0x23e9 && cp <= 0x23f3) ||
+    (cp >= 0x23f8 && cp <= 0x23fa) || cp === 0x26a1 || cp === 0x2705 ||
+    cp === 0x2728 || cp === 0x274c || cp === 0x274e ||
+    (cp >= 0x2e80 && cp <= 0x303e) || (cp >= 0x3040 && cp <= 0x3247) ||
+    (cp >= 0x3250 && cp <= 0x4dbf) || (cp >= 0x4e00 && cp <= 0xa4cf) ||
+    (cp >= 0xa960 && cp <= 0xa97f) || (cp >= 0xac00 && cp <= 0xd7a3) ||
+    (cp >= 0xf900 && cp <= 0xfaff) || (cp >= 0xfe10 && cp <= 0xfe19) ||
+    (cp >= 0xfe30 && cp <= 0xfe6f) || (cp >= 0xff01 && cp <= 0xff60) ||
+    (cp >= 0xffe0 && cp <= 0xffe6) || (cp >= 0x1f1e6 && cp <= 0x1f1ff) ||
+    (cp >= 0x1f300 && cp <= 0x1faff) || (cp >= 0x20000 && cp <= 0x3fffd)
+  );
+}
+
+function parseSgrIntoState(paramStr, state, theme) {
+  if (!paramStr || paramStr.trim() === "") {
+    state.fg = ""; state.bg = ""; state.attr = 0;
+    return;
+  }
+  const parts = paramStr.split(";");
+  for (let i = 0; i < parts.length; i += 1) {
+    const raw = parts[i].trim();
+    if (raw.includes(":")) {
+      const sub = raw.split(":").map((s) => parseInt(s.trim(), 10) || 0);
+      if ((sub[0] === 38 || sub[0] === 48) && sub[1] === 5 && sub.length >= 3) {
+        const c = resolveColor256(sub[2], theme);
+        if (sub[0] === 38) state.fg = c; else state.bg = c;
+      } else if ((sub[0] === 38 || sub[0] === 48) && sub[1] === 2 && sub.length >= 5) {
+        const off = sub.length >= 6 ? 3 : 2;
+        const c = rgbToHex(sub[off], sub[off + 1], sub[off + 2]);
+        if (sub[0] === 38) state.fg = c; else state.bg = c;
+      }
+      continue;
+    }
+    const code = raw === "" ? 0 : parseInt(raw, 10);
+    if (!Number.isFinite(code)) continue;
+    if (code === 0) { state.fg = ""; state.bg = ""; state.attr = 0; }
+    else if (code === 1) state.attr |= 1;
+    else if (code === 2) state.attr |= 2;
+    else if (code === 3) state.attr |= 4;
+    else if (code === 4) state.attr |= 8;
+    else if (code === 7) state.attr |= 16;
+    else if (code === 9) state.attr |= 32;
+    else if (code === 22) state.attr &= ~3;
+    else if (code === 23) state.attr &= ~4;
+    else if (code === 24) state.attr &= ~8;
+    else if (code === 27) state.attr &= ~16;
+    else if (code === 29) state.attr &= ~32;
+    else if (code >= 30 && code <= 37) state.fg = resolveColor256(code - 30, theme);
+    else if (code === 39) state.fg = "";
+    else if (code >= 40 && code <= 47) state.bg = resolveColor256(code - 40, theme);
+    else if (code === 49) state.bg = "";
+    else if (code >= 90 && code <= 97) state.fg = resolveColor256(code - 90 + 8, theme);
+    else if (code >= 100 && code <= 107) state.bg = resolveColor256(code - 100 + 8, theme);
+    else if ((code === 38 || code === 48) && i + 2 < parts.length && parts[i + 1].trim() === "5") {
+      const c = resolveColor256(parseInt(parts[i + 2].trim(), 10) || 0, theme);
+      if (code === 38) state.fg = c; else state.bg = c;
+      i += 2;
+    } else if ((code === 38 || code === 48) && i + 4 < parts.length && parts[i + 1].trim() === "2") {
+      const c = rgbToHex(parseInt(parts[i + 2], 10) || 0, parseInt(parts[i + 3], 10) || 0, parseInt(parts[i + 4], 10) || 0);
+      if (code === 38) state.fg = c; else state.bg = c;
+      i += 4;
+    }
+  }
+}
+
+function buildStyleString(fg, bg, attr, theme) {
+  let effFg = fg;
+  let effBg = bg;
+  if ((attr & 16) !== 0) {
+    effFg = bg || theme.bg;
+    effBg = fg || theme.fg;
+  }
+  const parts = [];
+  if (effFg) parts.push(`color:${effFg}`);
+  if (effBg) parts.push(`background-color:${effBg}`);
+  if ((attr & 1) !== 0) parts.push("font-weight:700");
+  if ((attr & 2) !== 0) parts.push("opacity:0.65");
+  if ((attr & 4) !== 0) parts.push("font-style:italic");
+  if ((attr & 8) !== 0 && (attr & 32) !== 0) parts.push("text-decoration:underline line-through");
+  else if ((attr & 8) !== 0) parts.push("text-decoration:underline");
+  else if ((attr & 32) !== 0) parts.push("text-decoration:line-through");
+  return parts.join(";");
+}
+
+function renderAnsiToHtml(text, options = {}) {
   if (typeof text !== "string" || text.length === 0) return "";
   const theme = resolveTheme(options.theme || "minimal-dark");
   const state = { fg: "", bg: "", attr: 0 };
-
   let out = "";
   let buf = "";
-
   const flush = () => {
-    if (buf.length === 0) return;
-    const escaped = escapeHtml(buf);
+    if (!buf) return;
     const style = buildStyleString(state.fg, state.bg, state.attr, theme);
-    if (style) {
-      out += `<span style="${style}">${escaped}</span>`;
-    } else {
-      out += escaped;
-    }
+    out += style ? `<span style="${style}">${escapeHtml(buf)}</span>` : escapeHtml(buf);
     buf = "";
   };
-
   let i = 0;
-  const n = text.length;
-  while (i < n) {
+  while (i < text.length) {
     const code = text.charCodeAt(i);
-    if (code === 27) {
-      if (i + 1 >= n) break;
+    if (code === 27 && i + 1 < text.length) {
       const next = text.charCodeAt(i + 1);
       if (next === 91) {
-        // CSI sequence: \x1b[ ... final byte (0x40..0x7e)
         let j = i + 2;
-        while (j < n) {
-          const b = text.charCodeAt(j);
-          if (b >= 64 && b <= 126) break;
-          j += 1;
+        while (j < text.length && (text.charCodeAt(j) < 64 || text.charCodeAt(j) > 126)) j += 1;
+        if (j < text.length) {
+          if (text.charCodeAt(j) === 109) { flush(); parseSgrIntoState(text.slice(i + 2, j), state, theme); }
+          i = j + 1; continue;
         }
-        if (j < n) {
-          const fin = text.charCodeAt(j);
-          if (fin === 109) {
-            flush();
-            parseSgrIntoState(text.slice(i + 2, j), state, theme);
-          }
-          i = j + 1;
-        } else {
-          break;
-        }
-        continue;
+        break;
       }
       if (next === 93) {
-        // OSC sequence: \x1b] ... (\x07 or \x1b\\)
         let j = i + 2;
-        while (j < n) {
-          const b = text.charCodeAt(j);
-          if (b === 7) {
-            j += 1;
-            break;
-          }
-          if (b === 27 && j + 1 < n && text.charCodeAt(j + 1) === 92) {
-            j += 2;
-            break;
-          }
+        while (j < text.length) {
+          if (text.charCodeAt(j) === 7) { j += 1; break; }
+          if (text.charCodeAt(j) === 27 && text.charCodeAt(j + 1) === 92) { j += 2; break; }
           j += 1;
         }
-        i = j;
-        continue;
+        i = j; continue;
       }
-      if (next === 40 || next === 41 || next === 42 || next === 43) {
-        // Charset designation \x1b(B
-        i = Math.min(n, i + 3);
-        continue;
-      }
-      i += 2;
+      i += next >= 40 && next <= 43 ? 3 : 2;
       continue;
     }
     buf += text[i];
     i += 1;
   }
-
   flush();
   return out;
 }
 
-export function createTerminalEmulator(cols = 80, rows = 24, options = {}) {
+function createTerminalEmulator(cols = 80, rows = 24, options = {}) {
   let theme = resolveTheme(options.theme || "minimal-dark");
   let width = clampInt(cols, 1, 1000);
   let height = clampInt(rows, 1, 1000);
-
-  let curRow = 0;
-  let curCol = 0;
-  let savedRow = 0;
-  let savedCol = 0;
-  let savedFg = "";
-  let savedBg = "";
-  let savedAttr = 0;
-  let cursorVisible = true;
+  let curRow = 0, curCol = 0, savedRow = 0, savedCol = 0;
+  let savedFg = "", savedBg = "", savedAttr = 0, cursorVisible = true;
+  let scrollTop = 0, scrollBottom = height - 1;
   let sgr = { fg: "", bg: "", attr: 0 };
+  let glyphs = [], fgs = [], bgs = [], attrs = [];
+  let inAltScreen = false, altBuffer = null;
+  let pState = 0, escBuf = "", hasLastGlyph = false, lastRow = 0, lastCol = 0;
 
-  let glyphs = [];
-  let fgs = [];
-  let bgs = [];
-  let attrs = [];
-
-  let inAltScreen = false;
-  let altBuffer = null;
-
-  // Parser state: 0=normal, 1=esc, 2=csi, 3=osc, 4=oscEsc, 5=escSkip1
-  let pState = 0;
-  let escBuf = "";
-  let hasLastGlyph = false;
-  let lastRow = 0;
-  let lastCol = 0;
-
-  function allocGrid(c, r) {
-    const total = c * r;
-    glyphs = new Array(total).fill(" ");
-    fgs = new Array(total).fill("");
-    bgs = new Array(total).fill("");
-    attrs = new Array(total).fill(0);
-  }
-
-  function resetLastGlyph() {
-    hasLastGlyph = false;
-  }
-
-  function clearWideConflict(row, col) {
-    if (row < 0 || row >= height || col < 0 || col >= width) return;
-    const idx = row * width + col;
-    if (glyphs[idx] === "") {
-      glyphs[idx] = " ";
-      if (col > 0) glyphs[idx - 1] = " ";
-    } else if (col + 1 < width && glyphs[idx + 1] === "") {
-      glyphs[idx] = " ";
-      glyphs[idx + 1] = " ";
-    }
-  }
-
-  function clearRange(startIdx, endIdx) {
-    const total = width * height;
-    const s = clampInt(startIdx, 0, total);
-    const e = clampInt(endIdx, 0, total);
+  const allocGrid = (c, r) => {
+    const t = c * r;
+    glyphs = new Array(t).fill(" "); fgs = new Array(t).fill("");
+    bgs = new Array(t).fill(""); attrs = new Array(t).fill(0);
+  };
+  const resetLastGlyph = () => { hasLastGlyph = false; };
+  const clearWideConflict = (r, c) => {
+    if (r < 0 || r >= height || c < 0 || c >= width) return;
+    const idx = r * width + c;
+    if (glyphs[idx] === "") { glyphs[idx] = " "; if (c > 0) glyphs[idx - 1] = " "; }
+    else if (c + 1 < width && glyphs[idx + 1] === "") { glyphs[idx] = " "; glyphs[idx + 1] = " "; }
+  };
+  const clearRange = (s0, e0) => {
+    const tot = width * height, s = clampInt(s0, 0, tot), e = clampInt(e0, 0, tot);
     if (s < e) {
-      if (s < total && glyphs[s] === "" && s % width > 0) {
-        glyphs[s - 1] = " ";
-      }
-      if (e < total && glyphs[e] === "") {
-        glyphs[e] = " ";
-      }
+      if (s < tot && glyphs[s] === "" && s % width > 0) glyphs[s - 1] = " ";
+      if (e < tot && glyphs[e] === "") glyphs[e] = " ";
     }
-    for (let i = s; i < e; i += 1) {
-      glyphs[i] = " ";
-      fgs[i] = "";
-      bgs[i] = sgr.bg;
-      attrs[i] = 0;
+    for (let i = s; i < e; i += 1) { glyphs[i] = " "; fgs[i] = ""; bgs[i] = sgr.bg; attrs[i] = 0; }
+  };
+  const copyRow = (sr, dr) => {
+    const sb = sr * width, db = dr * width;
+    for (let c = 0; c < width; c += 1) {
+      glyphs[db + c] = glyphs[sb + c]; fgs[db + c] = fgs[sb + c];
+      bgs[db + c] = bgs[sb + c]; attrs[db + c] = attrs[sb + c];
     }
-  }
-
-  function scrollUp() {
-    const total = width * height;
-    for (let i = 0; i < total - width; i += 1) {
-      glyphs[i] = glyphs[i + width];
-      fgs[i] = fgs[i + width];
-      bgs[i] = bgs[i + width];
-      attrs[i] = attrs[i + width];
-    }
-    clearRange(total - width, total);
-    if (hasLastGlyph) {
-      lastRow -= 1;
-      if (lastRow < 0) resetLastGlyph();
-    }
-  }
-
-  function scrollDown() {
-    for (let r = height - 1; r > 0; r -= 1) {
-      const dst = r * width;
-      const src = (r - 1) * width;
-      for (let c = 0; c < width; c += 1) {
-        glyphs[dst + c] = glyphs[src + c];
-        fgs[dst + c] = fgs[src + c];
-        bgs[dst + c] = bgs[src + c];
-        attrs[dst + c] = attrs[src + c];
-      }
-    }
-    clearRange(0, width);
-    if (hasLastGlyph) {
-      lastRow += 1;
-      if (lastRow >= height) resetLastGlyph();
-    }
-  }
-
-  function insertLines(count) {
-    const n = count > 0 ? count : 1;
-    for (let r = height - 1; r >= curRow + n; r -= 1) {
-      const dst = r * width;
-      const src = (r - n) * width;
-      for (let c = 0; c < width; c += 1) {
-        glyphs[dst + c] = glyphs[src + c];
-        fgs[dst + c] = fgs[src + c];
-        bgs[dst + c] = bgs[src + c];
-        attrs[dst + c] = attrs[src + c];
-      }
-    }
-    clearRange(curRow * width, Math.min(height, curRow + n) * width);
-    curCol = 0;
-    resetLastGlyph();
-  }
-
-  function deleteLines(count) {
-    const n = count > 0 ? count : 1;
-    for (let r = curRow; r < height - n; r += 1) {
-      const dst = r * width;
-      const src = (r + n) * width;
-      for (let c = 0; c < width; c += 1) {
-        glyphs[dst + c] = glyphs[src + c];
-        fgs[dst + c] = fgs[src + c];
-        bgs[dst + c] = bgs[src + c];
-        attrs[dst + c] = attrs[src + c];
-      }
-    }
-    clearRange(Math.max(curRow, height - n) * width, height * width);
-    curCol = 0;
-    resetLastGlyph();
-  }
-
-  function deleteChars(count) {
-    const n = count > 0 ? count : 1;
-    const col = clampInt(curCol, 0, width - 1);
+  };
+  const scrollUp = () => {
+    const top = clampInt(scrollTop, 0, height - 1), bot = clampInt(scrollBottom, top, height - 1);
+    for (let r = top; r < bot; r += 1) copyRow(r + 1, r);
+    clearRange(bot * width, (bot + 1) * width);
+    if (hasLastGlyph && lastRow >= top && lastRow <= bot) { lastRow -= 1; if (lastRow < top) resetLastGlyph(); }
+  };
+  const scrollDown = () => {
+    const top = clampInt(scrollTop, 0, height - 1), bot = clampInt(scrollBottom, top, height - 1);
+    for (let r = bot; r > top; r -= 1) copyRow(r - 1, r);
+    clearRange(top * width, (top + 1) * width);
+    if (hasLastGlyph && lastRow >= top && lastRow <= bot) { lastRow += 1; if (lastRow > bot) resetLastGlyph(); }
+  };
+  const lineFeed = () => {
+    if (curRow === scrollBottom) scrollUp();
+    else if (curRow + 1 < height) curRow += 1;
+  };
+  const insertLines = (n) => {
+    if (curRow < scrollTop || curRow > scrollBottom) return;
+    for (let r = scrollBottom; r >= curRow + n; r -= 1) copyRow(r - n, r);
+    clearRange(curRow * width, Math.min(curRow + n, scrollBottom + 1) * width);
+    curCol = 0; resetLastGlyph();
+  };
+  const deleteLines = (n) => {
+    if (curRow < scrollTop || curRow > scrollBottom) return;
+    for (let r = curRow; r <= scrollBottom - n; r += 1) copyRow(r + n, r);
+    clearRange(Math.max(curRow, scrollBottom + 1 - n) * width, (scrollBottom + 1) * width);
+    curCol = 0; resetLastGlyph();
+  };
+  const deleteChars = (n) => {
+    const col = clampInt(curCol, 0, width - 1), base = curRow * width;
     clearWideConflict(curRow, col);
     if (col + n < width) clearWideConflict(curRow, col + n);
-    const base = curRow * width;
-    if (n >= width - col) {
-      clearRange(base + col, base + width);
-      resetLastGlyph();
-      return;
-    }
+    if (n >= width - col) { clearRange(base + col, base + width); resetLastGlyph(); return; }
     for (let i = col; i < width - n; i += 1) {
-      glyphs[base + i] = glyphs[base + i + n];
-      fgs[base + i] = fgs[base + i + n];
-      bgs[base + i] = bgs[base + i + n];
-      attrs[base + i] = attrs[base + i + n];
+      glyphs[base + i] = glyphs[base + i + n]; fgs[base + i] = fgs[base + i + n];
+      bgs[base + i] = bgs[base + i + n]; attrs[base + i] = attrs[base + i + n];
     }
-    clearRange(base + width - n, base + width);
-    resetLastGlyph();
-  }
-
-  function insertChars(count) {
-    const n = count > 0 ? count : 1;
-    const col = clampInt(curCol, 0, width - 1);
+    clearRange(base + width - n, base + width); resetLastGlyph();
+  };
+  const insertChars = (n) => {
+    const col = clampInt(curCol, 0, width - 1), base = curRow * width;
     clearWideConflict(curRow, col);
-    const base = curRow * width;
-    if (n >= width - col) {
-      clearRange(base + col, base + width);
-      resetLastGlyph();
-      return;
-    }
+    if (n >= width - col) { clearRange(base + col, base + width); resetLastGlyph(); return; }
     for (let i = width - 1; i >= col + n; i -= 1) {
-      glyphs[base + i] = glyphs[base + i - n];
-      fgs[base + i] = fgs[base + i - n];
-      bgs[base + i] = bgs[base + i - n];
-      attrs[base + i] = attrs[base + i - n];
+      glyphs[base + i] = glyphs[base + i - n]; fgs[base + i] = fgs[base + i - n];
+      bgs[base + i] = bgs[base + i - n]; attrs[base + i] = attrs[base + i - n];
     }
-    clearRange(base + col, base + col + n);
-    resetLastGlyph();
-  }
-
-  function eraseChars(count) {
-    const n = count > 0 ? count : 1;
-    const col = clampInt(curCol, 0, width - 1);
-    const base = curRow * width;
-    clearRange(base + col, Math.min(width, col + n) + base);
-    resetLastGlyph();
-  }
-
-  function enterAltScreen() {
+    clearRange(base + col, base + col + n); resetLastGlyph();
+  };
+  const enterAltScreen = () => {
     if (inAltScreen) return;
-    altBuffer = {
-      glyphs: [...glyphs],
-      fgs: [...fgs],
-      bgs: [...bgs],
-      attrs: [...attrs],
-      curRow,
-      curCol,
-    };
-    inAltScreen = true;
-    clearRange(0, width * height);
-    curRow = 0;
-    curCol = 0;
-    resetLastGlyph();
-  }
-
-  function leaveAltScreen() {
+    altBuffer = { glyphs: glyphs.slice(), fgs: fgs.slice(), bgs: bgs.slice(), attrs: attrs.slice(), row: curRow, col: curCol };
+    inAltScreen = true; scrollTop = 0; scrollBottom = height - 1;
+    clearRange(0, width * height); curRow = 0; curCol = 0; resetLastGlyph();
+  };
+  const leaveAltScreen = () => {
     if (!inAltScreen || !altBuffer) return;
-    glyphs = [...altBuffer.glyphs];
-    fgs = [...altBuffer.fgs];
-    bgs = [...altBuffer.bgs];
-    attrs = [...altBuffer.attrs];
-    curRow = clampInt(altBuffer.curRow, 0, height - 1);
-    curCol = clampInt(altBuffer.curCol, 0, width - 1);
-    inAltScreen = false;
-    altBuffer = null;
-    resetLastGlyph();
-  }
-
-  function putGlyph(ch, wide) {
-    if (curCol >= width) {
-      curCol = 0;
-      curRow += 1;
-      if (curRow >= height) {
-        scrollUp();
-        curRow = height - 1;
-      }
-    }
+    glyphs = altBuffer.glyphs; fgs = altBuffer.fgs; bgs = altBuffer.bgs; attrs = altBuffer.attrs;
+    curRow = clampInt(altBuffer.row, 0, height - 1); curCol = clampInt(altBuffer.col, 0, width - 1);
+    inAltScreen = false; altBuffer = null; scrollTop = 0; scrollBottom = height - 1; resetLastGlyph();
+  };
+  const putGlyph = (ch, wide) => {
+    if (curCol >= width) { curCol = 0; lineFeed(); }
     if (wide && curCol + 1 >= width && width > 1) {
-      clearWideConflict(curRow, curCol);
-      glyphs[curRow * width + curCol] = " ";
-      curCol = 0;
-      curRow += 1;
-      if (curRow >= height) {
-        scrollUp();
-        curRow = height - 1;
-      }
+      clearWideConflict(curRow, curCol); glyphs[curRow * width + curCol] = " "; curCol = 0; lineFeed();
     }
     clearWideConflict(curRow, curCol);
     if (wide && curCol + 1 < width) clearWideConflict(curRow, curCol + 1);
     const idx = curRow * width + curCol;
-    glyphs[idx] = ch;
-    fgs[idx] = sgr.fg;
-    bgs[idx] = sgr.bg;
-    attrs[idx] = sgr.attr;
-    hasLastGlyph = true;
-    lastRow = curRow;
-    lastCol = curCol;
-    curCol += 1;
+    glyphs[idx] = ch; fgs[idx] = sgr.fg; bgs[idx] = sgr.bg; attrs[idx] = sgr.attr;
+    hasLastGlyph = true; lastRow = curRow; lastCol = curCol; curCol += 1;
     if (wide && curCol < width) {
       const idx2 = curRow * width + curCol;
-      glyphs[idx2] = "";
-      fgs[idx2] = sgr.fg;
-      bgs[idx2] = sgr.bg;
-      attrs[idx2] = sgr.attr;
-      curCol += 1;
+      glyphs[idx2] = ""; fgs[idx2] = sgr.fg; bgs[idx2] = sgr.bg; attrs[idx2] = sgr.attr; curCol += 1;
     }
-  }
+  };
 
-  function handleCsi(body, finCode) {
+  function handleCsi(body, fin) {
     const isPriv = body.startsWith("?");
     const clean = isPriv ? body.slice(1) : body;
-
-    if (isPriv && (finCode === 104 || finCode === 108)) {
-      const enabled = finCode === 104;
-      for (const part of clean.split(";")) {
-        const m = parseInt(part.trim(), 10);
-        if (m === 25) cursorVisible = enabled;
-        else if (m === 1049 || m === 1047 || m === 47) {
-          if (enabled) enterAltScreen();
-          else leaveAltScreen();
-        }
+    if (isPriv && (fin === 104 || fin === 108)) {
+      const en = fin === 104;
+      for (const p of clean.split(";")) {
+        const m = parseInt(p.trim(), 10);
+        if (m === 25) cursorVisible = en;
+        else if (m === 1049 || m === 1047 || m === 47) en ? enterAltScreen() : leaveAltScreen();
       }
       return;
     }
-
-    if (finCode === 109) {
-      parseSgrIntoState(clean, sgr, theme);
-      return;
+    if (fin === 109) { parseSgrIntoState(clean, sgr, theme); return; }
+    if (fin === 72 || fin === 102) {
+      const ps = clean ? clean.split(";") : [];
+      curRow = clampInt((parseInt(ps[0], 10) || 1) - 1, 0, height - 1);
+      curCol = clampInt((parseInt(ps[1], 10) || 1) - 1, 0, width - 1);
+      resetLastGlyph(); return;
     }
-
-    if (finCode === 72 || finCode === 102) {
-      let row = 1;
-      let col = 1;
-      if (clean !== "") {
-        const parts = clean.split(";");
-        if (parts[0] && parts[0].trim() !== "") row = parseInt(parts[0].trim(), 10) || 1;
-        if (parts[1] && parts[1].trim() !== "") col = parseInt(parts[1].trim(), 10) || 1;
-      }
-      curRow = clampInt(row - 1, 0, height - 1);
-      curCol = clampInt(col - 1, 0, width - 1);
-      resetLastGlyph();
-      return;
-    }
-
-    const parsedN = clean === "" ? 1 : parseInt(clean, 10);
-    const n = Number.isFinite(parsedN) && parsedN > 0 ? parsedN : 1;
-
-    if (finCode === 65) { curRow = clampInt(curRow - n, 0, height - 1); resetLastGlyph(); return; }
-    if (finCode === 66) { curRow = clampInt(curRow + n, 0, height - 1); resetLastGlyph(); return; }
-    if (finCode === 67) { curCol = clampInt(curCol + n, 0, width - 1); resetLastGlyph(); return; }
-    if (finCode === 68) { curCol = clampInt(curCol - n, 0, width - 1); resetLastGlyph(); return; }
-    if (finCode === 71 || finCode === 96) { curCol = clampInt(n - 1, 0, width - 1); resetLastGlyph(); return; }
-    if (finCode === 100) { curRow = clampInt(n - 1, 0, height - 1); resetLastGlyph(); return; }
-    if (finCode === 69) { curRow = clampInt(curRow + n, 0, height - 1); curCol = 0; resetLastGlyph(); return; }
-    if (finCode === 70) { curRow = clampInt(curRow - n, 0, height - 1); curCol = 0; resetLastGlyph(); return; }
-    if (finCode === 80) { deleteChars(n); return; }
-    if (finCode === 64) { insertChars(n); return; }
-    if (finCode === 88) { eraseChars(n); return; }
-    if (finCode === 76) { insertLines(n); return; }
-    if (finCode === 77) { deleteLines(n); return; }
-    if (finCode === 83) { for (let k = 0; k < n; k += 1) scrollUp(); return; }
-    if (finCode === 84) { for (let k = 0; k < n; k += 1) scrollDown(); return; }
-
-    if (finCode === 74) {
-      const mode = clean === "" ? 0 : parseInt(clean, 10) || 0;
-      const colC = clampInt(curCol, 0, width - 1);
-      const cur = curRow * width + colC;
-      const total = width * height;
-      if (mode === 2 || mode === 3) clearRange(0, total);
-      else if (mode === 1) clearRange(0, cur + 1);
-      else clearRange(cur, total);
-      resetLastGlyph();
-      return;
-    }
-
-    if (finCode === 75) {
-      const mode = clean === "" ? 0 : parseInt(clean, 10) || 0;
-      const ls = curRow * width;
-      const le = ls + width;
-      const colC = clampInt(curCol, 0, width - 1);
-      const cur = ls + colC;
-      if (mode === 2) clearRange(ls, le);
-      else if (mode === 1) clearRange(ls, cur + 1);
-      else clearRange(cur, le);
-      resetLastGlyph();
-      return;
-    }
-
-    if (finCode === 115) {
-      savedRow = curRow;
-      savedCol = curCol;
-      savedFg = sgr.fg;
-      savedBg = sgr.bg;
-      savedAttr = sgr.attr;
-      return;
-    }
-
-    if (finCode === 117) {
-      curRow = clampInt(savedRow, 0, height - 1);
-      curCol = clampInt(savedCol, 0, width - 1);
-      sgr.fg = savedFg;
-      sgr.bg = savedBg;
-      sgr.attr = savedAttr;
-      resetLastGlyph();
-    }
+    const n = Math.max(1, parseInt(clean, 10) || 1);
+    if (fin === 65) { curRow = clampInt(curRow - n, 0, height - 1); resetLastGlyph(); }
+    else if (fin === 66) { curRow = clampInt(curRow + n, 0, height - 1); resetLastGlyph(); }
+    else if (fin === 67) { curCol = clampInt(curCol + n, 0, width - 1); resetLastGlyph(); }
+    else if (fin === 68) { curCol = clampInt(curCol - n, 0, width - 1); resetLastGlyph(); }
+    else if (fin === 71 || fin === 96) { curCol = clampInt(n - 1, 0, width - 1); resetLastGlyph(); }
+    else if (fin === 100) { curRow = clampInt(n - 1, 0, height - 1); resetLastGlyph(); }
+    else if (fin === 69) { curRow = clampInt(curRow + n, 0, height - 1); curCol = 0; resetLastGlyph(); }
+    else if (fin === 70) { curRow = clampInt(curRow - n, 0, height - 1); curCol = 0; resetLastGlyph(); }
+    else if (fin === 80) deleteChars(n);
+    else if (fin === 64) insertChars(n);
+    else if (fin === 88) { clearRange(curRow * width + clampInt(curCol, 0, width - 1), curRow * width + Math.min(width, curCol + n)); resetLastGlyph(); }
+    else if (fin === 76) insertLines(n);
+    else if (fin === 77) deleteLines(n);
+    else if (fin === 83) { for (let k = 0; k < n; k += 1) scrollUp(); }
+    else if (fin === 84) { for (let k = 0; k < n; k += 1) scrollDown(); }
+    else if (fin === 74) {
+      const m = parseInt(clean, 10) || 0, cur = curRow * width + clampInt(curCol, 0, width - 1);
+      clearRange(m === 0 ? cur : 0, m === 1 ? cur + 1 : width * height); resetLastGlyph();
+    } else if (fin === 75) {
+      const m = parseInt(clean, 10) || 0, ls = curRow * width, cur = ls + clampInt(curCol, 0, width - 1);
+      clearRange(m === 0 ? cur : ls, m === 1 ? cur + 1 : ls + width); resetLastGlyph();
+    } else if (fin === 114 && !isPriv) {
+      const ps = clean ? clean.split(";") : [];
+      const t = clampInt((parseInt(ps[0], 10) || 1) - 1, 0, height - 1);
+      const b = clampInt((parseInt(ps[1], 10) || height) - 1, 0, height - 1);
+      if (t < b) { scrollTop = t; scrollBottom = b; } else { scrollTop = 0; scrollBottom = height - 1; }
+      curRow = 0; curCol = 0; resetLastGlyph();
+    } else if (fin === 115) { savedRow = curRow; savedCol = curCol; savedFg = sgr.fg; savedBg = sgr.bg; savedAttr = sgr.attr; }
+    else if (fin === 117) { curRow = clampInt(savedRow, 0, height - 1); curCol = clampInt(savedCol, 0, width - 1); sgr = { fg: savedFg, bg: savedBg, attr: savedAttr }; resetLastGlyph(); }
   }
 
-  function reset(newCols = width, newRows = height) {
-    width = clampInt(newCols, 1, 1000);
-    height = clampInt(newRows, 1, 1000);
-    curRow = 0;
-    curCol = 0;
-    savedRow = 0;
-    savedCol = 0;
-    savedFg = "";
-    savedBg = "";
-    savedAttr = 0;
-    cursorVisible = true;
-    sgr = { fg: "", bg: "", attr: 0 };
-    inAltScreen = false;
-    altBuffer = null;
-    pState = 0;
-    escBuf = "";
-    resetLastGlyph();
-    allocGrid(width, height);
+  function reset(nc = width, nr = height) {
+    width = clampInt(nc, 1, 1000); height = clampInt(nr, 1, 1000);
+    curRow = 0; curCol = 0; savedRow = 0; savedCol = 0; savedFg = ""; savedBg = ""; savedAttr = 0;
+    cursorVisible = true; sgr = { fg: "", bg: "", attr: 0 }; inAltScreen = false; altBuffer = null;
+    scrollTop = 0; scrollBottom = height - 1; pState = 0; escBuf = ""; resetLastGlyph(); allocGrid(width, height);
   }
 
   function resize(newCols, newRows) {
-    const nc = clampInt(newCols, 1, 1000);
-    const nr = clampInt(newRows, 1, 1000);
+    const nc = clampInt(newCols, 1, 1000), nr = clampInt(newRows, 1, 1000);
     if (nc === width && nr === height) return;
-    const total = nc * nr;
-    const ng = new Array(total).fill(" ");
-    const nf = new Array(total).fill("");
-    const nb = new Array(total).fill("");
-    const na = new Array(total).fill(0);
-    const copyR = Math.min(height, nr);
-    const copyC = Math.min(width, nc);
-    for (let r = 0; r < copyR; r += 1) {
-      for (let c = 0; c < copyC; c += 1) {
-        const src = r * width + c;
-        const dst = r * nc + c;
-        ng[dst] = glyphs[src];
-        nf[dst] = fgs[src];
-        nb[dst] = bgs[src];
-        na[dst] = attrs[src];
+    const tot = nc * nr, ng = new Array(tot).fill(" "), nf = new Array(tot).fill(""), nb = new Array(tot).fill(""), na = new Array(tot).fill(0);
+    const cR = Math.min(height, nr), cC = Math.min(width, nc);
+    for (let r = 0; r < cR; r += 1) {
+      for (let c = 0; c < cC; c += 1) {
+        const s = r * width + c, d = r * nc + c;
+        ng[d] = glyphs[s]; nf[d] = fgs[s]; nb[d] = bgs[s]; na[d] = attrs[s];
       }
-      if (copyC < width && copyC > 0 && glyphs[r * width + copyC] === "") {
-        ng[r * nc + copyC - 1] = " ";
-      }
+      if (cC < width && cC > 0 && glyphs[r * width + cC] === "") ng[r * nc + cC - 1] = " ";
     }
-    width = nc;
-    height = nr;
-    glyphs = ng;
-    fgs = nf;
-    bgs = nb;
-    attrs = na;
-    curRow = clampInt(curRow, 0, nr - 1);
-    curCol = clampInt(curCol, 0, nc - 1);
-    resetLastGlyph();
+    width = nc; height = nr; glyphs = ng; fgs = nf; bgs = nb; attrs = na;
+    curRow = clampInt(curRow, 0, nr - 1); curCol = clampInt(curCol, 0, nc - 1);
+    scrollTop = 0; scrollBottom = nr - 1; resetLastGlyph();
   }
 
   function feed(chunk) {
-    if (typeof chunk !== "string" || chunk.length === 0) return;
-    let i = 0;
-    const n = chunk.length;
-    while (i < n) {
+    if (typeof chunk !== "string" || !chunk) return;
+    for (let i = 0; i < chunk.length; ) {
       const code = chunk.charCodeAt(i);
       if (pState === 0) {
-        if (code === 27) {
-          pState = 1;
-          escBuf = "";
-          i += 1;
-          continue;
-        }
-        if (code === 13) {
-          curCol = 0;
-          resetLastGlyph();
-          i += 1;
-          continue;
-        }
-        if (code === 10) {
-          curRow += 1;
-          if (curRow >= height) {
-            scrollUp();
-            curRow = height - 1;
-          }
-          resetLastGlyph();
-          i += 1;
-          continue;
-        }
-        if (code === 8) {
-          if (curCol > 0) curCol -= 1;
-          resetLastGlyph();
-          i += 1;
-          continue;
-        }
-        if (code === 9) {
-          const nextTab = (Math.floor(curCol / 8) + 1) * 8;
-          curCol = nextTab >= width ? width - 1 : nextTab;
-          resetLastGlyph();
-          i += 1;
-          continue;
-        }
-        if (code < 32 || code === 127) {
-          i += 1;
-          continue;
-        }
-        const cp = chunk.codePointAt(i);
-        const step = cp > 0xffff ? 2 : 1;
-        const ch = chunk.slice(i, i + step);
+        if (code === 27) { pState = 1; escBuf = ""; i += 1; continue; }
+        if (code === 13) { curCol = 0; resetLastGlyph(); i += 1; continue; }
+        if (code === 10) { lineFeed(); resetLastGlyph(); i += 1; continue; }
+        if (code === 8) { if (curCol > 0) curCol -= 1; resetLastGlyph(); i += 1; continue; }
+        if (code === 9) { curCol = Math.min(width - 1, (Math.floor(curCol / 8) + 1) * 8); resetLastGlyph(); i += 1; continue; }
+        if (code < 32 || code === 127) { i += 1; continue; }
+        const cp = chunk.codePointAt(i), step = cp > 0xffff ? 2 : 1, ch = chunk.slice(i, i + step);
         if (isZeroWidthCodepoint(cp)) {
           if (hasLastGlyph && lastRow >= 0 && lastRow < height && lastCol >= 0 && lastCol < width) {
             const idx = lastRow * width + lastCol;
-            if (glyphs[idx] !== "" && glyphs[idx] !== " ") {
-              glyphs[idx] += ch;
-            }
+            if (glyphs[idx] && glyphs[idx] !== " ") glyphs[idx] += ch;
           }
-        } else {
-          putGlyph(ch, isWideCodepoint(cp));
-        }
-        i += step;
-        continue;
+        } else putGlyph(ch, isWideCodepoint(cp));
+        i += step; continue;
       }
-
       if (pState === 1) {
-        if (code === 91) {
-          pState = 2;
-          escBuf = "";
-        } else if (code === 93) {
-          pState = 3;
-          escBuf = "";
-        } else if (code === 40 || code === 41 || code === 42 || code === 43) {
-          pState = 5;
-        } else if (code === 55) {
-          savedRow = curRow;
-          savedCol = curCol;
-          savedFg = sgr.fg;
-          savedBg = sgr.bg;
-          savedAttr = sgr.attr;
-          pState = 0;
-        } else if (code === 56) {
-          curRow = clampInt(savedRow, 0, height - 1);
-          curCol = clampInt(savedCol, 0, width - 1);
-          sgr.fg = savedFg;
-          sgr.bg = savedBg;
-          sgr.attr = savedAttr;
-          resetLastGlyph();
-          pState = 0;
-        } else if (code === 77) {
-          if (curRow > 0) curRow -= 1;
-          else scrollDown();
-          resetLastGlyph();
-          pState = 0;
-        } else if (code === 99) {
-          reset(width, height);
-        } else {
-          pState = 0;
-        }
-        i += 1;
-        continue;
+        if (code === 91) { pState = 2; escBuf = ""; }
+        else if (code === 93) { pState = 3; escBuf = ""; }
+        else if (code >= 40 && code <= 43) pState = 5;
+        else if (code === 55) { savedRow = curRow; savedCol = curCol; savedFg = sgr.fg; savedBg = sgr.bg; savedAttr = sgr.attr; pState = 0; }
+        else if (code === 56) { curRow = clampInt(savedRow, 0, height - 1); curCol = clampInt(savedCol, 0, width - 1); sgr = { fg: savedFg, bg: savedBg, attr: savedAttr }; resetLastGlyph(); pState = 0; }
+        else if (code === 77) { if (curRow === scrollTop) scrollDown(); else if (curRow > 0) curRow -= 1; resetLastGlyph(); pState = 0; }
+        else if (code === 99) reset(width, height);
+        else pState = 0;
+        i += 1; continue;
       }
-
       if (pState === 2) {
-        if (code >= 64 && code <= 126) {
-          handleCsi(escBuf, code);
-          pState = 0;
-          escBuf = "";
-        } else {
-          escBuf += chunk[i];
-        }
-        i += 1;
-        continue;
+        if (code >= 64 && code <= 126) { handleCsi(escBuf, code); pState = 0; escBuf = ""; }
+        else escBuf += chunk[i];
+        i += 1; continue;
       }
-
-      if (pState === 3) {
-        if (code === 7) pState = 0;
-        else if (code === 27) pState = 4;
-        i += 1;
-        continue;
-      }
-
-      if (pState === 4 || pState === 5) {
-        pState = 0;
-        i += 1;
-      }
+      if (pState === 3) { pState = code === 7 ? 0 : code === 27 ? 4 : 3; i += 1; continue; }
+      pState = 0; i += 1;
     }
   }
 
@@ -1217,10 +977,7 @@ export function createTerminalEmulator(cols = 80, rows = 24, options = {}) {
     for (let r = 0; r < height; r += 1) {
       let line = "";
       const base = r * width;
-      for (let c = 0; c < width; c += 1) {
-        const g = glyphs[base + c];
-        if (g !== "") line += g;
-      }
+      for (let c = 0; c < width; c += 1) { if (glyphs[base + c] !== "") line += glyphs[base + c]; }
       out.push(line.replace(/\s+$/, ""));
     }
     return out;
@@ -1229,361 +986,265 @@ export function createTerminalEmulator(cols = 80, rows = 24, options = {}) {
   function getPlainText() {
     const lines = getLines();
     let end = lines.length;
-    while (end > 0 && lines[end - 1] === "") {
-      end -= 1;
-    }
+    while (end > 0 && lines[end - 1] === "") end -= 1;
     return lines.slice(0, end).join("\n");
   }
 
   function toHtml(renderOptions = {}) {
     const showCursor = renderOptions.showCursor !== false && cursorVisible;
     const snapCol = clampInt(curCol, 0, width - 1);
-    const htmlRows = [];
-
+    const rowsHtml = [];
     for (let r = 0; r < height; r += 1) {
       const base = r * width;
-      let lastNonEmpty = -1;
+      let last = -1;
       for (let c = width - 1; c >= 0; c -= 1) {
         const idx = base + c;
-        const isCur = showCursor && r === curRow && c === snapCol;
-        if (glyphs[idx] !== " " || bgs[idx] !== "" || (attrs[idx] & 16) !== 0 || isCur) {
-          lastNonEmpty = c;
-          break;
-        }
+        if (glyphs[idx] !== " " || bgs[idx] !== "" || (attrs[idx] & 16) !== 0 || (showCursor && r === curRow && c === snapCol)) { last = c; break; }
       }
-      if (lastNonEmpty < 0) {
-        htmlRows.push("");
-        continue;
-      }
-
-      let rowHtml = "";
-      let runText = "";
-      let runKey = "";
-      let runStyle = "";
-
-      const flushRun = () => {
-        if (runText === "") return;
-        const esc = escapeHtml(runText);
-        if (runStyle) rowHtml += `<span style="${runStyle}">${esc}</span>`;
-        else rowHtml += esc;
-        runText = "";
-      };
-
-      for (let c = 0; c <= lastNonEmpty; c += 1) {
-        const idx = base + c;
-        const g = glyphs[idx];
+      if (last < 0) { rowsHtml.push(""); continue; }
+      let row = "", run = "", rKey = "", rStyle = "";
+      const flush = () => { if (!run) return; row += rStyle ? `<span style="${rStyle}">${escapeHtml(run)}</span>` : escapeHtml(run); run = ""; };
+      for (let c = 0; c <= last; c += 1) {
+        const idx = base + c, g = glyphs[idx];
         if (g === "") continue;
-        const isCur = showCursor && r === curRow && c === snapCol;
-        if (isCur) {
-          flushRun();
-          rowHtml += `<span class="trp-cursor">${escapeHtml(g)}</span>`;
-          runKey = "";
-          runStyle = "";
-          continue;
-        }
+        if (showCursor && r === curRow && c === snapCol) { flush(); row += `<span class="trp-cursor">${escapeHtml(g)}</span>`; rKey = ""; rStyle = ""; continue; }
         const key = `${fgs[idx]}|${bgs[idx]}|${attrs[idx]}`;
-        if (key !== runKey) {
-          flushRun();
-          runKey = key;
-          runStyle = buildStyleString(fgs[idx], bgs[idx], attrs[idx], theme);
-        }
-        runText += g;
+        if (key !== rKey) { flush(); rKey = key; rStyle = buildStyleString(fgs[idx], bgs[idx], attrs[idx], theme); }
+        run += g;
       }
-      flushRun();
-      htmlRows.push(rowHtml);
+      flush(); rowsHtml.push(row);
     }
-
-    return htmlRows.join("\n");
-  }
-
-  function setTheme(nextTheme) {
-    theme = resolveTheme(nextTheme);
-  }
-
-  function getState() {
-    return {
-      cols: width,
-      rows: height,
-      cursorRow: curRow,
-      cursorCol: clampInt(curCol, 0, width - 1),
-      cursorVisible,
-      inAltScreen,
-    };
+    return rowsHtml.join("\n");
   }
 
   allocGrid(width, height);
-
   return {
-    feed,
-    resize,
-    reset,
-    setTheme,
-    getLines,
-    getPlainText,
-    toHtml,
-    getState,
+    feed, resize, reset,
+    setTheme(nextTheme) { theme = resolveTheme(nextTheme); },
+    getLines, getPlainText, toHtml,
+    getCells() { return { cols: width, rows: height, glyphs, fgs, bgs, attrs, curRow, curCol: clampInt(curCol, 0, width - 1), cursorVisible }; },
+    getState() { return { cols: width, rows: height, cursorRow: curRow, cursorCol: clampInt(curCol, 0, width - 1), cursorVisible, inAltScreen }; },
   };
 }
 
-export function castFrameAt(castInput, timeSec, options = {}) {
-  const recording = typeof castInput === "string" ? parseCast(castInput, options) : castInput;
+function castFrameAt(castInput, timeSec, options = {}) {
+  const rec = typeof castInput === "string" ? parseCast(castInput, options) : castInput;
   const target = Math.max(0, Number.isFinite(timeSec) ? timeSec : 0);
-  const theme = resolveTheme(options.theme || recording.header.theme || "minimal-dark");
-  const emu = createTerminalEmulator(recording.header.width, recording.header.height, { theme });
-
-  for (let i = 0; i < recording.events.length; i += 1) {
-    const ev = recording.events[i];
+  const theme = resolveTheme(options.theme || rec.header.theme || "minimal-dark");
+  const emu = createTerminalEmulator(rec.header.width, rec.header.height, { theme });
+  for (let i = 0; i < rec.events.length; i += 1) {
+    const ev = rec.events[i];
     if (ev.time > target) break;
-    if (ev.code === "o") {
-      emu.feed(ev.data);
-    } else if (ev.code === "r") {
-      const dims = parseResizePayload(ev.data);
-      if (dims) emu.resize(dims.cols, dims.rows);
-    }
+    if (ev.code === "o") emu.feed(ev.data);
+    else if (ev.code === "r") { const d = parseResizePayload(ev.data); if (d) emu.resize(d.cols, d.rows); }
   }
-
-  const state = emu.getState();
-  return {
-    time: Math.min(target, recording.duration),
-    cols: state.cols,
-    rows: state.rows,
-    lines: emu.getLines(),
-    text: emu.getPlainText(),
-    html: emu.toHtml({ showCursor: options.showCursor }),
-    cursorRow: state.cursorRow,
-    cursorCol: state.cursorCol,
-    cursorVisible: state.cursorVisible,
-  };
+  const st = emu.getState();
+  return { time: Math.min(target, rec.duration), cols: st.cols, rows: st.rows, lines: emu.getLines(), text: emu.getPlainText(), html: emu.toHtml({ showCursor: options.showCursor }), cursorRow: st.cursorRow, cursorCol: st.cursorCol, cursorVisible: st.cursorVisible };
 }
 
-export function createCastPlayerEngine(castInput, options = {}) {
+function createCastPlayerEngine(castInput, options = {}) {
   const recording = typeof castInput === "string" ? parseCast(castInput, options) : castInput;
   let theme = resolveTheme(options.theme || recording.header.theme || "minimal-dark");
   let speed = typeof options.speed === "number" && options.speed > 0 ? options.speed : 1;
   const loop = Boolean(options.loop);
-
-  let currentTime = 0;
-  let eventIndex = 0;
-  let playing = false;
+  let currentTime = 0, eventIndex = 0, playing = false;
   const duration = castDuration(recording);
-  const markers = Array.isArray(recording.markers)
-    ? recording.markers.slice()
-    : (Array.isArray(recording.events)
-        ? recording.events.filter((ev) => ev.code === "m").map((ev) => ({ time: ev.time, label: ev.data }))
-        : []);
-
+  const markers = extractMarkers(recording);
   let emu = createTerminalEmulator(recording.header.width, recording.header.height, { theme });
 
-  function applyEvent(ev) {
-    if (ev.code === "o") {
-      emu.feed(ev.data);
-    } else if (ev.code === "r") {
-      const dims = parseResizePayload(ev.data);
-      if (dims) emu.resize(dims.cols, dims.rows);
-    }
-  }
-
-  function consumeUpTo(timeSec) {
-    while (eventIndex < recording.events.length && recording.events[eventIndex].time <= timeSec) {
-      applyEvent(recording.events[eventIndex]);
-      eventIndex += 1;
-    }
-  }
-
-  function isFinished() {
-    return eventIndex >= recording.events.length && currentTime >= duration;
-  }
-
-  function reset() {
-    currentTime = 0;
-    eventIndex = 0;
-    playing = false;
-    emu = createTerminalEmulator(recording.header.width, recording.header.height, { theme });
-  }
-
-  function seek(timeSec) {
-    const raw = Number.isFinite(timeSec) ? timeSec : 0;
-    const clamped = Math.max(0, Math.min(raw, duration));
-    currentTime = clamped;
-    eventIndex = 0;
-    emu = createTerminalEmulator(recording.header.width, recording.header.height, { theme });
-    consumeUpTo(clamped);
-    return getFrame();
-  }
-
-  function play() {
-    if (isFinished()) {
-      reset();
-    }
-    playing = true;
-  }
-
-  function pause() {
-    playing = false;
-  }
-
-  function toggle() {
-    if (playing) pause();
-    else play();
-    return playing;
-  }
-
-  function step(deltaSec) {
+  const applyEv = (ev) => {
+    if (ev.code === "o") emu.feed(ev.data);
+    else if (ev.code === "r") { const d = parseResizePayload(ev.data); if (d) emu.resize(d.cols, d.rows); }
+  };
+  const consumeUpTo = (t) => { while (eventIndex < recording.events.length && recording.events[eventIndex].time <= t) { applyEv(recording.events[eventIndex]); eventIndex += 1; } };
+  const isFinished = () => eventIndex >= recording.events.length && currentTime >= duration;
+  const reset = () => { currentTime = 0; eventIndex = 0; playing = false; emu = createTerminalEmulator(recording.header.width, recording.header.height, { theme }); };
+  const seek = (timeSec) => {
+    const clamped = Math.max(0, Math.min(Number.isFinite(timeSec) ? timeSec : 0, duration));
+    if (clamped < currentTime) { eventIndex = 0; emu = createTerminalEmulator(recording.header.width, recording.header.height, { theme }); }
+    currentTime = clamped; consumeUpTo(clamped); return getFrame();
+  };
+  const play = () => { if (isFinished()) reset(); playing = true; };
+  const pause = () => { playing = false; };
+  const toggle = () => { if (playing) pause(); else play(); return playing; };
+  const step = (deltaSec) => {
     const dt = Number.isFinite(deltaSec) && deltaSec > 0 ? deltaSec : 0;
-    if (dt > 0) {
-      currentTime = Math.min(duration, currentTime + dt * speed);
-    }
+    if (dt > 0) currentTime = Math.min(duration, currentTime + dt * speed);
     consumeUpTo(currentTime);
     if (isFinished()) {
-      if (loop && duration > 0) {
-        currentTime = 0;
-        eventIndex = 0;
-        emu = createTerminalEmulator(recording.header.width, recording.header.height, { theme });
-        consumeUpTo(0);
-      } else {
-        playing = false;
-      }
+      if (loop && duration > 0) { currentTime = 0; eventIndex = 0; emu = createTerminalEmulator(recording.header.width, recording.header.height, { theme }); consumeUpTo(0); }
+      else playing = false;
     }
     return getFrame();
-  }
+  };
+  const setSpeed = (s) => { if (typeof s !== "number" || !Number.isFinite(s) || s <= 0) throw new Error("Playback speed must be a positive number"); speed = s; };
+  const setTheme = (t) => { theme = resolveTheme(t); const saved = currentTime, was = playing; eventIndex = 0; emu = createTerminalEmulator(recording.header.width, recording.header.height, { theme }); currentTime = 0; seek(saved); playing = was; };
+  const getMarkers = () => markers.slice();
+  const getActiveMarkerIndex = () => findActiveMarkerIndex(markers, currentTime);
+  const seekToMarker = (id) => { const mk = resolveMarkerTarget(markers, id); if (!mk) return null; seek(mk.time); return mk; };
+  const nextMarker = () => { const mk = findNextMarker(markers, currentTime); if (!mk) return null; seek(mk.time); return mk; };
+  const prevMarker = () => { const mk = findPrevMarker(markers, currentTime); if (!mk) return null; seek(mk.time); return mk; };
+  const getState = () => { const st = emu.getState(); return { time: currentTime, duration, playing, speed, theme: theme.name, mode: theme.mode, cols: st.cols, rows: st.rows, finished: isFinished(), markers: getMarkers(), activeMarkerIndex: getActiveMarkerIndex() }; };
+  const getFrame = (opts = {}) => { const st = emu.getState(); return { time: currentTime, duration, cols: st.cols, rows: st.rows, lines: emu.getLines(), text: emu.getPlainText(), html: emu.toHtml({ showCursor: opts.showCursor }), cells: emu.getCells(), cursorRow: st.cursorRow, cursorCol: st.cursorCol, cursorVisible: st.cursorVisible, playing, speed, theme }; };
 
-  function setSpeed(nextSpeed) {
-    if (typeof nextSpeed !== "number" || !Number.isFinite(nextSpeed) || nextSpeed <= 0) {
-      throw new Error("Playback speed must be a positive number");
+  return { recording, play, pause, toggle, seek, step, reset, setSpeed, setTheme, isFinished, getMarkers, getActiveMarkerIndex, seekToMarker, nextMarker, prevMarker, getState, getFrame };
+}
+
+// --- renderer-canvas.mjs ---
+// Responsive terminal viewport renderer with text drag-selection, DPR-aware canvas mode, and 320px-4K auto-scaling
+
+function getSelectedTerminalText(screenEl, doc) {
+  if (!screenEl) return "";
+  try {
+    const win = (doc && doc.defaultView) || (typeof window !== "undefined" ? window : null);
+    if (!win || typeof win.getSelection !== "function") return "";
+    const sel = win.getSelection();
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) return "";
+    const anchor = sel.anchorNode;
+    const focus = sel.focusNode;
+    const inAnchor = anchor && typeof screenEl.contains === "function" && screenEl.contains(anchor);
+    const inFocus = focus && typeof screenEl.contains === "function" && screenEl.contains(focus);
+    if (!inAnchor && !inFocus) return "";
+    return String(sel.toString() || "");
+  } catch {
+    return "";
+  }
+}
+
+function computeResponsiveFontSize(containerWidth, cols, baseFontSize, minFontSize = 9, maxFontSize = 22) {
+  const safeBase = Number.isFinite(baseFontSize) && baseFontSize > 0 ? baseFontSize : 14;
+  if (!Number.isFinite(containerWidth) || containerWidth <= 0 || !Number.isFinite(cols) || cols <= 0) {
+    return safeBase;
+  }
+  const padX = containerWidth <= 420 ? 24 : 32;
+  const avail = Math.max(120, containerWidth - padX);
+  // Monospace character aspect ratio ~0.605 * fontSize
+  const idealFit = avail / (cols * 0.605);
+  // On 4K / very wide containers (> 1400px), scale gently up to maxFontSize; on narrow mobile, shrink smoothly
+  if (containerWidth >= 1400) {
+    const hi = Math.min(maxFontSize, Math.max(safeBase, Math.round(safeBase * Math.min(1.35, containerWidth / 1280) * 10) / 10));
+    return Math.min(hi, Math.round(idealFit * 10) / 10);
+  }
+  if (idealFit >= safeBase) return safeBase;
+  return Math.max(minFontSize, Math.round(idealFit * 10) / 10);
+}
+
+function attachResponsiveScaler(rootEl, viewportEl, getCols, getBaseFontSize, onScale) {
+  if (!viewportEl || typeof ResizeObserver === "undefined") {
+    return () => {};
+  }
+  let lastSize = -1;
+  let rafId = null;
+  let stopped = false;
+  const applyNow = () => {
+    rafId = null;
+    if (stopped) return;
+    const rect = typeof viewportEl.getBoundingClientRect === "function" ? viewportEl.getBoundingClientRect() : null;
+    const w = rect && rect.width > 0 ? rect.width : viewportEl.clientWidth || 0;
+    if (w <= 0) return;
+    const nextSz = computeResponsiveFontSize(w, getCols(), getBaseFontSize());
+    if (Math.abs(nextSz - lastSize) >= 0.2) {
+      lastSize = nextSz;
+      rootEl.style.setProperty("--trp-font-size", `${nextSz}px`);
+      if (typeof onScale === "function") onScale(nextSz, w);
     }
-    speed = nextSpeed;
-  }
-
-  function setTheme(nextTheme) {
-    theme = resolveTheme(nextTheme);
-    const savedTime = currentTime;
-    const wasPlaying = playing;
-    seek(savedTime);
-    playing = wasPlaying;
-  }
-
-  function getMarkers() {
-    return markers.slice();
-  }
-
-  function getActiveMarkerIndex() {
-    let active = -1;
-    for (let i = 0; i < markers.length; i += 1) {
-      if (markers[i].time <= currentTime + 0.0001) {
-        active = i;
-      } else {
-        break;
-      }
+  };
+  const schedule = () => {
+    if (stopped || rafId !== null) return;
+    if (typeof requestAnimationFrame === "function") {
+      rafId = requestAnimationFrame(applyNow);
+    } else {
+      applyNow();
     }
-    return active;
-  }
-
-  function seekToMarker(indexOrLabel) {
-    let target = null;
-    if (typeof indexOrLabel === "number") {
-      if (indexOrLabel >= 0 && indexOrLabel < markers.length) {
-        target = markers[indexOrLabel];
-      }
-    } else if (typeof indexOrLabel === "string") {
-      for (let i = 0; i < markers.length; i += 1) {
-        if (markers[i].label === indexOrLabel) {
-          target = markers[i];
-          break;
-        }
-      }
-    }
-    if (!target) return null;
-    seek(target.time);
-    return target;
-  }
-
-  function nextMarker() {
-    for (let i = 0; i < markers.length; i += 1) {
-      if (markers[i].time > currentTime + 0.0001) {
-        seek(markers[i].time);
-        return markers[i];
-      }
-    }
-    return null;
-  }
-
-  function prevMarker() {
-    let found = null;
-    for (let i = 0; i < markers.length; i += 1) {
-      if (markers[i].time < currentTime - 0.0001) {
-        found = markers[i];
-      }
-    }
-    if (!found) return null;
-    seek(found.time);
-    return found;
-  }
-
-  function getState() {
-    const st = emu.getState();
-    return {
-      time: currentTime,
-      duration,
-      playing,
-      speed,
-      theme: theme.name,
-      mode: theme.mode,
-      cols: st.cols,
-      rows: st.rows,
-      finished: isFinished(),
-      markers: getMarkers(),
-      activeMarkerIndex: getActiveMarkerIndex(),
-    };
-  }
-
-  function getFrame(renderOptions = {}) {
-    const st = emu.getState();
-    return {
-      time: currentTime,
-      duration,
-      cols: st.cols,
-      rows: st.rows,
-      lines: emu.getLines(),
-      text: emu.getPlainText(),
-      html: emu.toHtml({ showCursor: renderOptions.showCursor }),
-      cursorRow: st.cursorRow,
-      cursorCol: st.cursorCol,
-      cursorVisible: st.cursorVisible,
-      playing,
-      speed,
-      theme,
-    };
-  }
-
-  return {
-    recording,
-    play,
-    pause,
-    toggle,
-    seek,
-    step,
-    reset,
-    setSpeed,
-    setTheme,
-    isFinished,
-    getMarkers,
-    getActiveMarkerIndex,
-    seekToMarker,
-    nextMarker,
-    prevMarker,
-    getState,
-    getFrame,
+  };
+  const ro = new ResizeObserver(schedule);
+  ro.observe(viewportEl);
+  applyNow();
+  return () => {
+    stopped = true;
+    if (rafId !== null && typeof cancelAnimationFrame === "function") cancelAnimationFrame(rafId);
+    try { ro.disconnect(); } catch { /* ignore */ }
   };
 }
 
-function formatClock(sec) {
-  const safe = Math.max(0, Math.floor(Number.isFinite(sec) ? sec : 0));
-  const mins = Math.floor(safe / 60);
-  const rem = safe % 60;
-  return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+function renderCellsToCanvas(canvasEl, frame, fontSize, fontFamily) {
+  if (!canvasEl || !frame || !frame.cells || typeof canvasEl.getContext !== "function") return;
+  const { cols, rows, glyphs, fgs, bgs, attrs, curRow, curCol, cursorVisible } = frame.cells;
+  const theme = frame.theme;
+  const dpr = typeof window !== "undefined" && Number.isFinite(window.devicePixelRatio)
+    ? Math.max(1, Math.min(window.devicePixelRatio, 3))
+    : 1;
+
+  const charW = fontSize * 0.605;
+  const lineH = Math.ceil(fontSize * 1.45);
+  const cssW = Math.max(1, Math.ceil(cols * charW));
+  const cssH = Math.max(1, Math.ceil(rows * lineH));
+
+  if (canvasEl.width !== Math.round(cssW * dpr) || canvasEl.height !== Math.round(cssH * dpr)) {
+    canvasEl.width = Math.round(cssW * dpr);
+    canvasEl.height = Math.round(cssH * dpr);
+    canvasEl.style.width = `${cssW}px`;
+    canvasEl.style.height = `${cssH}px`;
+  }
+
+  const ctx = canvasEl.getContext("2d");
+  if (!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = theme.bg;
+  ctx.fillRect(0, 0, cssW, cssH);
+  ctx.textBaseline = "top";
+
+  for (let r = 0; r < rows; r += 1) {
+    const base = r * cols;
+    const y = r * lineH;
+    for (let c = 0; c < cols; c += 1) {
+      const idx = base + c;
+      const g = glyphs[idx];
+      if (g === "") continue;
+      const wide = c + 1 < cols && glyphs[idx + 1] === "";
+      const cellW = wide ? charW * 2 : charW;
+      const x = c * charW;
+      const at = attrs[idx];
+      let fg = fgs[idx] || theme.fg;
+      let bg = bgs[idx];
+      if ((at & 16) !== 0) {
+        const tmp = fg;
+        fg = bg || theme.bg;
+        bg = tmp;
+      }
+      if (bg) {
+        ctx.fillStyle = bg;
+        ctx.fillRect(x, y, cellW + 0.5, lineH);
+      }
+      if (g !== " ") {
+        const weight = (at & 1) !== 0 ? "600 " : "";
+        const italic = (at & 4) !== 0 ? "italic " : "";
+        ctx.font = `${italic}${weight}${fontSize}px ${fontFamily}`;
+        ctx.globalAlpha = (at & 2) !== 0 ? 0.58 : 1;
+        ctx.fillStyle = fg;
+        ctx.fillText(g, x, y + Math.max(1, (lineH - fontSize) * 0.35));
+        ctx.globalAlpha = 1;
+        if ((at & 8) !== 0) {
+          ctx.fillRect(x, y + lineH - 2, cellW, 1);
+        }
+        if ((at & 32) !== 0) {
+          ctx.fillRect(x, y + Math.round(lineH * 0.52), cellW, 1);
+        }
+      }
+    }
+  }
+
+  if (cursorVisible && curRow >= 0 && curRow < rows && curCol >= 0 && curCol < cols) {
+    ctx.globalAlpha = 0.78;
+    ctx.fillStyle = theme.cursor;
+    ctx.fillRect(curCol * charW, curRow * lineH + 1, charW, lineH - 2);
+    ctx.globalAlpha = 1;
+  }
 }
 
-export function createTermrecStyles() {
+// --- styles.mjs ---
+// Flat monochrome responsive stylesheet for @kennethanceyer/termrec-player (zero shadows, 320px-4K safe)
+function createTermrecStyles() {
   return `
 .trp-root {
   --trp-bg: #000000;
@@ -1594,12 +1255,14 @@ export function createTermrecStyles() {
   --trp-muted: #a1a1aa;
   --trp-cursor-bg: #ffffff;
   --trp-cursor-fg: #000000;
+  --trp-selection-bg: rgba(255, 255, 255, 0.24);
   --trp-font-mono: ${DEFAULT_FONT_FAMILY};
   --trp-font-size: 14px;
 
   display: flex;
   flex-direction: column;
   width: 100%;
+  max-width: 100%;
   box-sizing: border-box;
   background-color: var(--trp-bg);
   color: var(--trp-fg);
@@ -1619,6 +1282,30 @@ export function createTermrecStyles() {
   --trp-muted: #52525b;
   --trp-cursor-bg: #101216;
   --trp-cursor-fg: #ffffff;
+  --trp-selection-bg: rgba(16, 18, 22, 0.16);
+}
+
+.trp-root.is-fullscreen,
+.trp-root:fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  border-radius: 0;
+  border: none;
+}
+
+.trp-root.is-fullscreen .trp-viewport,
+.trp-root:fullscreen .trp-viewport {
+  flex: 1 1 auto;
+  overflow: auto;
+}
+
+.trp-root:focus-visible {
+  outline: 2px solid var(--trp-fg);
+  outline-offset: -2px;
 }
 
 .trp-header {
@@ -1651,9 +1338,21 @@ export function createTermrecStyles() {
 }
 
 .trp-viewport {
+  position: relative;
   padding: 16px;
   background-color: var(--trp-bg);
   overflow-x: auto;
+}
+
+.trp-stage {
+  position: relative;
+  display: inline-block;
+  min-width: 100%;
+}
+
+.trp-canvas {
+  display: block;
+  pointer-events: none;
 }
 
 .trp-screen {
@@ -1666,6 +1365,26 @@ export function createTermrecStyles() {
   line-height: 1.45;
   white-space: pre;
   tab-size: 8;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
+.trp-screen.is-canvas-overlay {
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  background: transparent;
+}
+
+.trp-screen.is-canvas-overlay span {
+  color: transparent !important;
+  background-color: transparent !important;
+}
+
+.trp-screen::selection,
+.trp-screen *::selection {
+  background-color: var(--trp-selection-bg);
 }
 
 .trp-cursor {
@@ -1676,7 +1395,7 @@ export function createTermrecStyles() {
 .trp-controls {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   padding: 8px 12px;
   background-color: var(--trp-surface);
   border-top: 1px solid var(--trp-border);
@@ -1722,11 +1441,6 @@ export function createTermrecStyles() {
   pointer-events: none;
 }
 
-.trp-root:focus-visible {
-  outline: 2px solid var(--trp-fg);
-  outline-offset: -2px;
-}
-
 .trp-sr-only {
   position: absolute;
   width: 1px;
@@ -1742,7 +1456,7 @@ export function createTermrecStyles() {
 .trp-scrubber-wrap {
   position: relative;
   flex: 1 1 auto;
-  min-width: 80px;
+  min-width: 68px;
   display: flex;
   align-items: center;
   height: 20px;
@@ -1860,109 +1574,33 @@ export function createTermrecStyles() {
 }
 
 @media (max-width: 480px) {
-  .trp-header {
-    gap: 8px;
-    padding: 6px 8px;
-    font-size: 11px;
-  }
-
-  .trp-viewport {
-    padding: 12px;
-  }
-
-  .trp-controls {
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 6px 8px;
-    font-size: 11px;
-  }
-
-  .trp-btn {
-    height: 26px;
-    padding: 0 6px;
-    font-size: 11px;
-  }
-
-  .trp-btn-icon {
-    width: 26px;
-    padding: 0;
-  }
-
-  .trp-scrubber-wrap {
-    min-width: 60px;
-    flex: 1 1 120px;
-  }
-
-  .trp-markers {
-    padding: 6px 8px;
-    gap: 5px;
-  }
-
-  .trp-time {
-    font-size: 11px;
-  }
+  .trp-header { gap: 8px; padding: 6px 8px; font-size: 11px; }
+  .trp-viewport { padding: 12px; }
+  .trp-controls { flex-wrap: wrap; gap: 6px; padding: 6px 8px; font-size: 11px; }
+  .trp-btn { height: 26px; padding: 0 6px; font-size: 11px; }
+  .trp-btn-icon { width: 26px; padding: 0; }
+  .trp-scrubber-wrap { min-width: 60px; flex: 1 1 120px; }
+  .trp-markers { padding: 6px 8px; gap: 5px; }
+  .trp-time { font-size: 11px; }
 }
 
 @container (max-width: 420px) {
-  .trp-header {
-    gap: 8px;
-    padding: 6px 8px;
-    font-size: 11px;
-  }
-
-  .trp-viewport {
-    padding: 12px;
-  }
-
-  .trp-controls {
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 6px 8px;
-    font-size: 11px;
-  }
-
-  .trp-btn {
-    height: 26px;
-    padding: 0 6px;
-    font-size: 11px;
-  }
-
-  .trp-btn-icon {
-    width: 26px;
-    padding: 0;
-  }
-
-  .trp-scrubber-wrap {
-    min-width: 60px;
-    flex: 1 1 120px;
-  }
-
-  .trp-markers {
-    padding: 6px 8px;
-    gap: 5px;
-  }
-
-  .trp-time {
-    font-size: 11px;
-  }
+  .trp-header { gap: 8px; padding: 6px 8px; font-size: 11px; }
+  .trp-viewport { padding: 12px; }
+  .trp-controls { flex-wrap: wrap; gap: 6px; padding: 6px 8px; font-size: 11px; }
+  .trp-btn { height: 26px; padding: 0 6px; font-size: 11px; }
+  .trp-btn-icon { width: 26px; padding: 0; }
+  .trp-scrubber-wrap { min-width: 60px; flex: 1 1 120px; }
+  .trp-markers { padding: 6px 8px; gap: 5px; }
+  .trp-time { font-size: 11px; }
 }
 
 @container (max-width: 380px) {
-  .trp-scrubber-wrap {
-    flex: 1 1 calc(100% - 40px);
-  }
-
-  .trp-time {
-    margin-right: auto;
-  }
+  .trp-scrubber-wrap { flex: 1 1 calc(100% - 40px); }
+  .trp-time { margin-right: auto; }
 }
 `.trim();
 }
-
-const PLAY_ICON_SVG =
-  '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 2l7 4-7 4V2z"/></svg>';
-const PAUSE_ICON_SVG =
-  '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="2.5" y="2" width="2.5" height="8"/><rect x="7" y="2" width="2.5" height="8"/></svg>';
 
 function ensureStylesInjected(doc) {
   if (!doc || !doc.head) return;
@@ -1975,25 +1613,38 @@ function ensureStylesInjected(doc) {
   doc.head.appendChild(styleEl);
 }
 
-export function mountTermrecPlayer(container, cast, options = {}) {
+// --- controls-ui.mjs ---
+// Interactive player UI, controls, keyboard shortcuts, fullscreen, and IntersectionObserver viewport auto-pause
+const PLAY_ICON_SVG =
+  '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 2l7 4-7 4V2z"/></svg>';
+const PAUSE_ICON_SVG =
+  '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="2.5" y="2" width="2.5" height="8"/><rect x="7" y="2" width="2.5" height="8"/></svg>';
+const FULLSCREEN_ICON_SVG =
+  '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1.5 4.5V1.5h3M7.5 1.5h3v3M10.5 7.5v3h-3M4.5 10.5h-3v-3"/></svg>';
+const EXIT_FS_ICON_SVG =
+  '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M4.5 1.5v3h-3M10.5 4.5h-3v-3M7.5 10.5v-3h3M1.5 7.5h3v3"/></svg>';
+
+function mountTermrecPlayer(container, cast, options = {}) {
   if (!container || typeof container.appendChild !== "function") {
     throw new Error("mountTermrecPlayer requires a valid DOM container element");
   }
+
   const doc = container.ownerDocument || (typeof document !== "undefined" ? document : null);
-  if (!doc) {
-    throw new Error("mountTermrecPlayer requires a browser DOM document");
-  }
+  if (!doc) throw new Error("mountTermrecPlayer requires a browser DOM environment");
 
   ensureStylesInjected(doc);
 
   const engine = createCastPlayerEngine(cast, options);
   const initialTheme = engine.getFrame().theme;
-  const headerTitle =
+  const showHeader = options.showHeader !== false;
+  const showControls = options.showControls !== false;
+  const useCanvas = options.renderer === "canvas";
+  const autoPause = options.autoPause !== false;
+  const autoScale = options.autoScale !== false;
+  const displayTitle =
     typeof options.title === "string"
       ? options.title
-      : engine.recording.header.title;
-  const showHeader = options.showHeader !== undefined ? Boolean(options.showHeader) : Boolean(headerTitle);
-  const showControls = options.showControls !== false;
+      : engine.recording.header.title || "termrec";
 
   container.innerHTML = "";
 
@@ -2001,80 +1652,76 @@ export function mountTermrecPlayer(container, cast, options = {}) {
   root.className = "trp-root";
   root.tabIndex = 0;
   root.setAttribute("role", "region");
-  root.setAttribute(
-    "aria-label",
-    headerTitle ? `Terminal recording: ${headerTitle}` : "Terminal recording player"
-  );
+  root.setAttribute("tabindex", "0");
+  root.setAttribute("aria-label", `${displayTitle} terminal recording`);
+
+  let dimsEl = null;
+  if (showHeader) {
+    const header = doc.createElement("div");
+    header.className = "trp-header";
+    const titleEl = doc.createElement("span");
+    titleEl.className = "trp-title";
+    titleEl.textContent = displayTitle;
+    dimsEl = doc.createElement("span");
+    dimsEl.className = "trp-dims";
+    header.appendChild(titleEl);
+    header.appendChild(dimsEl);
+    root.appendChild(header);
+  }
+
+  const viewport = doc.createElement("div");
+  viewport.className = "trp-viewport";
+  const stage = doc.createElement("div");
+  stage.className = "trp-stage";
+
+  let canvasEl = null;
+  if (useCanvas) {
+    canvasEl = doc.createElement("canvas");
+    canvasEl.className = "trp-canvas";
+    canvasEl.setAttribute("aria-hidden", "true");
+    stage.appendChild(canvasEl);
+  }
+
+  const screen = doc.createElement("pre");
+  screen.className = useCanvas ? "trp-screen is-canvas-overlay" : "trp-screen";
+  stage.appendChild(screen);
 
   const liveRegion = doc.createElement("div");
   liveRegion.className = "trp-sr-only";
   liveRegion.setAttribute("aria-live", "polite");
   liveRegion.setAttribute("aria-atomic", "true");
-
-  function announce(msg) {
-    if (destroyed || !liveRegion) return;
-    liveRegion.textContent = msg;
-  }
-
-  let titleEl = null;
-  let dimsEl = null;
-  if (showHeader) {
-    const headerEl = doc.createElement("div");
-    headerEl.className = "trp-header";
-    titleEl = doc.createElement("span");
-    titleEl.className = "trp-title";
-    titleEl.textContent = headerTitle || "terminal";
-    dimsEl = doc.createElement("span");
-    dimsEl.className = "trp-dims";
-    headerEl.appendChild(titleEl);
-    headerEl.appendChild(dimsEl);
-    root.appendChild(headerEl);
-  }
-
-  const viewport = doc.createElement("div");
-  viewport.className = "trp-viewport";
-
-  const screen = doc.createElement("pre");
-  screen.className = "trp-screen";
-  viewport.appendChild(screen);
+  viewport.appendChild(stage);
   viewport.appendChild(liveRegion);
   root.appendChild(viewport);
+
+  function announce(msg) {
+    if (!liveRegion || destroyed) return;
+    liveRegion.textContent = msg;
+  }
 
   let playBtn = null;
   let scrubber = null;
   let timeEl = null;
   let speedBtn = null;
   let copyBtn = null;
+  let fsBtn = null;
   let copyTimer = null;
   const markers = engine.getMarkers();
-  const markerDots = [];
-  const markerPills = [];
+  let markerDots = [];
+  let markerPills = [];
   const markerListeners = [];
+
+  const jumpMarker = (mi, mk) => {
+    engine.seekToMarker(mi);
+    render();
+    announce(`Chapter ${mi + 1}: ${mk.label} at ${formatClock(mk.time)}`);
+  };
 
   if (showControls) {
     if (markers.length > 0) {
-      const markerBar = doc.createElement("div");
-      markerBar.className = "trp-markers";
-      markerBar.setAttribute("role", "group");
-      markerBar.setAttribute("aria-label", "Chapter markers");
-      for (let mi = 0; mi < markers.length; mi += 1) {
-        const mk = markers[mi];
-        const pill = doc.createElement("button");
-        pill.type = "button";
-        pill.className = "trp-marker-pill";
-        pill.textContent = `${String(mi + 1).padStart(2, "0")} ${mk.label}`;
-        pill.setAttribute("aria-label", `Jump to chapter ${mi + 1}: ${mk.label} (${formatClock(mk.time)})`);
-        const onPillClick = () => {
-          engine.seekToMarker(mi);
-          render();
-          announce(`Chapter ${mi + 1}: ${mk.label} at ${formatClock(mk.time)}`);
-        };
-        pill.addEventListener("click", onPillClick);
-        markerListeners.push({ el: pill, fn: onPillClick });
-        markerPills.push(pill);
-        markerBar.appendChild(pill);
-      }
-      root.appendChild(markerBar);
+      const built = buildMarkerPills(doc, markers, jumpMarker, markerListeners);
+      markerPills = built.pills;
+      if (built.bar) root.appendChild(built.bar);
     }
 
     const controls = doc.createElement("div");
@@ -2096,31 +1743,10 @@ export function mountTermrecPlayer(container, cast, options = {}) {
     scrubber.min = "0";
     scrubber.max = "1000";
     scrubber.value = "0";
-    scrubber.setAttribute("aria-label", "Seek recording (Left/Right arrows seek 5 seconds)");
+    scrubber.setAttribute("aria-label", "Seek recording (Left/Right arrows seek 5s, 0-9 seek 0%-90%)");
     scrubberWrap.appendChild(scrubber);
 
-    const totalDur = engine.recording.duration;
-    if (markers.length > 0 && totalDur > 0) {
-      for (let mi = 0; mi < markers.length; mi += 1) {
-        const mk = markers[mi];
-        const pct = Math.max(0, Math.min(100, (mk.time / totalDur) * 100));
-        const dot = doc.createElement("button");
-        dot.type = "button";
-        dot.className = "trp-marker-dot";
-        dot.style.left = `${pct.toFixed(2)}%`;
-        dot.setAttribute("title", `${mk.label} (${formatClock(mk.time)})`);
-        dot.setAttribute("aria-label", `Chapter marker: ${mk.label} at ${formatClock(mk.time)}`);
-        const onDotClick = () => {
-          engine.seekToMarker(mi);
-          render();
-          announce(`Chapter ${mi + 1}: ${mk.label} at ${formatClock(mk.time)}`);
-        };
-        dot.addEventListener("click", onDotClick);
-        markerListeners.push({ el: dot, fn: onDotClick });
-        markerDots.push(dot);
-        scrubberWrap.appendChild(dot);
-      }
-    }
+    markerDots = buildMarkerTicks(doc, scrubberWrap, markers, engine.recording.duration, jumpMarker, markerListeners);
 
     timeEl = doc.createElement("span");
     timeEl.className = "trp-time";
@@ -2129,19 +1755,28 @@ export function mountTermrecPlayer(container, cast, options = {}) {
     speedBtn.type = "button";
     speedBtn.className = "trp-btn";
     speedBtn.setAttribute("aria-label", "Playback speed");
-    speedBtn.setAttribute("title", "Cycle speed (0.5x / 1x / 1.5x / 2x)");
+    speedBtn.setAttribute("title", "Cycle speed (0.5x / 1x / 1.5x / 2x / 3x / 4x)");
 
     copyBtn = doc.createElement("button");
     copyBtn.type = "button";
     copyBtn.className = "trp-btn";
     copyBtn.textContent = "Copy";
-    copyBtn.setAttribute("aria-label", "Copy terminal text");
+    copyBtn.setAttribute("aria-label", "Copy selected or full terminal text");
+    copyBtn.setAttribute("title", "Copy selection or full screen (C)");
+
+    fsBtn = doc.createElement("button");
+    fsBtn.type = "button";
+    fsBtn.className = "trp-btn trp-btn-icon";
+    fsBtn.setAttribute("aria-label", "Enter fullscreen");
+    fsBtn.setAttribute("title", "Toggle fullscreen (F)");
+    fsBtn.innerHTML = FULLSCREEN_ICON_SVG;
 
     controls.appendChild(playBtn);
     controls.appendChild(scrubberWrap);
     controls.appendChild(timeEl);
     controls.appendChild(speedBtn);
     controls.appendChild(copyBtn);
+    controls.appendChild(fsBtn);
     root.appendChild(controls);
   }
 
@@ -2150,6 +1785,11 @@ export function mountTermrecPlayer(container, cast, options = {}) {
   let rafId = null;
   let lastTickMs = 0;
   let destroyed = false;
+  let pausedByViewport = false;
+  let cssFullscreen = false;
+  let fsSeq = 0;
+  let activeFontSize = 14;
+  let activeFontFamily = initialTheme.fontFamily;
   let lastRenderedHtml = null;
   let lastRenderedDims = null;
   let lastRenderedPlaying = null;
@@ -2157,6 +1797,13 @@ export function mountTermrecPlayer(container, cast, options = {}) {
   let lastRenderedTime = null;
   let lastRenderedSpeed = null;
   let lastRenderedMarkerIdx = -2;
+
+  function getBaseFontSize(th) {
+    if (typeof options.fontSize === "number" && options.fontSize > 0) {
+      return clampInt(options.fontSize, 10, 28);
+    }
+    return engine.recording.header.font.size || th.fontSize || 14;
+  }
 
   function applyThemeVars(th) {
     root.setAttribute("data-theme", th.mode === "light" ? "light" : "dark");
@@ -2168,16 +1815,61 @@ export function mountTermrecPlayer(container, cast, options = {}) {
     root.style.setProperty("--trp-cursor-bg", th.cursor);
     root.style.setProperty("--trp-cursor-fg", th.bg);
 
-    const fontFam =
+    activeFontFamily =
       typeof options.fontFamily === "string" && options.fontFamily.trim() !== ""
         ? options.fontFamily.trim()
         : engine.recording.header.font.family || th.fontFamily;
-    const fontSz =
-      typeof options.fontSize === "number" && options.fontSize > 0
-        ? clampInt(options.fontSize, 10, 28)
-        : engine.recording.header.font.size || th.fontSize;
-    root.style.setProperty("--trp-font-mono", fontFam);
-    root.style.setProperty("--trp-font-size", `${fontSz}px`);
+    activeFontSize = getBaseFontSize(th);
+    root.style.setProperty("--trp-font-mono", activeFontFamily);
+    root.style.setProperty("--trp-font-size", `${activeFontSize}px`);
+  }
+
+  function isFullscreen() {
+    const nativeFs = doc && (doc.fullscreenElement === root || doc.webkitFullscreenElement === root);
+    return Boolean(nativeFs || cssFullscreen);
+  }
+
+  function syncFullscreenButton() {
+    const fs = isFullscreen();
+    if (root.classList) root.classList.toggle("is-fullscreen", cssFullscreen);
+    if (fsBtn) {
+      fsBtn.innerHTML = fs ? EXIT_FS_ICON_SVG : FULLSCREEN_ICON_SVG;
+      fsBtn.setAttribute("aria-label", fs ? "Exit fullscreen" : "Enter fullscreen");
+      fsBtn.setAttribute("aria-pressed", fs ? "true" : "false");
+    }
+  }
+
+  function toggleFullscreen() {
+    if (destroyed) return false;
+    fsSeq += 1;
+    const seq = fsSeq;
+    if (isFullscreen()) {
+      cssFullscreen = false;
+      if (doc && (doc.fullscreenElement === root || doc.webkitFullscreenElement === root)) {
+        try {
+          if (typeof doc.exitFullscreen === "function") doc.exitFullscreen().catch(() => {});
+          else if (typeof doc.webkitExitFullscreen === "function") doc.webkitExitFullscreen();
+        } catch { /* ignore */ }
+      }
+      syncFullscreenButton();
+      announce("Exited fullscreen");
+      return false;
+    }
+    cssFullscreen = true;
+    if (typeof root.requestFullscreen === "function") {
+      try {
+        const p = root.requestFullscreen();
+        if (p && typeof p.then === "function") {
+          p.then(() => { if (seq === fsSeq && !destroyed) { cssFullscreen = false; syncFullscreenButton(); } })
+            .catch(() => { if (seq === fsSeq && !destroyed) { cssFullscreen = true; syncFullscreenButton(); } });
+        }
+      } catch {
+        cssFullscreen = true;
+      }
+    }
+    syncFullscreenButton();
+    announce("Entered fullscreen");
+    return true;
   }
 
   function render() {
@@ -2187,12 +1879,12 @@ export function mountTermrecPlayer(container, cast, options = {}) {
       screen.innerHTML = frame.html;
       lastRenderedHtml = frame.html;
     }
+    if (canvasEl) {
+      renderCellsToCanvas(canvasEl, frame, activeFontSize, activeFontFamily);
+    }
     if (dimsEl) {
       const dimsText = `${frame.cols}x${frame.rows}`;
-      if (dimsText !== lastRenderedDims) {
-        dimsEl.textContent = dimsText;
-        lastRenderedDims = dimsText;
-      }
+      if (dimsText !== lastRenderedDims) { dimsEl.textContent = dimsText; lastRenderedDims = dimsText; }
     }
     if (playBtn && frame.playing !== lastRenderedPlaying) {
       playBtn.innerHTML = frame.playing ? PAUSE_ICON_SVG : PLAY_ICON_SVG;
@@ -2202,17 +1894,11 @@ export function mountTermrecPlayer(container, cast, options = {}) {
     if (scrubber) {
       const ratio = frame.duration > 0 ? frame.time / frame.duration : 0;
       const scrubVal = String(Math.round(ratio * 1000));
-      if (scrubVal !== lastRenderedScrub) {
-        scrubber.value = scrubVal;
-        lastRenderedScrub = scrubVal;
-      }
+      if (scrubVal !== lastRenderedScrub) { scrubber.value = scrubVal; lastRenderedScrub = scrubVal; }
     }
     if (timeEl) {
       const timeText = `${formatClock(frame.time)} / ${formatClock(frame.duration)}`;
-      if (timeText !== lastRenderedTime) {
-        timeEl.textContent = timeText;
-        lastRenderedTime = timeText;
-      }
+      if (timeText !== lastRenderedTime) { timeEl.textContent = timeText; lastRenderedTime = timeText; }
     }
     if (speedBtn) {
       const speedText = `${frame.speed}x`;
@@ -2237,24 +1923,17 @@ export function mountTermrecPlayer(container, cast, options = {}) {
         lastRenderedMarkerIdx = activeMk;
       }
     }
-    if (typeof options.onStateChange === "function") {
-      options.onStateChange(engine.getState());
-    }
+    if (typeof options.onStateChange === "function") options.onStateChange(engine.getState());
   }
 
   function stopLoop() {
-    if (rafId !== null && typeof cancelAnimationFrame === "function") {
-      cancelAnimationFrame(rafId);
-    }
+    if (rafId !== null && typeof cancelAnimationFrame === "function") cancelAnimationFrame(rafId);
     rafId = null;
     lastTickMs = 0;
   }
 
   function tick(nowMs) {
-    if (destroyed || !engine.getState().playing) {
-      stopLoop();
-      return;
-    }
+    if (destroyed || !engine.getState().playing) { stopLoop(); return; }
     const dt = lastTickMs > 0 ? (nowMs - lastTickMs) / 1000 : 0;
     lastTickMs = nowMs;
     engine.step(dt);
@@ -2275,6 +1954,7 @@ export function mountTermrecPlayer(container, cast, options = {}) {
   }
 
   const handlePlayClick = () => {
+    pausedByViewport = false;
     const isNowPlaying = engine.toggle();
     render();
     announce(isNowPlaying ? "Playing" : "Paused");
@@ -2284,9 +1964,7 @@ export function mountTermrecPlayer(container, cast, options = {}) {
 
   const handleScrubInput = () => {
     if (!scrubber) return;
-    const ratio = Number(scrubber.value) / 1000;
-    const target = ratio * engine.recording.duration;
-    engine.seek(target);
+    engine.seek((Number(scrubber.value) / 1000) * engine.recording.duration);
     render();
   };
 
@@ -2299,204 +1977,131 @@ export function mountTermrecPlayer(container, cast, options = {}) {
     announce(`Playback speed ${next}x`);
   };
 
-  const handleCopyClick = async () => {
-    const text = engine.getFrame().text;
+  async function copySelectionOrAll() {
+    const selected = getSelectedTerminalText(screen, doc);
+    const text = selected || engine.getFrame().text;
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
         await navigator.clipboard.writeText(text);
       }
       if (copyBtn && !destroyed) {
-        copyBtn.textContent = "Copied";
-        announce("Copied terminal text");
+        copyBtn.textContent = selected ? "Copied sel" : "Copied";
+        announce(selected ? "Copied selected terminal text" : "Copied terminal text");
         if (copyTimer) clearTimeout(copyTimer);
         copyTimer = setTimeout(() => {
           if (copyBtn && !destroyed) copyBtn.textContent = "Copy";
         }, 1200);
       }
-    } catch {
-      // Ignore clipboard permission errors
-    }
-  };
+    } catch { /* ignore clipboard errors */ }
+    return text;
+  }
 
-  const handleKeyDown = (event) => {
-    if (destroyed || !event) return;
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const target = event.target;
-    const tag = target && typeof target.tagName === "string" ? target.tagName.toUpperCase() : "";
-    const isButton = tag === "BUTTON";
-    const isTextInput =
-      tag === "TEXTAREA" ||
-      tag === "SELECT" ||
-      (tag === "INPUT" && target.type !== "range");
-    if (isTextInput) return;
+  const handleKeyDown = createPlayerKeyHandler({
+    engine,
+    markers,
+    render,
+    announce,
+    isDestroyed: () => destroyed,
+    isCssFullscreen: () => cssFullscreen,
+    onPlayToggle: handlePlayClick,
+    onToggleFullscreen: toggleFullscreen,
+    onCycleSpeed: handleSpeedClick,
+    onCopy: copySelectionOrAll,
+  });
 
-    const key = event.key;
-    if (key === " " || key === "Spacebar" || key === "k" || key === "K") {
-      if (isButton && (key === " " || key === "Spacebar")) return;
-      if (typeof event.preventDefault === "function") event.preventDefault();
-      handlePlayClick();
-    } else if (key === "ArrowLeft" || key === "j" || key === "J") {
-      if (typeof event.preventDefault === "function") event.preventDefault();
-      const st = engine.getState();
-      const next = Math.max(0, st.time - 5);
-      engine.seek(next);
-      render();
-      announce(`Rewound to ${formatClock(next)}`);
-    } else if (key === "ArrowRight" || key === "l" || key === "L") {
-      if (typeof event.preventDefault === "function") event.preventDefault();
-      const st = engine.getState();
-      const next = Math.min(st.duration, st.time + 5);
-      engine.seek(next);
-      render();
-      announce(`Forwarded to ${formatClock(next)}`);
-    } else if (key === "Home" || key === "0") {
-      if (typeof event.preventDefault === "function") event.preventDefault();
-      engine.seek(0);
-      render();
-      announce("Jumped to start");
-    } else if (key === "End") {
-      if (typeof event.preventDefault === "function") event.preventDefault();
-      engine.seek(engine.recording.duration);
-      render();
-      announce("Jumped to end");
-    } else if (key === "]" || key === "n" || key === "N") {
-      const mk = engine.nextMarker();
-      if (mk) {
-        if (typeof event.preventDefault === "function") event.preventDefault();
-        render();
-        announce(`Chapter: ${mk.label} at ${formatClock(mk.time)}`);
-      }
-    } else if (key === "[" || key === "p" || key === "P") {
-      const mk = engine.prevMarker();
-      if (mk) {
-        if (typeof event.preventDefault === "function") event.preventDefault();
-        render();
-        announce(`Chapter: ${mk.label} at ${formatClock(mk.time)}`);
-      }
-    } else if (key === "s" || key === "S" || key === ">" || key === ".") {
-      if (typeof event.preventDefault === "function") event.preventDefault();
-      handleSpeedClick();
-    }
-  };
-
+  const onFsChange = () => syncFullscreenButton();
   root.addEventListener("keydown", handleKeyDown);
+  if (doc && typeof doc.addEventListener === "function") doc.addEventListener("fullscreenchange", onFsChange);
   if (playBtn) playBtn.addEventListener("click", handlePlayClick);
   if (scrubber) scrubber.addEventListener("input", handleScrubInput);
   if (speedBtn) speedBtn.addEventListener("click", handleSpeedClick);
-  if (copyBtn) copyBtn.addEventListener("click", handleCopyClick);
+  if (copyBtn) copyBtn.addEventListener("click", copySelectionOrAll);
+  if (fsBtn) fsBtn.addEventListener("click", toggleFullscreen);
+
+  let stopScaler = () => {};
+  if (autoScale) {
+    stopScaler = attachResponsiveScaler(
+      root,
+      viewport,
+      () => engine.getState().cols,
+      () => getBaseFontSize(engine.getFrame().theme),
+      (nextSz) => {
+        activeFontSize = nextSz;
+        if (canvasEl && !destroyed) renderCellsToCanvas(canvasEl, engine.getFrame(), activeFontSize, activeFontFamily);
+      },
+    );
+  }
+
+  let io = null;
+  if (autoPause && typeof IntersectionObserver !== "undefined") {
+    io = new IntersectionObserver(
+      (entries) => {
+        if (destroyed || !entries || entries.length === 0) return;
+        const visible = entries[entries.length - 1].isIntersecting;
+        if (!visible && engine.getState().playing) {
+          pausedByViewport = true;
+          engine.pause();
+          stopLoop();
+          render();
+        } else if (visible && pausedByViewport) {
+          pausedByViewport = false;
+          engine.play();
+          render();
+          startLoop();
+        }
+      },
+      { threshold: 0.05 },
+    );
+    io.observe(root);
+  }
 
   applyThemeVars(initialTheme);
   engine.seek(0);
   render();
-
-  if (options.autoplay) {
-    engine.play();
-    render();
-    startLoop();
-  }
+  if (options.autoplay) { engine.play(); render(); startLoop(); }
 
   return {
-    play() {
-      if (destroyed) return;
-      engine.play();
-      render();
-      startLoop();
-    },
-    pause() {
-      if (destroyed) return;
-      engine.pause();
-      stopLoop();
-      render();
-    },
-    toggle() {
-      if (destroyed) return false;
-      const isNowPlaying = engine.toggle();
-      render();
-      if (isNowPlaying) startLoop();
-      else stopLoop();
-      return isNowPlaying;
-    },
-    seek(timeSec) {
-      if (destroyed) return;
-      engine.seek(timeSec);
-      render();
-    },
-    reset() {
-      if (destroyed) return;
-      engine.reset();
-      stopLoop();
-      render();
-    },
-    setSpeed(speed) {
-      if (destroyed) return;
-      engine.setSpeed(speed);
-      render();
-    },
-    setTheme(nextTheme) {
-      if (destroyed) return;
-      engine.setTheme(nextTheme);
-      applyThemeVars(engine.getFrame().theme);
-      render();
-    },
-    getMarkers() {
-      return engine.getMarkers();
-    },
-    seekToMarker(indexOrLabel) {
-      if (destroyed) return null;
-      const mk = engine.seekToMarker(indexOrLabel);
-      if (mk) {
-        render();
-        announce(`Chapter: ${mk.label} at ${formatClock(mk.time)}`);
-      }
-      return mk;
-    },
-    nextMarker() {
-      if (destroyed) return null;
-      const mk = engine.nextMarker();
-      if (mk) {
-        render();
-        announce(`Chapter: ${mk.label} at ${formatClock(mk.time)}`);
-      }
-      return mk;
-    },
-    prevMarker() {
-      if (destroyed) return null;
-      const mk = engine.prevMarker();
-      if (mk) {
-        render();
-        announce(`Chapter: ${mk.label} at ${formatClock(mk.time)}`);
-      }
-      return mk;
-    },
-    getState() {
-      return engine.getState();
-    },
-    getPlainText() {
-      return engine.getFrame().text;
-    },
+    play() { if (destroyed) return; pausedByViewport = false; engine.play(); render(); startLoop(); },
+    pause() { if (destroyed) return; pausedByViewport = false; engine.pause(); stopLoop(); render(); },
+    toggle() { if (destroyed) return false; pausedByViewport = false; const p = engine.toggle(); render(); if (p) startLoop(); else stopLoop(); return p; },
+    seek(t) { if (destroyed) return; engine.seek(t); render(); },
+    reset() { if (destroyed) return; pausedByViewport = false; engine.reset(); stopLoop(); render(); },
+    setSpeed(s) { if (destroyed) return; engine.setSpeed(s); render(); },
+    setTheme(t) { if (destroyed) return; engine.setTheme(t); applyThemeVars(engine.getFrame().theme); render(); },
+    getMarkers() { return engine.getMarkers(); },
+    seekToMarker(id) { if (destroyed) return null; const mk = engine.seekToMarker(id); if (mk) { render(); announce(`Chapter: ${mk.label} at ${formatClock(mk.time)}`); } return mk; },
+    nextMarker() { if (destroyed) return null; const mk = engine.nextMarker(); if (mk) { render(); announce(`Chapter: ${mk.label} at ${formatClock(mk.time)}`); } return mk; },
+    prevMarker() { if (destroyed) return null; const mk = engine.prevMarker(); if (mk) { render(); announce(`Chapter: ${mk.label} at ${formatClock(mk.time)}`); } return mk; },
+    toggleFullscreen, isFullscreen, copySelectionOrAll,
+    getSelectedText() { return getSelectedTerminalText(screen, doc); },
+    isPausedByViewport() { return pausedByViewport; },
+    getState() { return { ...engine.getState(), fullscreen: isFullscreen(), pausedByViewport }; },
+    getPlainText() { return engine.getFrame().text; },
     destroy() {
       if (destroyed) return;
-      destroyed = true;
-      stopLoop();
+      destroyed = true; stopLoop(); stopScaler();
+      if (io) { try { io.disconnect(); } catch { /* ignore */ } io = null; }
       if (copyTimer) clearTimeout(copyTimer);
       root.removeEventListener("keydown", handleKeyDown);
-      for (let i = 0; i < markerListeners.length; i += 1) {
-        markerListeners[i].el.removeEventListener("click", markerListeners[i].fn);
-      }
+      if (doc && typeof doc.removeEventListener === "function") doc.removeEventListener("fullscreenchange", onFsChange);
+      for (let i = 0; i < markerListeners.length; i += 1) markerListeners[i].el.removeEventListener("click", markerListeners[i].fn);
       if (playBtn) playBtn.removeEventListener("click", handlePlayClick);
       if (scrubber) scrubber.removeEventListener("input", handleScrubInput);
       if (speedBtn) speedBtn.removeEventListener("click", handleSpeedClick);
-      if (copyBtn) copyBtn.removeEventListener("click", handleCopyClick);
+      if (copyBtn) copyBtn.removeEventListener("click", copySelectionOrAll);
+      if (fsBtn) fsBtn.removeEventListener("click", toggleFullscreen);
       container.innerHTML = "";
     },
   };
 }
 
-export const TermrecPlayer = Object.freeze({
+// --- index.mjs ---
+// @kennethanceyer/termrec-player
+// Modular asciicast v2 & v3 parser, VT/ANSI emulator, and interactive flat monochrome terminal player.
+const TermrecPlayer = Object.freeze({
   mount: mountTermrecPlayer,
   createStyles: createTermrecStyles,
 
-  // Ref callback helper for React and .upx: <div ref={TermrecPlayer.bindRef(cast, options)} />
   bindRef(cast, options = {}) {
     let activeHandle = null;
     return function refCallback(node) {
@@ -2517,9 +2122,13 @@ export const TermrecPlayer = Object.freeze({
     };
   },
 
-  // React / .upx component factory without bundling React as a dependency
   createComponent(reactLike) {
-    if (!reactLike || typeof reactLike.useRef !== "function" || typeof reactLike.useEffect !== "function" || typeof reactLike.createElement !== "function") {
+    if (
+      !reactLike ||
+      typeof reactLike.useRef !== "function" ||
+      typeof reactLike.useEffect !== "function" ||
+      typeof reactLike.createElement !== "function"
+    ) {
       throw new Error("TermrecPlayer.createComponent requires an object with useRef, useEffect, and createElement");
     }
     const { useRef, useEffect, createElement } = reactLike;
@@ -2528,38 +2137,17 @@ export const TermrecPlayer = Object.freeze({
       const containerRef = useRef(null);
       const handleRef = useRef(null);
       const {
-        cast,
-        className,
-        style,
-        theme,
-        speed,
-        autoplay,
-        loop,
-        idleTimeLimit,
-        fontSize,
-        fontFamily,
-        title,
-        showHeader,
-        showControls,
-        onStateChange,
-        onReady,
+        cast, className, style, theme, speed, autoplay, loop, idleTimeLimit,
+        fontSize, fontFamily, title, showHeader, showControls, renderer,
+        autoPause, autoScale, onStateChange, onReady,
       } = props || {};
 
       useEffect(() => {
         const el = containerRef.current;
         if (!el || !cast) return undefined;
         const handle = mountTermrecPlayer(el, cast, {
-          theme,
-          speed,
-          autoplay,
-          loop,
-          idleTimeLimit,
-          fontSize,
-          fontFamily,
-          title,
-          showHeader,
-          showControls,
-          onStateChange,
+          theme, speed, autoplay, loop, idleTimeLimit, fontSize, fontFamily,
+          title, showHeader, showControls, renderer, autoPause, autoScale, onStateChange,
         });
         handleRef.current = handle;
         if (typeof onReady === "function") onReady(handle);
@@ -2567,21 +2155,40 @@ export const TermrecPlayer = Object.freeze({
           handle.destroy();
           handleRef.current = null;
         };
-      }, [cast, idleTimeLimit, autoplay, loop, title, showHeader, showControls]);
+      }, [cast, idleTimeLimit, autoplay, loop, title, showHeader, showControls, renderer, autoPause, autoScale]);
 
       useEffect(() => {
-        if (handleRef.current && theme !== undefined) {
-          handleRef.current.setTheme(theme);
-        }
+        if (handleRef.current && theme !== undefined) handleRef.current.setTheme(theme);
       }, [theme]);
 
       useEffect(() => {
-        if (handleRef.current && typeof speed === "number" && speed > 0) {
-          handleRef.current.setSpeed(speed);
-        }
+        if (handleRef.current && typeof speed === "number" && speed > 0) handleRef.current.setSpeed(speed);
       }, [speed]);
 
       return createElement("div", { ref: containerRef, className, style });
     };
   },
 });
+
+export {
+  BUILTIN_THEMES,
+  SPEED_PRESETS,
+  resolveTheme,
+  parseCast,
+  castDuration,
+  parseResizePayload,
+  extractMarkers,
+  findActiveMarkerIndex,
+  computeMarkerPct,
+  formatClock,
+  renderAnsiToHtml,
+  createTerminalEmulator,
+  castFrameAt,
+  createCastPlayerEngine,
+  getSelectedTerminalText,
+  computeResponsiveFontSize,
+  renderCellsToCanvas,
+  createTermrecStyles,
+  mountTermrecPlayer,
+  TermrecPlayer,
+};

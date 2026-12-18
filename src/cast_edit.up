@@ -1,0 +1,286 @@
+# Post-processing cast editor (trim, idle compression, speed scaling, resize/reflow, and VT frame extraction)
+
+import TermTheme from theme
+import VtScreen, VtFrame from vt
+import CastEvent, CastRecording, castCopyMeta from cast
+
+func castParseMarkerSpec(spec: str) -> List<str> {
+    sep = spec.indexOf(":")
+    if sep <= 0 { return List<str>() }
+    tStr = spec.readN(0, sep).toStr().trim()
+    label = spec.readN(sep + 1, len(spec) - sep - 1).toStr().trim()
+    if tStr == "" || label == "" { return List<str>() }
+    tSec = tStr.toFloat()
+    if tSec < 0.0 { return List<str>() }
+    tMs = int(tSec * 1000.0 + 0.5)
+    return [str(tMs), label]
+}
+
+func castParseTrimSpec(spec: str) -> List<int> {
+    # Parses "start..end" (seconds, either side optional: "1.5..5.0", "1.0..", "..4.5") -> [startMs, endMs]
+    s = spec.trim()
+    sep = s.indexOf("..")
+    if sep < 0 { return List<int>() }
+    left = s.readN(0, sep).toStr().trim()
+    right = s.readN(sep + 2, len(s) - sep - 2).toStr().trim()
+    if left == "" && right == "" { return List<int>() }
+    sMs = 0
+    eMs = 0
+    if left != "" {
+        lv = left.toFloat()
+        if lv < 0.0 { return List<int>() }
+        sMs = int(lv * 1000.0 + 0.5)
+    }
+    if right != "" {
+        rv = right.toFloat()
+        if rv <= 0.0 { return List<int>() }
+        eMs = int(rv * 1000.0 + 0.5)
+        if eMs <= sMs { return List<int>() }
+    }
+    return [sMs, eMs]
+}
+
+func castParseDims(spec: str) -> List<int> {
+    # Parses "COLSxROWS" (e.g. "100x30") -> [cols, rows]
+    lo = spec.trim().toLower()
+    sep = lo.indexOf("x")
+    if sep <= 0 || sep + 1 >= len(lo) { return List<int>() }
+    c = lo.readN(0, sep).toStr().trim().toInt()
+    r = lo.readN(sep + 1, len(lo) - sep - 1).toStr().trim().toInt()
+    if c < 10 || r < 4 { return List<int>() }
+    return [c, r]
+}
+
+func castClampIdle(rec: CastRecording, theme: TermTheme, maxIdleMs: int) -> CastRecording {
+    if maxIdleMs <= 0 { return rec }
+    out = castCopyMeta(rec, theme)
+    # Clamp idle gaps coherently across all four event streams in unified chronological order
+    oi = 0
+    ii = 0
+    ri = 0
+    mi = 0
+    nOut = len(rec.events)
+    nIn = len(rec.inputEvents)
+    nRes = len(rec.resizeEvents)
+    nMark = len(rec.markerEvents)
+    prevRaw = 0
+    accMs = 0
+    while oi < nOut || ii < nIn || ri < nRes || mi < nMark {
+        bestKind = ""
+        bestMs = 9223372036854775807
+        if mi < nMark && rec.markerEvents[mi].timeMs < bestMs { bestMs = rec.markerEvents[mi].timeMs; bestKind = "m" }
+        if ri < nRes && rec.resizeEvents[ri].timeMs < bestMs { bestMs = rec.resizeEvents[ri].timeMs; bestKind = "r" }
+        if ii < nIn && rec.inputEvents[ii].timeMs < bestMs { bestMs = rec.inputEvents[ii].timeMs; bestKind = "i" }
+        if oi < nOut && rec.events[oi].timeMs < bestMs { bestMs = rec.events[oi].timeMs; bestKind = "o" }
+        delta = bestMs - prevRaw
+        if delta < 0 { delta = 0 }
+        if delta > maxIdleMs { delta = maxIdleMs }
+        accMs += delta
+        if bestMs > prevRaw { prevRaw = bestMs }
+        if bestKind == "o" {
+            out.addEvent(accMs, rec.events[oi].data)
+            oi += 1
+        } else if bestKind == "i" {
+            out.addInputEvent(accMs, rec.inputEvents[ii].data)
+            ii += 1
+        } else if bestKind == "r" {
+            out.resizeEvents.push(CastEvent(accMs, rec.resizeEvents[ri].data))
+            ri += 1
+        } else {
+            out.addMarkerEvent(accMs, rec.markerEvents[mi].data)
+            mi += 1
+        }
+    }
+    return out
+}
+
+func castTrim(rec: CastRecording, theme: TermTheme, startMs: int, endMs: int, maxIdleMs: int) -> CastRecording {
+    sMs = startMs
+    if sMs < 0 { sMs = 0 }
+    eMs = endMs
+    out = castCopyMeta(rec, theme)
+
+    preBuf = StrBuf()
+    for i in range(len(rec.events)) {
+        ev = rec.events[i]
+        if ev.timeMs < sMs {
+            preBuf.append(ev.data)
+        } else if eMs <= 0 || ev.timeMs <= eMs {
+            if preBuf.len() > 0 {
+                out.addEvent(0, preBuf.str())
+                preBuf = StrBuf()
+            }
+            out.addEvent(ev.timeMs - sMs, ev.data)
+        }
+    }
+    if preBuf.len() > 0 {
+        out.addEvent(0, preBuf.str())
+    }
+    for i in range(len(rec.inputEvents)) {
+        ev = rec.inputEvents[i]
+        if ev.timeMs >= sMs && (eMs <= 0 || ev.timeMs <= eMs) {
+            out.addInputEvent(ev.timeMs - sMs, ev.data)
+        }
+    }
+    for i in range(len(rec.resizeEvents)) {
+        ev = rec.resizeEvents[i]
+        if ev.timeMs < sMs {
+            dims = castParseDims(ev.data)
+            if len(dims) == 2 {
+                out.cols = dims[0]
+                out.rows = dims[1]
+            }
+        } else if eMs <= 0 || ev.timeMs <= eMs {
+            out.resizeEvents.push(CastEvent(ev.timeMs - sMs, ev.data))
+        }
+    }
+    for i in range(len(rec.markerEvents)) {
+        ev = rec.markerEvents[i]
+        if ev.timeMs >= sMs && (eMs <= 0 || ev.timeMs <= eMs) {
+            out.addMarkerEvent(ev.timeMs - sMs, ev.data)
+        }
+    }
+    if maxIdleMs > 0 {
+        return castClampIdle(out, theme, maxIdleMs)
+    }
+    return out
+}
+
+func castScaleSpeed(rec: CastRecording, theme: TermTheme, speed: float) -> CastRecording {
+    spd = speed
+    if spd <= 0.0 { spd = 1.0 }
+    if spd == 1.0 { return rec }
+    out = castCopyMeta(rec, theme)
+    lastO = 0
+    for i in range(len(rec.events)) {
+        ev = rec.events[i]
+        nt = int(float(ev.timeMs) / spd + 0.5)
+        if nt < lastO { nt = lastO }
+        lastO = nt
+        out.addEvent(nt, ev.data)
+    }
+    lastI = 0
+    for i in range(len(rec.inputEvents)) {
+        ev = rec.inputEvents[i]
+        nt = int(float(ev.timeMs) / spd + 0.5)
+        if nt < lastI { nt = lastI }
+        lastI = nt
+        out.addInputEvent(nt, ev.data)
+    }
+    lastR = 0
+    for i in range(len(rec.resizeEvents)) {
+        ev = rec.resizeEvents[i]
+        nt = int(float(ev.timeMs) / spd + 0.5)
+        if nt < lastR { nt = lastR }
+        lastR = nt
+        out.resizeEvents.push(CastEvent(nt, ev.data))
+    }
+    lastM = 0
+    for i in range(len(rec.markerEvents)) {
+        ev = rec.markerEvents[i]
+        nt = int(float(ev.timeMs) / spd + 0.5)
+        if nt < lastM { nt = lastM }
+        lastM = nt
+        out.addMarkerEvent(nt, ev.data)
+    }
+    return out
+}
+
+func castResizeReflow(rec: CastRecording, theme: TermTheme, newCols: int, newRows: int) -> CastRecording {
+    nc = max(10, newCols)
+    nr = max(4, newRows)
+    out = castCopyMeta(rec, theme)
+    out.cols = nc
+    out.rows = nr
+    for i in range(len(rec.events)) {
+        out.addEvent(rec.events[i].timeMs, rec.events[i].data)
+    }
+    for i in range(len(rec.inputEvents)) {
+        out.addInputEvent(rec.inputEvents[i].timeMs, rec.inputEvents[i].data)
+    }
+    for i in range(len(rec.markerEvents)) {
+        out.addMarkerEvent(rec.markerEvents[i].timeMs, rec.markerEvents[i].data)
+    }
+    # Record explicit initial resize event if dimensions changed so players rewrap cleanly
+    if nc != rec.cols || nr != rec.rows {
+        out.addResizeEvent(0, nc, nr)
+    }
+    return out
+}
+
+func castBuildFramesWindow(rec: CastRecording, theme: TermTheme, speed: float, minFrameMs: int, endHoldMs: int, startMs: int, endMs: int) -> List<VtFrame> {
+    vt = VtScreen(rec.cols, rec.rows, theme)
+    frames = List<VtFrame>()
+    spd = speed
+    if spd <= 0.0 { spd = 1.0 }
+    minGap = minFrameMs
+    if minGap < 20 { minGap = 40 }
+    tailHold = endHoldMs
+    if tailHold < 200 { tailHold = 1200 }
+    sMs = startMs
+    if sMs < 0 { sMs = 0 }
+    eMs = endMs
+
+    nEv = len(rec.events)
+    if nEv == 0 {
+        f0 = vt.snapshot(0)
+        f0.durationMs = tailHold
+        frames.push(f0)
+        return frames
+    }
+
+    i = 0
+    if sMs > 0 {
+        while i < nEv && rec.events[i].timeMs < sMs {
+            vt.feed(rec.events[i].data)
+            i += 1
+        }
+        frames.push(vt.snapshot(0))
+    }
+
+    while i < nEv {
+        if eMs > 0 && rec.events[i].timeMs > eMs { break }
+        tScaled = int(float(rec.events[i].timeMs - sMs) / spd)
+        if tScaled < 0 { tScaled = 0 }
+        vt.feed(rec.events[i].data)
+        j = i + 1
+        while j < nEv {
+            if eMs > 0 && rec.events[j].timeMs > eMs { break }
+            tNext = int(float(rec.events[j].timeMs - sMs) / spd)
+            if tNext < 0 { tNext = 0 }
+            if tNext - tScaled < minGap {
+                vt.feed(rec.events[j].data)
+                j += 1
+            } else {
+                break
+            }
+        }
+        snap = vt.snapshot(tScaled)
+        if len(frames) == 0 || frames[len(frames) - 1].digest != snap.digest {
+            frames.push(snap)
+        }
+        i = j
+    }
+
+    if len(frames) == 0 {
+        f0 = vt.snapshot(0)
+        f0.durationMs = tailHold
+        frames.push(f0)
+        return frames
+    }
+
+    for k in range(len(frames)) {
+        if k + 1 < len(frames) {
+            dur = frames[k + 1].tsMs - frames[k].tsMs
+            if dur < minGap { dur = minGap }
+            frames[k].durationMs = dur
+        } else {
+            frames[k].durationMs = tailHold
+        }
+    }
+    return frames
+}
+
+func castBuildFrames(rec: CastRecording, theme: TermTheme, speed: float, minFrameMs: int, endHoldMs: int) -> List<VtFrame> {
+    return castBuildFramesWindow(rec, theme, speed, minFrameMs, endHoldMs, 0, 0)
+}

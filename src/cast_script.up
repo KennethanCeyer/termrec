@@ -1,0 +1,575 @@
+# Deterministic scripted recorder: legacy .script runner + VHS-compatible .tape declarative DSL
+# Supports Type@50ms, Enter, Sleep, Ctrl+C, Wait /regex/ timeout, Hide/Show, Screenshot, Mark, and Set directives.
+
+import os
+import file
+import time
+import term
+import regex
+import TermTheme, themeByName from theme
+import VtScreen, VtFrame, vtUtf8Len from vt
+import CastRecording from cast
+import svgWriteFileStyled from svg
+import webpWriteFileStyled, apngWriteFileStyled from webp
+
+class TapeOptions {
+    cols: int
+    rows: int
+    fontSize: int
+    themeName: str
+    windowBar: str
+    padding: int
+    shadow: bool
+    typingDelayMs: int
+    maxIdleMs: int
+    fps: int
+    title: str
+    shell: str
+    outputs: List<str>
+    screenshots: List<str>
+
+    func init(cols: int, rows: int, title: str, theme: TermTheme) {
+        this.cols = cols
+        this.rows = rows
+        this.fontSize = theme.fontSize
+        this.themeName = theme.name
+        this.windowBar = "minimal"
+        this.padding = 20
+        this.shadow = false
+        this.typingDelayMs = 50
+        this.maxIdleMs = 2000
+        this.fps = 25
+        this.title = title
+        this.shell = ""
+        this.outputs = List<str>()
+        this.screenshots = List<str>()
+    }
+}
+
+func castHighlightCmdSlice(cmd: str, idx: int, ulen: int, inQuote: bool, tokenIdx: int, tokenIsFlag: bool) -> str {
+    ch = cmd.readN(idx, ulen).toStr()
+    if inQuote { return "\x1b[32m" + ch + "\x1b[0m" }
+    if tokenIdx == 0 { return "\x1b[1m" + ch + "\x1b[0m" }
+    if tokenIdx == 1 && !tokenIsFlag { return "\x1b[36m" + ch + "\x1b[0m" }
+    if tokenIsFlag { return "\x1b[33m" + ch + "\x1b[0m" }
+    return ch
+}
+
+func castExtractHeredocDelim(line: str) -> str {
+    pos = line.indexOf("<<")
+    if pos < 0 { return "" }
+    if pos + 2 < len(line) && line.byteAt(pos + 2) == 60 { return "" }
+    rest = line.slice(pos + 2, len(line))
+    if rest.startsWith("-") { rest = rest.slice(1, len(rest)) }
+    rest = rest.trim()
+    if len(rest) == 0 { return "" }
+    tokEnd = 0
+    while tokEnd < len(rest) {
+        c = rest.byteAt(tokEnd)
+        if c == 32 || c == 9 || c == 59 || c == 62 || c == 124 || c == 38 { break }
+        tokEnd += 1
+    }
+    tok = rest.slice(0, tokEnd)
+    if len(tok) >= 2 && ((tok.startsWith("'") && tok.endsWith("'")) || (tok.startsWith("\"") && tok.endsWith("\""))) {
+        tok = tok.slice(1, len(tok) - 1)
+    }
+    if tok.startsWith("\\") && len(tok) > 1 { tok = tok.slice(1, len(tok)) }
+    return tok
+}
+
+func castParseScriptSteps(rawText: str) -> List<str> {
+    rawLines = rawText.split("\n")
+    steps = List<str>()
+    i = 0
+    while i < len(rawLines) {
+        raw = rawLines[i]
+        if raw.endsWith("\r") { raw = raw.replace("\r", "") }
+        ln = raw.trim()
+        if ln == "" || ln.startsWith("#") { i += 1; continue }
+        delim = castExtractHeredocDelim(ln)
+        if delim != "" {
+            buf = StrBuf()
+            buf.append(ln)
+            i += 1
+            while i < len(rawLines) {
+                bodyLine = rawLines[i]
+                if bodyLine.endsWith("\r") { bodyLine = bodyLine.replace("\r", "") }
+                buf.append("\n")
+                buf.append(bodyLine)
+                i += 1
+                if bodyLine.trim() == delim { break }
+            }
+            steps.push(buf.str())
+        } else {
+            steps.push(ln)
+            i += 1
+        }
+    }
+    return steps
+}
+
+func castRunScripted(steps: List<str>, cols: int, rows: int, title: str, theme: TermTheme, promptPrefix: str, typingDelayMs: int, pauseMs: int) -> CastRecording {
+    rec = CastRecording(cols, rows, title, theme)
+    curMs = 250
+    typeMs = typingDelayMs
+    if typeMs <= 0 { typeMs = 55 }
+    holdMs = pauseMs
+    if holdMs < 0 { holdMs = 900 }
+
+    for si in range(len(steps)) {
+        cmd = steps[si]
+        if cmd == ":clear" { rec.addEvent(curMs, "\x1b[2J\x1b[H"); curMs += 200; continue }
+        if cmd.startsWith(":mark ") {
+            markLabel = cmd.readN(6, len(cmd) - 6).toStr().trim()
+            if markLabel != "" { rec.addMarkerEvent(curMs, markLabel) }
+            continue
+        }
+        if cmd.startsWith(":pause ") || cmd.startsWith(":sleep ") {
+            pauseSec = cmd.readN(7, len(cmd) - 7).toStr().trim().toFloat()
+            if pauseSec > 0.0 { curMs += clamp(int(pauseSec * 1000.0 + 0.5), 0, 30000) }
+            continue
+        }
+        if cmd.startsWith(":typing-delay ") {
+            newDelay = cmd.readN(14, len(cmd) - 14).toStr().trim().toInt()
+            if newDelay >= 5 && newDelay <= 2000 { typeMs = newDelay }
+            continue
+        }
+        if cmd.startsWith(":max-idle ") {
+            capSec = cmd.readN(10, len(cmd) - 10).toStr().trim().toFloat()
+            if capSec > 0.0 {
+                capMs = int(capSec * 1000.0 + 0.5)
+                if holdMs > capMs { holdMs = capMs }
+            }
+            continue
+        }
+        rec.addEvent(curMs, promptPrefix)
+        curMs += 180
+        inQuote = false
+        quoteByte = 0
+        tokenIdx = 0
+        inSpace = true
+        tokenIsFlag = false
+        lineIdx = 0
+        ci = 0
+        cmdLen = len(cmd)
+        while ci < cmdLen {
+            b = cmd.byteAt(ci)
+            ulen = vtUtf8Len(b)
+            if ulen < 1 || ci + ulen > cmdLen { ulen = 1 }
+            if ulen == 1 && b == 10 {
+                rec.addEvent(curMs, "\r\n\x1b[2m>\x1b[0m ")
+                lineIdx += 1
+                inQuote = false; quoteByte = 0; tokenIdx = 0; inSpace = true; tokenIsFlag = false
+                curMs += typeMs * 2
+                ci += 1
+                continue
+            }
+            if lineIdx > 0 {
+                if inQuote {
+                    rec.addEvent(curMs, "\x1b[32m" + cmd.readN(ci, ulen).toStr() + "\x1b[0m")
+                    if ulen == 1 && b == quoteByte { inQuote = false }
+                } else if ulen == 1 && (b == 34 || b == 39) {
+                    inQuote = true; quoteByte = b
+                    rec.addEvent(curMs, "\x1b[32m" + cmd.readN(ci, 1).toStr() + "\x1b[0m")
+                } else {
+                    rec.addEvent(curMs, cmd.readN(ci, ulen).toStr())
+                }
+                curMs += typeMs; ci += ulen; continue
+            }
+            if inQuote {
+                rec.addEvent(curMs, castHighlightCmdSlice(cmd, ci, ulen, true, tokenIdx, tokenIsFlag))
+                if ulen == 1 && b == quoteByte { inQuote = false }
+                curMs += typeMs; ci += ulen; continue
+            }
+            if ulen == 1 && (b == 32 || b == 9) {
+                if !inSpace { tokenIdx += 1; inSpace = true; tokenIsFlag = false }
+                rec.addEvent(curMs, cmd.readN(ci, 1).toStr())
+                curMs += typeMs; ci += 1; continue
+            }
+            if inSpace { inSpace = false; tokenIsFlag = ulen == 1 && b == 45 }
+            if ulen == 1 && (b == 34 || b == 39) {
+                inQuote = true; quoteByte = b
+                rec.addEvent(curMs, castHighlightCmdSlice(cmd, ci, 1, true, tokenIdx, tokenIsFlag))
+                curMs += typeMs; ci += 1; continue
+            }
+            rec.addEvent(curMs, castHighlightCmdSlice(cmd, ci, ulen, false, tokenIdx, tokenIsFlag))
+            curMs += typeMs; ci += ulen
+        }
+        rec.addEvent(curMs, "\r\n")
+        curMs += 140
+
+        h = term.ptySpawn(cmd, cols, rows)
+        if h > 0 {
+            outBuf = StrBuf()
+            for k in range(1500) {
+                chunk = term.ptyRead(h, 20)
+                if len(chunk) > 0 { outBuf.append(chunk) }
+                if !term.ptyAlive(h) {
+                    for d in range(6) {
+                        tail = term.ptyRead(h, 15)
+                        if len(tail) == 0 { break }
+                        outBuf.append(tail)
+                    }
+                    break
+                }
+            }
+            term.ptyClose(h)
+            captured = outBuf.str()
+            if len(captured) > 0 {
+                lines = captured.split("\n")
+                for li in range(len(lines)) {
+                    seg = lines[li]
+                    if li + 1 < len(lines) { seg = seg + "\n" }
+                    if seg != "" { rec.addEvent(curMs, seg); curMs += 28 }
+                }
+            }
+        }
+        curMs += holdMs
+    }
+    rec.addEvent(curMs, promptPrefix)
+    return rec
+}
+
+func castParseTapeDurationMs(raw: str) -> int {
+    s = raw.trim().toLower()
+    if s == "" { return 0 }
+    if s.endsWith("ms") {
+        v = s.readN(0, len(s) - 2).toStr().trim().toFloat()
+        return clamp(int(v + 0.5), 0, 120000)
+    }
+    if s.endsWith("s") {
+        v = s.readN(0, len(s) - 1).toStr().trim().toFloat()
+        return clamp(int(v * 1000.0 + 0.5), 0, 120000)
+    }
+    v = s.toFloat()
+    return clamp(int(v * 1000.0 + 0.5), 0, 120000)
+}
+
+func castTapeUnquote(raw: str) -> str {
+    s = raw.trim()
+    if len(s) >= 2 && ((s.startsWith("\"") && s.endsWith("\"")) || (s.startsWith("'") && s.endsWith("'")) || (s.startsWith("`") && s.endsWith("`"))) {
+        inner = s.readN(1, len(s) - 2).toStr()
+        if s.startsWith("\"") {
+            sb = StrBuf()
+            i = 0
+            n = len(inner)
+            while i < n {
+                b = inner.byteAt(i)
+                if b == 92 && i + 1 < n {
+                    nx = inner.byteAt(i + 1)
+                    if nx == 110 { sb.append("\n"); i += 2; continue }
+                    if nx == 114 { sb.append("\r"); i += 2; continue }
+                    if nx == 116 { sb.append("\t"); i += 2; continue }
+                    if nx == 34 || nx == 92 { sb.appendByte(byte(nx)); i += 2; continue }
+                }
+                sb.appendByte(byte(b))
+                i += 1
+            }
+            return sb.str()
+        }
+        return inner
+    }
+    return s
+}
+
+func castIsTapeText(rawText: str, filePath: str) -> bool {
+    if filePath.toLower().endsWith(".tape") { return true }
+    lines = rawText.split("\n")
+    for i in range(len(lines)) {
+        ln = lines[i].trim()
+        if ln == "" || ln.startsWith("#") { continue }
+        if ln.startsWith("Set ") || ln.startsWith("Output ") || ln.startsWith("Type ") || ln.startsWith("Type@") || ln == "Enter" || ln.startsWith("Enter ") || ln.startsWith("Sleep ") || ln.startsWith("Wait ") || ln.startsWith("Wait+") || ln == "Hide" || ln == "Show" || ln.startsWith("Screenshot ") || ln.startsWith("Ctrl+") {
+            return true
+        }
+        return false
+    }
+    return false
+}
+
+func castParseTapeOptions(rawText: str, opts: TapeOptions) -> List<str> {
+    # Parses Set / Output headers into TapeOptions and returns executable tape instruction lines
+    rawLines = rawText.split("\n")
+    cmds = List<str>()
+    for i in range(len(rawLines)) {
+        raw = rawLines[i]
+        if raw.endsWith("\r") { raw = raw.replace("\r", "") }
+        ln = raw.trim()
+        if ln == "" || ln.startsWith("#") { continue }
+        if ln.startsWith("Output ") {
+            outP = castTapeUnquote(ln.readN(7, len(ln) - 7).toStr())
+            if outP != "" { opts.outputs.push(outP) }
+            continue
+        }
+        if ln.startsWith("Set ") {
+            rest = ln.readN(4, len(ln) - 4).toStr().trim()
+            sp = rest.indexOf(" ")
+            if sp > 0 {
+                key = rest.readN(0, sp).toStr().trim().toLower()
+                val = castTapeUnquote(rest.readN(sp + 1, len(rest) - sp - 1).toStr())
+                if key == "fontsize" { v = val.toInt(); if v >= 10 && v <= 48 { opts.fontSize = v } }
+                else if key == "theme" && val != "" { opts.themeName = val }
+                else if key == "windowbar" && val != "" { opts.windowBar = val.toLower() }
+                else if key == "padding" { v = val.toInt(); if v >= 0 && v <= 96 { opts.padding = v } }
+                else if key == "width" { v = val.toInt(); if v >= 20 { opts.cols = v } }
+                else if key == "height" { v = val.toInt(); if v >= 4 { opts.rows = v } }
+                else if key == "typingspeed" { d = castParseTapeDurationMs(val); if d > 0 { opts.typingDelayMs = d } }
+                else if key == "maxidle" { d = castParseTapeDurationMs(val); if d >= 0 { opts.maxIdleMs = d } }
+                else if key == "framerate" { v = val.toInt(); if v >= 5 && v <= 60 { opts.fps = v } }
+                else if key == "title" { opts.title = val }
+                else if key == "shell" { opts.shell = val }
+                else if key == "shadow" { lo = val.toLower(); opts.shadow = (lo == "true" || lo == "1" || lo == "yes") }
+            }
+            continue
+        }
+        cmds.push(ln)
+    }
+    return cmds
+}
+
+func castTapeDrain(h: int, vt: VtScreen, rec: CastRecording, hidden: bool, curMs: int, waitMs: int, maxReads: int) -> int {
+    t = curMs
+    for k in range(maxReads) {
+        chunk = term.ptyRead(h, waitMs)
+        if len(chunk) == 0 { break }
+        vt.feed(chunk)
+        if !hidden {
+            rec.addEvent(t, chunk)
+            t += 12
+        }
+    }
+    return t
+}
+
+func castTapeSyncScreen(vt: VtScreen, rec: CastRecording, curMs: int) -> int {
+    # Emits a clean ANSI snapshot of current VtScreen state when returning from Hide -> Show
+    lines = vt.plainLines()
+    sb = StrBuf()
+    sb.append("\x1b[2J\x1b[H")
+    lastNonEmpty = -1
+    for r in range(len(lines)) {
+        if lines[r] != "" { lastNonEmpty = r }
+    }
+    for r in range(lastNonEmpty + 1) {
+        if r > 0 { sb.append("\r\n") }
+        sb.append(lines[r])
+    }
+    rec.addEvent(curMs, sb.str())
+    return curMs + 20
+}
+
+func castTapeScreenshot(vt: VtScreen, curMs: int, theme: TermTheme, opts: TapeOptions, outPath: str) -> bool {
+    fr = vt.snapshot(curMs)
+    fr.durationMs = 1000
+    one = [fr]
+    lo = outPath.toLower()
+    if lo.endsWith(".png") || lo.endsWith(".apng") {
+        return apngWriteFileStyled(one, theme, opts.title, 2, opts.windowBar, opts.padding, opts.shadow, outPath)
+    }
+    if lo.endsWith(".webp") {
+        return webpWriteFileStyled(one, theme, opts.title, 2, opts.windowBar, opts.padding, opts.shadow, outPath)
+    }
+    return svgWriteFileStyled(one, theme, opts.title, opts.windowBar, opts.padding, opts.shadow, outPath)
+}
+
+func castTapeRepeatCount(ln: str, prefixLen: int) -> int {
+    if len(ln) <= prefixLen { return 1 }
+    v = ln.readN(prefixLen, len(ln) - prefixLen).toStr().trim().toInt()
+    if v <= 0 { return 1 }
+    return clamp(v, 1, 200)
+}
+
+func castRunTape(rawText: str, baseCols: int, baseRows: int, baseTitle: str, baseTheme: TermTheme, outOpts: TapeOptions) -> CastRecording {
+    outOpts.cols = baseCols
+    outOpts.rows = baseRows
+    outOpts.title = baseTitle
+    outOpts.themeName = baseTheme.name
+    outOpts.fontSize = baseTheme.fontSize
+    cmds = castParseTapeOptions(rawText, outOpts)
+
+    effTheme = baseTheme
+    byN = themeByName(outOpts.themeName)
+    if byN.isSome() { effTheme = byN.expect("theme") }
+    effTheme.fontSize = outOpts.fontSize
+
+    rec = CastRecording(outOpts.cols, outOpts.rows, outOpts.title, effTheme)
+    vt = VtScreen(outOpts.cols, outOpts.rows, effTheme)
+
+    sh = outOpts.shell
+    if sh == "" {
+        sh = "/bin/sh"
+        if os.platform() == "windows" { sh = "cmd.exe" }
+    }
+    h = term.ptySpawn("PS1='$ ' " + sh, outOpts.cols, outOpts.rows)
+    if h <= 0 { return rec }
+
+    curMs = 0
+    hidden = false
+    # Drain initial shell prompt cleanly
+    curMs = castTapeDrain(h, vt, rec, true, curMs, 40, 8)
+    if !hidden {
+        curMs = castTapeSyncScreen(vt, rec, curMs)
+    }
+
+    for ci in range(len(cmds)) {
+        ln = cmds[ci]
+        if ln == "Hide" {
+            hidden = true
+            continue
+        }
+        if ln == "Show" {
+            if hidden {
+                curMs = castTapeDrain(h, vt, rec, true, curMs, 30, 8)
+                hidden = false
+                curMs = castTapeSyncScreen(vt, rec, curMs)
+            }
+            continue
+        }
+        if ln.startsWith("Mark ") {
+            ml = castTapeUnquote(ln.readN(5, len(ln) - 5).toStr())
+            if ml != "" { rec.addMarkerEvent(curMs, ml) }
+            continue
+        }
+        if ln.startsWith("Sleep ") {
+            dms = castParseTapeDurationMs(ln.readN(6, len(ln) - 6).toStr())
+            # Wait briefly for any real PTY output while advancing deterministic virtual time
+            realWait = clamp(dms, 20, 250)
+            curMs = castTapeDrain(h, vt, rec, hidden, curMs, realWait, 4)
+            curMs += dms
+            continue
+        }
+        if ln.startsWith("Screenshot ") {
+            sp = castTapeUnquote(ln.readN(11, len(ln) - 11).toStr())
+            curMs = castTapeDrain(h, vt, rec, hidden, curMs, 30, 6)
+            if sp != "" && castTapeScreenshot(vt, curMs, effTheme, outOpts, sp) {
+                outOpts.screenshots.push(sp)
+            }
+            continue
+        }
+        if ln.startsWith("Wait ") || ln.startsWith("Wait+") {
+            # Syntax: Wait /regex/ [timeout] or Wait+Screen /regex/ [timeout]
+            slash1 = ln.indexOf("/")
+            slash2 = -1
+            if slash1 >= 0 {
+                for k in range(slash1 + 1, len(ln)) {
+                    if ln.byteAt(k) == 47 && ln.byteAt(k - 1) != 92 { slash2 = k }
+                }
+            }
+            if slash1 >= 0 && slash2 > slash1 {
+                pat = ln.readN(slash1 + 1, slash2 - slash1 - 1).toStr()
+                timeoutMs = 5000
+                if slash2 + 1 < len(ln) {
+                    tArg = ln.readN(slash2 + 1, len(ln) - slash2 - 1).toStr().trim()
+                    if tArg != "" {
+                        tv = castParseTapeDurationMs(tArg)
+                        if tv > 0 { timeoutMs = tv }
+                    }
+                }
+                rx = regex.compile(pat)
+                t0 = time.nowMs()
+                while true {
+                    screenText = vt.plainLines().join("\n")
+                    if rx.isValid() && rx.findIndex(screenText) >= 0 { break }
+                    if time.nowMs() - t0 >= timeoutMs { break }
+                    chunk = term.ptyRead(h, 25)
+                    if len(chunk) > 0 {
+                        vt.feed(chunk)
+                        if !hidden { rec.addEvent(curMs, chunk); curMs += 20 }
+                    } else {
+                        curMs += 25
+                    }
+                    if !term.ptyAlive(h) { break }
+                }
+            }
+            continue
+        }
+        if ln.startsWith("Type@") || ln.startsWith("Type ") {
+            delay = outOpts.typingDelayMs
+            rest = ""
+            if ln.startsWith("Type@") {
+                sp = ln.indexOf(" ")
+                if sp > 5 {
+                    d = castParseTapeDurationMs(ln.readN(5, sp - 5).toStr())
+                    if d > 0 { delay = d }
+                    rest = ln.readN(sp + 1, len(ln) - sp - 1).toStr()
+                }
+            } else {
+                rest = ln.readN(5, len(ln) - 5).toStr()
+            }
+            text = castTapeUnquote(rest)
+            ti = 0
+            tLen = len(text)
+            while ti < tLen {
+                ulen = vtUtf8Len(text.byteAt(ti))
+                if ulen < 1 || ti + ulen > tLen { ulen = 1 }
+                ch = text.readN(ti, ulen).toStr()
+                term.ptyWrite(h, ch)
+                if !hidden { rec.addInputEvent(curMs, ch) }
+                curMs = castTapeDrain(h, vt, rec, hidden, curMs, 12, 3)
+                if !hidden { curMs += delay }
+                ti += ulen
+            }
+            continue
+        }
+        if ln == "Enter" || ln.startsWith("Enter ") {
+            cnt = castTapeRepeatCount(ln, 5)
+            for k in range(cnt) {
+                term.ptyWrite(h, "\r")
+                if !hidden { rec.addInputEvent(curMs, "\r") }
+                curMs = castTapeDrain(h, vt, rec, hidden, curMs, 40, 12)
+                if !hidden { curMs += 120 }
+            }
+            continue
+        }
+        if ln.startsWith("Ctrl+") && len(ln) >= 6 {
+            keyB = ln.readN(5, 1).toStr().toUpper().byteAt(0)
+            if keyB >= 65 && keyB <= 90 {
+                ctrlStr = chr(keyB - 64)
+                term.ptyWrite(h, ctrlStr)
+                if !hidden { rec.addInputEvent(curMs, ctrlStr) }
+                curMs = castTapeDrain(h, vt, rec, hidden, curMs, 50, 10)
+                if !hidden { curMs += 120 }
+            }
+            continue
+        }
+        if ln == "Tab" || ln.startsWith("Tab ") {
+            for k in range(castTapeRepeatCount(ln, 3)) { term.ptyWrite(h, "\t"); curMs = castTapeDrain(h, vt, rec, hidden, curMs, 20, 4) }
+            continue
+        }
+        if ln == "Backspace" || ln.startsWith("Backspace ") {
+            for k in range(castTapeRepeatCount(ln, 9)) { term.ptyWrite(h, "\x7f"); curMs = castTapeDrain(h, vt, rec, hidden, curMs, 20, 4) }
+            continue
+        }
+        if ln == "Space" || ln.startsWith("Space ") {
+            for k in range(castTapeRepeatCount(ln, 5)) { term.ptyWrite(h, " "); curMs = castTapeDrain(h, vt, rec, hidden, curMs, 15, 3) }
+            continue
+        }
+        if ln == "Escape" {
+            term.ptyWrite(h, "\x1b")
+            curMs = castTapeDrain(h, vt, rec, hidden, curMs, 25, 4)
+            continue
+        }
+        if ln == "Up" || ln.startsWith("Up ") {
+            for k in range(castTapeRepeatCount(ln, 2)) { term.ptyWrite(h, "\x1b[A"); curMs = castTapeDrain(h, vt, rec, hidden, curMs, 20, 4) }
+            continue
+        }
+        if ln == "Down" || ln.startsWith("Down ") {
+            for k in range(castTapeRepeatCount(ln, 4)) { term.ptyWrite(h, "\x1b[B"); curMs = castTapeDrain(h, vt, rec, hidden, curMs, 20, 4) }
+            continue
+        }
+        if ln == "Right" || ln.startsWith("Right ") {
+            for k in range(castTapeRepeatCount(ln, 5)) { term.ptyWrite(h, "\x1b[C"); curMs = castTapeDrain(h, vt, rec, hidden, curMs, 20, 4) }
+            continue
+        }
+        if ln == "Left" || ln.startsWith("Left ") {
+            for k in range(castTapeRepeatCount(ln, 4)) { term.ptyWrite(h, "\x1b[D"); curMs = castTapeDrain(h, vt, rec, hidden, curMs, 20, 4) }
+            continue
+        }
+    }
+
+    if term.ptyAlive(h) {
+        term.ptyWrite(h, "exit\r")
+        curMs = castTapeDrain(h, vt, rec, true, curMs, 30, 8)
+    }
+    term.ptyClose(h)
+    return rec
+}

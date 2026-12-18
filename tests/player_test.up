@@ -194,3 +194,31 @@ test "CastPlayer supports asciicast v2 markers, togglePlay, progress, and increm
     emptyPl = CastPlayer(parseCast(""))
     assertEq(emptyPl.progress(), 0.0)
 }
+
+test "parseCast and CastPlayer support asciicast v3 delta intervals, term object, and comments" {
+    v3 = "# comment header\n" +
+        "{\"version\":3,\"term\":{\"cols\":84,\"rows\":22,\"type\":\"xterm-256color\",\"theme\":{\"name\":\"tokyo-night\",\"bg\":\"#1a1b26\",\"fg\":\"#c0caf5\",\"fontSize\":15}},\"title\":\"v3-native\",\"idle_time_limit\":1.0}\n" +
+        "# comment body\n" +
+        "[0.2,\"o\",\"hello \"]\n" +
+        "[0.3,\"m\",\"Init\"]\n" +
+        "[5.0,\"o\",\"world\\r\\n\"]\n" +
+        "[0.2,\"r\",\"100x28\"]\n" +
+        "[0.3,\"m\",\"Done\"]\n"
+
+    rec = parseCast(v3)
+    assertEq(rec.header.version, 3)
+    assertEq(rec.header.width, 84)
+    assertEq(rec.header.height, 22)
+    assertEq(rec.header.title, "v3-native")
+    assertEq(rec.header.themeBg, "#1a1b26")
+    assertEq(rec.header.fontSize, 15)
+    assertEq(len(rec.events), 5)
+    # Clamped delta accumulation: 0.2, 0.5, 1.5, 1.7, 2.0
+    assertTrue(rec.duration > 1.99 && rec.duration < 2.01)
+    assertEq(castFrameAt(rec, 2.5), "hello world")
+
+    pl = CastPlayer(rec)
+    assertEq(len(pl.markers()), 2)
+    assertTrue(pl.seekToMarker("Done"))
+    assertTrue(pl.currentTime > 1.99 && pl.currentTime < 2.01)
+}

@@ -6,7 +6,10 @@ import path
 import process
 import themeMinimalDark from theme
 import VtScreen from vt
-import CastRecording, castSave, castLoad, castRecordPty, castParseScriptSteps, castRunScripted, castBuildFrames from cast
+import CastRecording, castSave, castLoad from cast
+import castRecordPty from cast_stream
+import castBuildFrames from cast_edit
+import castParseScriptSteps, castRunScripted from cast_script
 
 func vtRmDir(p: str) {
     if os.platform() == "windows" {

@@ -146,3 +146,26 @@ jobs:
           set -euo pipefail
           UP_BIN="$HOME/.local/bin/up" UP_LEAK_STRICT=1 OPT=0 \
             bash scripts/check_leaks.sh src/main.up tests/*.up
+
+  termrec-player:
+    name: Build & Test (termrec-player)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/termrec-player
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "packages/termrec-player/package-lock.json"
+
+      - name: Install, build (ESM/CJS/UMD), and run unit tests
+        run: |
+          npm ci
+          npm run build
+          npm test

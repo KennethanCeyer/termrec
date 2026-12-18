@@ -2,6 +2,7 @@
 
 import crypto
 import TermTheme, rgbToHex, themeResolve256 from theme
+import vtUniUtf8Len, vtUniDecodeCodepoint, vtUniCharWidth from vt_unicode
 
 class VtFrame {
     cols: int
@@ -33,93 +34,9 @@ class VtFrame {
     }
 }
 
-func vtUtf8Len(b0: int) -> int {
-    if b0 < 128 { return 1 }
-    if b0 >= 194 && b0 < 224 { return 2 }
-    if b0 >= 224 && b0 < 240 { return 3 }
-    if b0 >= 240 && b0 < 245 { return 4 }
-    return -1
-}
-
-func vtDecodeCodepoint(g: str) -> int {
-    n = len(g)
-    if n == 0 { return 0 }
-    b0 = g.byteAt(0)
-    if n == 1 || b0 < 128 { return b0 }
-    if n == 2 {
-        return ((b0 & 31) << 6) | (g.byteAt(1) & 63)
-    }
-    if n == 3 {
-        return ((b0 & 15) << 12) | ((g.byteAt(1) & 63) << 6) | (g.byteAt(2) & 63)
-    }
-    return ((b0 & 7) << 18) | ((g.byteAt(1) & 63) << 12) | ((g.byteAt(2) & 63) << 6) | (g.byteAt(3) & 63)
-}
-
-func vtIsZeroWidth(cp: int) -> bool {
-    if cp >= 0x0300 && cp <= 0x036F { return true }
-    if cp >= 0x0483 && cp <= 0x0489 { return true }
-    if cp >= 0x0591 && cp <= 0x05BD { return true }
-    if cp == 0x05BF || cp == 0x05C1 || cp == 0x05C2 || cp == 0x05C4 || cp == 0x05C5 || cp == 0x05C7 { return true }
-    if cp >= 0x0610 && cp <= 0x061A { return true }
-    if cp >= 0x064B && cp <= 0x065F { return true }
-    if cp == 0x0670 { return true }
-    # Hangul Jamo medial vowels and trailing consonants (macOS NFD Korean composition)
-    if cp >= 0x1160 && cp <= 0x11FF { return true }
-    if cp >= 0x1AB0 && cp <= 0x1AFF { return true }
-    if cp >= 0x1DC0 && cp <= 0x1DFF { return true }
-    # Zero-width spaces, joiners (ZWJ/ZWNJ), directional marks, BOM
-    if cp >= 0x200B && cp <= 0x200F { return true }
-    if cp >= 0x202A && cp <= 0x202E { return true }
-    if cp >= 0x2060 && cp <= 0x206F { return true }
-    if cp >= 0x20D0 && cp <= 0x20FF { return true }
-    # Japanese combining dakuten and handakuten (NFD Japanese)
-    if cp >= 0x302A && cp <= 0x302F { return true }
-    if cp == 0x3099 || cp == 0x309A { return true }
-    if cp >= 0xD7B0 && cp <= 0xD7FF { return true }
-    # Variation selectors and combining half marks
-    if cp >= 0xFE00 && cp <= 0xFE0F { return true }
-    if cp >= 0xFE20 && cp <= 0xFE2F { return true }
-    if cp == 0xFEFF { return true }
-    # Emoji skin tone modifiers
-    if cp >= 0x1F3FB && cp <= 0x1F3FF { return true }
-    if cp >= 0xE0100 && cp <= 0xE01EF { return true }
-    return false
-}
-
-func vtIsWideCodepoint(cp: int) -> bool {
-    # Hangul Jamo leading consonants
-    if cp >= 0x1100 && cp <= 0x115F { return true }
-    if cp == 0x231A || cp == 0x231B || cp == 0x2329 || cp == 0x232A { return true }
-    if cp >= 0x23E9 && cp <= 0x23F3 { return true }
-    if cp >= 0x23F8 && cp <= 0x23FA { return true }
-    if cp == 0x26A1 || cp == 0x2705 || cp == 0x2728 || cp == 0x274C || cp == 0x274E { return true }
-    # CJK radicals, punctuation, Hiragana, Katakana, Hangul Compatibility Jamo, CJK ideographs
-    if cp >= 0x2E80 && cp <= 0x303E { return true }
-    if cp >= 0x3040 && cp <= 0x3247 { return true }
-    if cp >= 0x3250 && cp <= 0x4DBF { return true }
-    if cp >= 0x4E00 && cp <= 0xA4CF { return true }
-    if cp >= 0xA960 && cp <= 0xA97F { return true }
-    # Hangul Syllables (U+AC00..U+D7A3)
-    if cp >= 0xAC00 && cp <= 0xD7A3 { return true }
-    if cp >= 0xF900 && cp <= 0xFAFF { return true }
-    if cp >= 0xFE10 && cp <= 0xFE19 { return true }
-    if cp >= 0xFE30 && cp <= 0xFE6F { return true }
-    # Fullwidth ASCII and symbols (excluding halfwidth katakana U+FF61..U+FFDC)
-    if cp >= 0xFF01 && cp <= 0xFF60 { return true }
-    if cp >= 0xFFE0 && cp <= 0xFFE6 { return true }
-    # Regional indicator flags and modern emoji blocks
-    if cp >= 0x1F1E6 && cp <= 0x1F1FF { return true }
-    if cp >= 0x1F300 && cp <= 0x1FAFF { return true }
-    # CJK Extensions B..G
-    if cp >= 0x20000 && cp <= 0x3FFFD { return true }
-    return false
-}
-
-func vtCharWidth(cp: int) -> int {
-    if vtIsZeroWidth(cp) { return 0 }
-    if vtIsWideCodepoint(cp) { return 2 }
-    return 1
-}
+func vtUtf8Len(b0: int) -> int { return vtUniUtf8Len(b0) }
+func vtDecodeCodepoint(g: str) -> int { return vtUniDecodeCodepoint(g) }
+func vtCharWidth(cp: int) -> int { return vtUniCharWidth(cp) }
 
 class VtScreen {
     cols: int
@@ -140,7 +57,6 @@ class VtScreen {
     fgs: List<str>
     bgs: List<str>
     attrs: List<int>
-    # Saved primary buffer when alternate screen (?1049h) is active
     inAlt: bool
     altGlyphs: List<str>
     altFgs: List<str>
@@ -148,15 +64,12 @@ class VtScreen {
     altAttrs: List<int>
     altRow: int
     altCol: int
-    # DECSTBM scroll region (0-based inclusive bounds)
     scrollTop: int
     scrollBottom: int
     # Parser state across chunk boundaries: 0=normal, 1=esc, 2=csi, 3=osc, 4=oscEsc, 5=escSkip1
     pState: int
     escBuf: str
-    # Carry-over buffer for UTF-8 sequences split across PTY read chunks
     utf8Buf: str
-    # Base cell tracking for combining marks, NFD Hangul Jamo, ZWJ emoji, and flag pairs
     hasLastGlyph: bool
     lastRow: int
     lastCol: int
@@ -212,14 +125,29 @@ class VtScreen {
         this.lastWasFlag = false
     }
 
+    func saveCursor() {
+        this.savedRow = this.curRow
+        this.savedCol = this.curCol
+        this.savedFg = this.fg
+        this.savedBg = this.bg
+        this.savedAttr = this.attr
+    }
+
+    func restoreCursor() {
+        this.curRow = clamp(this.savedRow, 0, this.rows - 1)
+        this.curCol = clamp(this.savedCol, 0, this.cols - 1)
+        this.fg = this.savedFg
+        this.bg = this.savedBg
+        this.attr = this.savedAttr
+        this.resetLastGlyph()
+    }
+
     func clearWideConflict(row: int, col: int) {
         if row < 0 || row >= this.rows || col < 0 || col >= this.cols { return }
         idx = row * this.cols + col
         if this.glyphs[idx] == "" {
             this.glyphs[idx] = " "
-            if col > 0 {
-                this.glyphs[idx - 1] = " "
-            }
+            if col > 0 { this.glyphs[idx - 1] = " " }
         } else if col + 1 < this.cols && this.glyphs[idx + 1] == "" {
             this.glyphs[idx] = " "
             this.glyphs[idx + 1] = " "
@@ -246,19 +174,26 @@ class VtScreen {
         }
     }
 
+    func copyRow(srcRow: int, dstRow: int) {
+        c = this.cols
+        srcBase = srcRow * c
+        dstBase = dstRow * c
+        for col in range(c) {
+            this.glyphs[dstBase + col] = this.glyphs[srcBase + col]
+            this.fgs[dstBase + col] = this.fgs[srcBase + col]
+            this.bgs[dstBase + col] = this.bgs[srcBase + col]
+            this.attrs[dstBase + col] = this.attrs[srcBase + col]
+        }
+    }
+
     func scrollUp() {
         c = this.cols
         top = clamp(this.scrollTop, 0, this.rows - 1)
         bot = clamp(this.scrollBottom, top, this.rows - 1)
-        startIdx = top * c
-        endIdx = bot * c
-        for i in range(startIdx, endIdx) {
-            this.glyphs[i] = this.glyphs[i + c]
-            this.fgs[i] = this.fgs[i + c]
-            this.bgs[i] = this.bgs[i + c]
-            this.attrs[i] = this.attrs[i + c]
+        for row in range(top, bot) {
+            this.copyRow(row + 1, row)
         }
-        this.clearRange(endIdx, endIdx + c)
+        this.clearRange(bot * c, (bot + 1) * c)
         if this.hasLastGlyph && this.lastRow >= top && this.lastRow <= bot {
             this.lastRow -= 1
             if this.lastRow < top { this.resetLastGlyph() }
@@ -271,14 +206,7 @@ class VtScreen {
         bot = clamp(this.scrollBottom, top, this.rows - 1)
         row = bot
         while row > top {
-            dstBase = row * c
-            srcBase = (row - 1) * c
-            for col in range(c) {
-                this.glyphs[dstBase + col] = this.glyphs[srcBase + col]
-                this.fgs[dstBase + col] = this.fgs[srcBase + col]
-                this.bgs[dstBase + col] = this.bgs[srcBase + col]
-                this.attrs[dstBase + col] = this.attrs[srcBase + col]
-            }
+            this.copyRow(row - 1, row)
             row -= 1
         }
         this.clearRange(top * c, (top + 1) * c)
@@ -296,18 +224,10 @@ class VtScreen {
         if this.curRow < this.scrollTop || this.curRow > bot { return }
         row = bot
         while row >= this.curRow + n {
-            dstBase = row * c
-            srcBase = (row - n) * c
-            for col in range(c) {
-                this.glyphs[dstBase + col] = this.glyphs[srcBase + col]
-                this.fgs[dstBase + col] = this.fgs[srcBase + col]
-                this.bgs[dstBase + col] = this.bgs[srcBase + col]
-                this.attrs[dstBase + col] = this.attrs[srcBase + col]
-            }
+            this.copyRow(row - n, row)
             row -= 1
         }
-        endRow = this.curRow + n
-        if endRow > bot + 1 { endRow = bot + 1 }
+        endRow = min(this.curRow + n, bot + 1)
         this.clearRange(this.curRow * c, endRow * c)
         this.curCol = 0
         this.resetLastGlyph()
@@ -320,17 +240,9 @@ class VtScreen {
         bot = clamp(this.scrollBottom, 0, this.rows - 1)
         if this.curRow < this.scrollTop || this.curRow > bot { return }
         for row in range(this.curRow, bot + 1 - n) {
-            dstBase = row * c
-            srcBase = (row + n) * c
-            for col in range(c) {
-                this.glyphs[dstBase + col] = this.glyphs[srcBase + col]
-                this.fgs[dstBase + col] = this.fgs[srcBase + col]
-                this.bgs[dstBase + col] = this.bgs[srcBase + col]
-                this.attrs[dstBase + col] = this.attrs[srcBase + col]
-            }
+            this.copyRow(row + n, row)
         }
-        startRow = bot + 1 - n
-        if startRow < this.curRow { startRow = this.curRow }
+        startRow = max(this.curRow, bot + 1 - n)
         this.clearRange(startRow * c, (bot + 1) * c)
         this.curCol = 0
         this.resetLastGlyph()
@@ -342,9 +254,7 @@ class VtScreen {
         c = this.cols
         col = clamp(this.curCol, 0, c - 1)
         this.clearWideConflict(this.curRow, col)
-        if col + n < c {
-            this.clearWideConflict(this.curRow, col + n)
-        }
+        if col + n < c { this.clearWideConflict(this.curRow, col + n) }
         base = this.curRow * c
         if n >= c - col {
             this.clearRange(base + col, base + c)
@@ -381,10 +291,8 @@ class VtScreen {
             this.attrs[base + i] = this.attrs[base + i - n]
             i -= 1
         }
-        # Ensure we do not leave half of a wide glyph clipped at right margin
         if this.glyphs[base + c - 1] != "" && this.glyphs[base + c - 1] != " " {
-            cpLast = vtDecodeCodepoint(this.glyphs[base + c - 1])
-            if vtCharWidth(cpLast) == 2 {
+            if vtCharWidth(vtDecodeCodepoint(this.glyphs[base + c - 1])) == 2 {
                 this.glyphs[base + c - 1] = " "
             }
         }
@@ -397,41 +305,42 @@ class VtScreen {
         if n <= 0 { n = 1 }
         c = this.cols
         col = clamp(this.curCol, 0, c - 1)
-        endCol = col + n
-        if endCol > c { endCol = c }
+        endCol = min(col + n, c)
         base = this.curRow * c
         this.clearRange(base + col, base + endCol)
         this.resetLastGlyph()
     }
 
+    func resizeGrid(oldG: List<str>, oldF: List<str>, oldB: List<str>, oldA: List<int>, oldC: int, oldR: int, nc: int, nr: int, outG: List<str>, outF: List<str>, outB: List<str>, outA: List<int>) {
+        copyR = min(oldR, nr)
+        copyC = min(oldC, nc)
+        for r in range(copyR) {
+            for col in range(copyC) {
+                src = r * oldC + col
+                dst = r * nc + col
+                outG[dst] = oldG[src]
+                outF[dst] = oldF[src]
+                outB[dst] = oldB[src]
+                outA[dst] = oldA[src]
+            }
+            if copyC < oldC && copyC > 0 && oldG[r * oldC + copyC] == "" {
+                outG[r * nc + copyC - 1] = " "
+            }
+        }
+    }
+
     func resize(newCols: int, newRows: int) {
-        nc = newCols
-        nr = newRows
-        if nc < 10 { nc = 10 }
-        if nr < 4 { nr = 4 }
+        nc = max(10, newCols)
+        nr = max(4, newRows)
         if nc == this.cols && nr == this.rows { return }
         tot = nc * nr
         ng = listFill(tot, " ")
         nf = listFill(tot, "")
         nb = listFill(tot, "")
         na = listFill(tot, 0)
-        copyR = min(this.rows, nr)
-        copyC = min(this.cols, nc)
-        for r in range(copyR) {
-            for col in range(copyC) {
-                src = r * this.cols + col
-                dst = r * nc + col
-                ng[dst] = this.glyphs[src]
-                nf[dst] = this.fgs[src]
-                nb[dst] = this.bgs[src]
-                na[dst] = this.attrs[src]
-            }
-            if copyC < this.cols && copyC > 0 && this.glyphs[r * this.cols + copyC] == "" {
-                ng[r * nc + copyC - 1] = " "
-            }
-        }
         prevCols = this.cols
         prevRows = this.rows
+        this.resizeGrid(this.glyphs, this.fgs, this.bgs, this.attrs, prevCols, prevRows, nc, nr, ng, nf, nb, na)
         this.cols = nc
         this.rows = nr
         this.glyphs = ng
@@ -443,21 +352,7 @@ class VtScreen {
             af = listFill(tot, "")
             ab = listFill(tot, "")
             aa = listFill(tot, 0)
-            arMax = min(prevRows, nr)
-            acMax = min(prevCols, nc)
-            for ar in range(arMax) {
-                for ac in range(acMax) {
-                    asrc = ar * prevCols + ac
-                    adst = ar * nc + ac
-                    ag[adst] = this.altGlyphs[asrc]
-                    af[adst] = this.altFgs[asrc]
-                    ab[adst] = this.altBgs[asrc]
-                    aa[adst] = this.altAttrs[asrc]
-                }
-                if acMax < prevCols && acMax > 0 && this.altGlyphs[ar * prevCols + acMax] == "" {
-                    ag[ar * nc + acMax - 1] = " "
-                }
-            }
+            this.resizeGrid(this.altGlyphs, this.altFgs, this.altBgs, this.altAttrs, prevCols, prevRows, nc, nr, ag, af, ab, aa)
             this.altGlyphs = ag
             this.altFgs = af
             this.altBgs = ab
@@ -528,7 +423,6 @@ class VtScreen {
             this.lineFeed()
         }
         if wide && this.curCol + 1 >= this.cols {
-            # Clear trailing single cell before wrapping wide character to next row
             this.clearWideConflict(this.curRow, this.curCol)
             this.glyphs[this.curRow * this.cols + this.curCol] = " "
             this.curCol = 0
@@ -559,6 +453,22 @@ class VtScreen {
         }
     }
 
+    func applySgrColon(p: str) {
+        sub = p.split(":")
+        if len(sub) < 3 { return }
+        sc = sub[0].trim().toInt()
+        mode = sub[1].trim().toInt()
+        if (sc == 38 || sc == 48) && mode == 5 {
+            resolved = themeResolve256(this.theme, sub[2].trim().toInt())
+            if sc == 38 { this.fg = resolved } else { this.bg = resolved }
+        } else if (sc == 38 || sc == 48) && mode == 2 && len(sub) >= 5 {
+            off = 2
+            if len(sub) >= 6 { off = 3 }
+            resolved = rgbToHex(sub[off].trim().toInt(), sub[off + 1].trim().toInt(), sub[off + 2].trim().toInt())
+            if sc == 38 { this.fg = resolved } else { this.bg = resolved }
+        }
+    }
+
     func applySgr(paramStr: str) {
         if paramStr == "" {
             this.fg = ""
@@ -571,65 +481,31 @@ class VtScreen {
         while i < len(parts) {
             p = parts[i].trim()
             if p.contains(":") {
-                # ITU T.416 colon-separated SGR truecolor / 256-color (e.g. 38:2::R:G:B, 38:2:R:G:B, 38:5:N)
-                sub = p.split(":")
-                if len(sub) >= 3 {
-                    sc = sub[0].trim().toInt()
-                    mode = sub[1].trim().toInt()
-                    if (sc == 38 || sc == 48) && mode == 5 {
-                        resolved = themeResolve256(this.theme, sub[2].trim().toInt())
-                        if sc == 38 { this.fg = resolved } else { this.bg = resolved }
-                    } else if (sc == 38 || sc == 48) && mode == 2 && len(sub) >= 5 {
-                        off = 2
-                        if len(sub) >= 6 { off = 3 }
-                        resolved = rgbToHex(sub[off].trim().toInt(), sub[off + 1].trim().toInt(), sub[off + 2].trim().toInt())
-                        if sc == 38 { this.fg = resolved } else { this.bg = resolved }
-                    }
-                }
+                this.applySgrColon(p)
                 i += 1
                 continue
             }
             code = 0
             if p != "" { code = p.toInt() }
-            if code == 0 {
-                this.fg = ""
-                this.bg = ""
-                this.attr = 0
-            } else if code == 1 {
-                this.attr = this.attr | 1
-            } else if code == 2 {
-                this.attr = this.attr | 2
-            } else if code == 3 {
-                this.attr = this.attr | 4
-            } else if code == 4 {
-                this.attr = this.attr | 8
-            } else if code == 7 {
-                this.attr = this.attr | 16
-            } else if code == 9 {
-                this.attr = this.attr | 32
-            } else if code == 22 {
-                this.attr = this.attr & (~3)
-            } else if code == 23 {
-                this.attr = this.attr & (~4)
-            } else if code == 24 {
-                this.attr = this.attr & (~8)
-            } else if code == 27 {
-                this.attr = this.attr & (~16)
-            } else if code == 29 {
-                this.attr = this.attr & (~32)
-            } else if code >= 30 && code <= 37 {
-                this.fg = themeResolve256(this.theme, code - 30)
-            } else if code == 39 {
-                this.fg = ""
-            } else if code >= 40 && code <= 47 {
-                this.bg = themeResolve256(this.theme, code - 40)
-            } else if code == 49 {
-                this.bg = ""
-            } else if code >= 90 && code <= 97 {
-                this.fg = themeResolve256(this.theme, code - 90 + 8)
-            } else if code >= 100 && code <= 107 {
-                this.bg = themeResolve256(this.theme, code - 100 + 8)
-            } else if code == 38 && i + 2 < len(parts) && parts[i + 1].trim() == "5" {
+            if code == 0 { this.fg = ""; this.bg = ""; this.attr = 0 }
+            else if code == 1 { this.attr = this.attr | 1 }
+            else if code == 2 { this.attr = this.attr | 2 }
+            else if code == 3 { this.attr = this.attr | 4 }
+            else if code == 4 { this.attr = this.attr | 8 }
+            else if code == 7 { this.attr = this.attr | 16 }
+            else if code == 9 { this.attr = this.attr | 32 }
+            else if code == 22 { this.attr = this.attr & (~3) }
+            else if code == 23 { this.attr = this.attr & (~4) }
+            else if code == 24 { this.attr = this.attr & (~8) }
+            else if code == 27 { this.attr = this.attr & (~16) }
+            else if code == 29 { this.attr = this.attr & (~32) }
+            else if code >= 30 && code <= 37 { this.fg = themeResolve256(this.theme, code - 30) }
+            else if code == 39 { this.fg = "" }
+            else if code >= 40 && code <= 47 { this.bg = themeResolve256(this.theme, code - 40) }
+            else if code == 49 { this.bg = "" }
+            else if code >= 90 && code <= 97 { this.fg = themeResolve256(this.theme, code - 90 + 8) }
+            else if code >= 100 && code <= 107 { this.bg = themeResolve256(this.theme, code - 100 + 8) }
+            else if code == 38 && i + 2 < len(parts) && parts[i + 1].trim() == "5" {
                 this.fg = themeResolve256(this.theme, parts[i + 2].trim().toInt())
                 i += 2
             } else if code == 38 && i + 4 < len(parts) && parts[i + 1].trim() == "2" {
@@ -646,33 +522,20 @@ class VtScreen {
         }
     }
 
-    func handleCsi(body: str, finByte: int) {
-        isPriv = body.startsWith("?")
-        clean = body
-        if isPriv { clean = body.readN(1, len(body) - 1).toStr() }
-
-        # Private modes (?25l, ?25h, ?1049h, ?1049l)
-        if isPriv && (finByte == 104 || finByte == 108) {
-            en = finByte == 104
-            parts = clean.split(";")
-            for i in range(len(parts)) {
-                m = parts[i].trim().toInt()
-                if m == 25 { this.cursorVisible = en }
-                else if m == 1049 || m == 1047 || m == 47 {
-                    if en { this.enterAltScreen() }
-                    else { this.leaveAltScreen() }
-                }
+    func handleCsiPrivateMode(clean: str, enable: bool) {
+        parts = clean.split(";")
+        for i in range(len(parts)) {
+            m = parts[i].trim().toInt()
+            if m == 25 { this.cursorVisible = enable }
+            else if m == 1049 || m == 1047 || m == 47 {
+                if enable { this.enterAltScreen() }
+                else { this.leaveAltScreen() }
             }
-            return
         }
+    }
 
-        if finByte == 109 {
-            # 'm' SGR
-            this.applySgr(clean)
-            return
-        }
+    func handleCsiCursor(clean: str, n: int, finByte: int) -> bool {
         if finByte == 72 || finByte == 102 {
-            # 'H' / 'f' cursor position
             row = 1
             col = 1
             if clean != "" {
@@ -683,68 +546,21 @@ class VtScreen {
             this.curRow = clamp(row - 1, 0, this.rows - 1)
             this.curCol = clamp(col - 1, 0, this.cols - 1)
             this.resetLastGlyph()
-            return
+            return true
         }
-        n = 1
-        if clean != "" {
-            v = clean.toInt()
-            if v > 0 { n = v }
-        }
-        if finByte == 65 { this.curRow = clamp(this.curRow - n, 0, this.rows - 1); this.resetLastGlyph(); return }
-        if finByte == 66 { this.curRow = clamp(this.curRow + n, 0, this.rows - 1); this.resetLastGlyph(); return }
-        if finByte == 67 { this.curCol = clamp(this.curCol + n, 0, this.cols - 1); this.resetLastGlyph(); return }
-        if finByte == 68 { this.curCol = clamp(this.curCol - n, 0, this.cols - 1); this.resetLastGlyph(); return }
-        if finByte == 71 || finByte == 96 { this.curCol = clamp(n - 1, 0, this.cols - 1); this.resetLastGlyph(); return }
-        if finByte == 100 { this.curRow = clamp(n - 1, 0, this.rows - 1); this.resetLastGlyph(); return }
-        if finByte == 69 {
-            this.curRow = clamp(this.curRow + n, 0, this.rows - 1)
-            this.curCol = 0
-            this.resetLastGlyph()
-            return
-        }
-        if finByte == 70 {
-            this.curRow = clamp(this.curRow - n, 0, this.rows - 1)
-            this.curCol = 0
-            this.resetLastGlyph()
-            return
-        }
-        if finByte == 80 {
-            # 'P' DCH - Delete Characters (used heavily by readline/ZLE for CJK/Hangul edits)
-            this.deleteChars(n)
-            return
-        }
-        if finByte == 64 {
-            # '@' ICH - Insert Blank Characters
-            this.insertChars(n)
-            return
-        }
-        if finByte == 88 {
-            # 'X' ECH - Erase Characters
-            this.eraseChars(n)
-            return
-        }
-        if finByte == 76 {
-            # 'L' IL - Insert Lines
-            this.insertLines(n)
-            return
-        }
-        if finByte == 77 {
-            # 'M' DL - Delete Lines
-            this.deleteLines(n)
-            return
-        }
-        if finByte == 83 {
-            # 'S' SU - Scroll Up
-            for k in range(n) { this.scrollUp() }
-            return
-        }
-        if finByte == 84 {
-            # 'T' SD - Scroll Down
-            for k in range(n) { this.scrollDown() }
-            return
-        }
+        if finByte == 65 { this.curRow = clamp(this.curRow - n, 0, this.rows - 1); this.resetLastGlyph(); return true }
+        if finByte == 66 { this.curRow = clamp(this.curRow + n, 0, this.rows - 1); this.resetLastGlyph(); return true }
+        if finByte == 67 { this.curCol = clamp(this.curCol + n, 0, this.cols - 1); this.resetLastGlyph(); return true }
+        if finByte == 68 { this.curCol = clamp(this.curCol - n, 0, this.cols - 1); this.resetLastGlyph(); return true }
+        if finByte == 71 || finByte == 96 { this.curCol = clamp(n - 1, 0, this.cols - 1); this.resetLastGlyph(); return true }
+        if finByte == 100 { this.curRow = clamp(n - 1, 0, this.rows - 1); this.resetLastGlyph(); return true }
+        if finByte == 69 { this.curRow = clamp(this.curRow + n, 0, this.rows - 1); this.curCol = 0; this.resetLastGlyph(); return true }
+        if finByte == 70 { this.curRow = clamp(this.curRow - n, 0, this.rows - 1); this.curCol = 0; this.resetLastGlyph(); return true }
+        return false
+    }
+
+    func handleCsiErase(clean: str, finByte: int) -> bool {
         if finByte == 74 {
-            # 'J' erase display
             mode = 0
             if clean != "" { mode = clean.toInt() }
             colC = clamp(this.curCol, 0, this.cols - 1)
@@ -754,10 +570,9 @@ class VtScreen {
             else if mode == 1 { this.clearRange(0, cur + 1) }
             else { this.clearRange(cur, tot) }
             this.resetLastGlyph()
-            return
+            return true
         }
         if finByte == 75 {
-            # 'K' erase line
             mode = 0
             if clean != "" { mode = clean.toInt() }
             ls = this.curRow * this.cols
@@ -768,46 +583,146 @@ class VtScreen {
             else if mode == 1 { this.clearRange(ls, cur + 1) }
             else { this.clearRange(cur, le) }
             this.resetLastGlyph()
+            return true
+        }
+        return false
+    }
+
+    func handleCsiScrollRegion(clean: str) {
+        top = 1
+        bot = this.rows
+        if clean != "" {
+            parts = clean.split(";")
+            if len(parts) >= 1 && parts[0].trim() != "" { top = parts[0].trim().toInt() }
+            if len(parts) >= 2 && parts[1].trim() != "" { bot = parts[1].trim().toInt() }
+        }
+        top0 = clamp(top - 1, 0, this.rows - 1)
+        bot0 = clamp(bot - 1, 0, this.rows - 1)
+        if top0 < bot0 {
+            this.scrollTop = top0
+            this.scrollBottom = bot0
+        } else {
+            this.scrollTop = 0
+            this.scrollBottom = this.rows - 1
+        }
+        this.curRow = 0
+        this.curCol = 0
+        this.resetLastGlyph()
+    }
+
+    func handleCsi(body: str, finByte: int) {
+        isPriv = body.startsWith("?")
+        clean = body
+        if isPriv { clean = body.readN(1, len(body) - 1).toStr() }
+
+        if isPriv && (finByte == 104 || finByte == 108) {
+            this.handleCsiPrivateMode(clean, finByte == 104)
             return
         }
-        if finByte == 114 && !isPriv {
-            # 'r' DECSTBM - Set Top and Bottom Margins (scroll region)
-            top = 1
-            bot = this.rows
-            if clean != "" {
-                parts = clean.split(";")
-                if len(parts) >= 1 && parts[0].trim() != "" { top = parts[0].trim().toInt() }
-                if len(parts) >= 2 && parts[1].trim() != "" { bot = parts[1].trim().toInt() }
+        if finByte == 109 { this.applySgr(clean); return }
+        n = 1
+        if clean != "" {
+            v = clean.toInt()
+            if v > 0 { n = v }
+        }
+        if this.handleCsiCursor(clean, n, finByte) { return }
+        if this.handleCsiErase(clean, finByte) { return }
+        if finByte == 80 { this.deleteChars(n); return }
+        if finByte == 64 { this.insertChars(n); return }
+        if finByte == 88 { this.eraseChars(n); return }
+        if finByte == 76 { this.insertLines(n); return }
+        if finByte == 77 { this.deleteLines(n); return }
+        if finByte == 83 { for k in range(n) { this.scrollUp() }; return }
+        if finByte == 84 { for k in range(n) { this.scrollDown() }; return }
+        if finByte == 114 && !isPriv { this.handleCsiScrollRegion(clean); return }
+        if finByte == 115 { this.saveCursor(); return }
+        if finByte == 117 { this.restoreCursor() }
+    }
+
+    func feedControlByte(b: int) -> bool {
+        if b == 27 {
+            this.pState = 1
+            this.escBuf = ""
+            return true
+        }
+        if b == 13 { this.curCol = 0; this.resetLastGlyph(); return true }
+        if b == 10 { this.lineFeed(); this.resetLastGlyph(); return true }
+        if b == 8 {
+            if this.curCol > 0 { this.curCol -= 1 }
+            this.resetLastGlyph()
+            return true
+        }
+        if b == 9 {
+            nextTab = min(((this.curCol // 8) + 1) * 8, this.cols - 1)
+            this.curCol = nextTab
+            this.resetLastGlyph()
+            return true
+        }
+        return b < 32 || b == 127
+    }
+
+    func feedUtf8(data: str, i: int, n: int) -> int {
+        b = data.byteAt(i)
+        ulen = vtUtf8Len(b)
+        if ulen < 0 { return 1 }
+        if i + ulen > n {
+            remOk = true
+            for k in range(i + 1, n) {
+                cb = data.byteAt(k)
+                if cb < 128 || cb >= 192 { remOk = false; break }
             }
-            top0 = clamp(top - 1, 0, this.rows - 1)
-            bot0 = clamp(bot - 1, 0, this.rows - 1)
-            if top0 < bot0 {
-                this.scrollTop = top0
-                this.scrollBottom = bot0
-            } else {
-                this.scrollTop = 0
-                this.scrollBottom = this.rows - 1
+            if remOk {
+                this.utf8Buf = data.readN(i, n - i).toStr()
+                return n - i
             }
+            return 1
+        }
+        for k in range(1, ulen) {
+            cb = data.byteAt(i + k)
+            if cb < 128 || cb >= 192 { return 1 }
+        }
+        g = data.readN(i, ulen).toStr()
+        cp = vtDecodeCodepoint(g)
+        w = vtCharWidth(cp)
+        if w == 0 {
+            this.appendCombining(g, cp == 0x200D)
+        } else if this.lastWasZwj && this.hasLastGlyph {
+            this.appendCombining(g, false)
+        } else if this.lastWasFlag && cp >= 0x1F1E6 && cp <= 0x1F1FF && this.hasLastGlyph {
+            this.appendCombining(g, false)
+            this.lastWasFlag = false
+        } else {
+            this.putGlyph(g, w == 2, cp >= 0x1F1E6 && cp <= 0x1F1FF)
+        }
+        return ulen
+    }
+
+    func feedEscapeByte(b: int) {
+        if b == 91 { this.pState = 2; this.escBuf = "" }
+        else if b == 93 { this.pState = 3; this.escBuf = "" }
+        else if b == 40 || b == 41 || b == 42 || b == 43 { this.pState = 5 }
+        else if b == 55 { this.saveCursor(); this.pState = 0 }
+        else if b == 56 { this.restoreCursor(); this.pState = 0 }
+        else if b == 77 {
+            if this.curRow == this.scrollTop { this.scrollDown() }
+            else if this.curRow > 0 { this.curRow -= 1 }
+            this.resetLastGlyph()
+            this.pState = 0
+        } else if b == 99 {
+            this.fg = ""
+            this.bg = ""
+            this.attr = 0
             this.curRow = 0
             this.curCol = 0
+            this.cursorVisible = true
+            this.inAlt = false
+            this.scrollTop = 0
+            this.scrollBottom = this.rows - 1
+            this.clearRange(0, this.cols * this.rows)
             this.resetLastGlyph()
-            return
-        }
-        if finByte == 115 {
-            this.savedRow = this.curRow
-            this.savedCol = this.curCol
-            this.savedFg = this.fg
-            this.savedBg = this.bg
-            this.savedAttr = this.attr
-            return
-        }
-        if finByte == 117 {
-            this.curRow = clamp(this.savedRow, 0, this.rows - 1)
-            this.curCol = clamp(this.savedCol, 0, this.cols - 1)
-            this.fg = this.savedFg
-            this.bg = this.savedBg
-            this.attr = this.savedAttr
-            this.resetLastGlyph()
+            this.pState = 0
+        } else {
+            this.pState = 0
         }
     }
 
@@ -822,152 +737,12 @@ class VtScreen {
         while i < n {
             b = data.byteAt(i)
             if this.pState == 0 {
-                if b == 27 {
-                    this.pState = 1
-                    this.escBuf = ""
-                    i += 1
-                    continue
-                }
-                if b == 13 {
-                    this.curCol = 0
-                    this.resetLastGlyph()
-                    i += 1
-                    continue
-                }
-                if b == 10 {
-                    this.lineFeed()
-                    this.resetLastGlyph()
-                    i += 1
-                    continue
-                }
-                if b == 8 {
-                    if this.curCol > 0 { this.curCol -= 1 }
-                    this.resetLastGlyph()
-                    i += 1
-                    continue
-                }
-                if b == 9 {
-                    nextTab = ((this.curCol // 8) + 1) * 8
-                    if nextTab >= this.cols { nextTab = this.cols - 1 }
-                    this.curCol = nextTab
-                    this.resetLastGlyph()
-                    i += 1
-                    continue
-                }
-                if b < 32 || b == 127 {
-                    i += 1
-                    continue
-                }
-                if b < 128 {
-                    this.putGlyph(chr(b), false, false)
-                    i += 1
-                    continue
-                }
-                ulen = vtUtf8Len(b)
-                if ulen < 0 {
-                    # Skip orphan continuation byte or invalid UTF-8 lead byte
-                    i += 1
-                    continue
-                }
-                if i + ulen > n {
-                    # Verify remaining trailing bytes are valid continuation bytes before buffering
-                    remOk = true
-                    for k in range(i + 1, n) {
-                        cb = data.byteAt(k)
-                        if cb < 128 || cb >= 192 {
-                            remOk = false
-                            break
-                        }
-                    }
-                    if remOk {
-                        this.utf8Buf = data.readN(i, n - i).toStr()
-                        break
-                    }
-                    i += 1
-                    continue
-                }
-                seqOk = true
-                for k in range(1, ulen) {
-                    cb = data.byteAt(i + k)
-                    if cb < 128 || cb >= 192 {
-                        seqOk = false
-                        break
-                    }
-                }
-                if !seqOk {
-                    i += 1
-                    continue
-                }
-                g = data.readN(i, ulen).toStr()
-                cp = vtDecodeCodepoint(g)
-                w = vtCharWidth(cp)
-                if w == 0 {
-                    this.appendCombining(g, cp == 0x200D)
-                } else if this.lastWasZwj && this.hasLastGlyph {
-                    this.appendCombining(g, false)
-                } else if this.lastWasFlag && cp >= 0x1F1E6 && cp <= 0x1F1FF && this.hasLastGlyph {
-                    this.appendCombining(g, false)
-                    this.lastWasFlag = false
-                } else {
-                    isFlag = cp >= 0x1F1E6 && cp <= 0x1F1FF
-                    this.putGlyph(g, w == 2, isFlag)
-                }
-                i += ulen
+                if this.feedControlByte(b) { i += 1; continue }
+                if b < 128 { this.putGlyph(chr(b), false, false); i += 1; continue }
+                i += this.feedUtf8(data, i, n)
                 continue
             }
-            if this.pState == 1 {
-                if b == 91 {
-                    this.pState = 2
-                    this.escBuf = ""
-                } else if b == 93 {
-                    this.pState = 3
-                    this.escBuf = ""
-                } else if b == 40 || b == 41 || b == 42 || b == 43 {
-                    # Charset designation ESC ( B -> skip next byte (safe across chunk boundaries)
-                    this.pState = 5
-                } else if b == 55 {
-                    # ESC 7 (DECSC)
-                    this.savedRow = this.curRow
-                    this.savedCol = this.curCol
-                    this.savedFg = this.fg
-                    this.savedBg = this.bg
-                    this.savedAttr = this.attr
-                    this.pState = 0
-                } else if b == 56 {
-                    # ESC 8 (DECRC)
-                    this.curRow = clamp(this.savedRow, 0, this.rows - 1)
-                    this.curCol = clamp(this.savedCol, 0, this.cols - 1)
-                    this.fg = this.savedFg
-                    this.bg = this.savedBg
-                    this.attr = this.savedAttr
-                    this.resetLastGlyph()
-                    this.pState = 0
-                } else if b == 77 {
-                    # ESC M (Reverse Index)
-                    if this.curRow == this.scrollTop { this.scrollDown() }
-                    else if this.curRow > 0 { this.curRow -= 1 }
-                    this.resetLastGlyph()
-                    this.pState = 0
-                } else if b == 99 {
-                    # ESC c (RIS - Full reset)
-                    this.fg = ""
-                    this.bg = ""
-                    this.attr = 0
-                    this.curRow = 0
-                    this.curCol = 0
-                    this.cursorVisible = true
-                    this.inAlt = false
-                    this.scrollTop = 0
-                    this.scrollBottom = this.rows - 1
-                    this.clearRange(0, this.cols * this.rows)
-                    this.resetLastGlyph()
-                    this.pState = 0
-                } else {
-                    this.pState = 0
-                }
-                i += 1
-                continue
-            }
+            if this.pState == 1 { this.feedEscapeByte(b); i += 1; continue }
             if this.pState == 2 {
                 if b >= 64 && b <= 126 {
                     this.handleCsi(this.escBuf, b)
@@ -980,24 +755,13 @@ class VtScreen {
                 continue
             }
             if this.pState == 3 {
-                if b == 7 {
-                    this.pState = 0
-                } else if b == 27 {
-                    this.pState = 4
-                }
+                if b == 7 { this.pState = 0 }
+                else if b == 27 { this.pState = 4 }
                 i += 1
                 continue
             }
-            if this.pState == 4 {
-                this.pState = 0
-                i += 1
-                continue
-            }
-            if this.pState == 5 {
-                this.pState = 0
-                i += 1
-                continue
-            }
+            this.pState = 0
+            i += 1
         }
     }
 
@@ -1025,15 +789,9 @@ class VtScreen {
             fg = this.fgs[i]
             if fg != "" { sb.append(fg) }
             bg = this.bgs[i]
-            if bg != "" {
-                sb.appendByte(byte(2))
-                sb.append(bg)
-            }
+            if bg != "" { sb.appendByte(byte(2)); sb.append(bg) }
             at = this.attrs[i]
-            if at != 0 {
-                sb.appendByte(byte(1))
-                sb.appendByte(byte(64 + (at & 63)))
-            }
+            if at != 0 { sb.appendByte(byte(1)); sb.appendByte(byte(64 + (at & 63))) }
         }
         dig = crypto.sha256(sb.str())
         return VtFrame(

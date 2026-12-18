@@ -1,553 +1,59 @@
-# Minimal CLI dispatcher for termrec (`record`/`rec`, `render`, `mark`, `detect`, `themes`, `inspect`, `completion`, `upgrade`, `help`, `version`)
+# Main CLI dispatcher for termrec (`record`/`rec`, `render`, `edit`, `mark`, `detect`, `themes`, `inspect`, `completion`, `upgrade`, `help`, `version`)
 
 import os
 import file
 import path
-import time
 import io
 import term
 import TermTheme, themeDetect, themeByName, themeBuiltinNames from theme
-import CastEvent, CastRecording, castSave, castLoad, castRecordSession, castParseScriptSteps, castRunScripted, castBuildFrames, castTrim, castParseMarkerSpec, castValidateRedactPatterns, castRedactRecording, castCountRedactions from cast
+import CastRecording, castSave, castSaveVersion, castLoad from cast
+import castRecordSession from cast_stream
+import TapeOptions, castParseScriptSteps, castRunScripted, castIsTapeText, castRunTape from cast_script
+import castParseMarkerSpec from cast_edit
+import castValidateRedactPatterns, castRedactRecording, castCountRedactions from cast_redact
 import SplitPaneSpec, SplitNode, splitParsePaneArg, splitNormDir, splitBuildSimple, splitParseDsl, splitParseJson, splitRecordSession from split
-import svgWriteFile from svg
-import gifWriteFile from gif
-import webpWriteFileWithTitle from webp
+import cliUtilInferFormat, cliUtilIsValidFormat, cliUtilDefaultOutputPath, cliUtilShellQuote, cliUtilResolveTheme, cliUtilFormatBytes, cliUtilEditDistance, cliUtilSuggestClosest, cliUtilUnknownFlagError, cliUtilRecordFlags, cliUtilRenderFlags, cliUtilExportStyled, cliUtilPrintExportSummary, cliUtilPrintHelp, cliUtilCompletionScript, cliUtilCmdCompletion from cli_util
+import cliCmdInspect, cliCmdMark, cliCmdEdit from cli_edit
 import updCmdUpgrade, updMaybeNotify from updater
 
-func cliInferFormat(outPath: str, explicitFmt: str) -> str {
-    if explicitFmt != "" { return explicitFmt.toLower().trim() }
-    lo = outPath.toLower()
-    if lo.endsWith(".svg") { return "svg" }
-    if lo.endsWith(".gif") { return "gif" }
-    if lo.endsWith(".webp") { return "webp" }
-    if lo.endsWith(".cast") { return "cast" }
-    return "svg"
-}
-
-func cliIsValidFormat(fmt: str) -> bool {
-    return fmt == "svg" || fmt == "gif" || fmt == "webp" || fmt == "cast"
-}
-
-func cliPad2(n: int) -> str {
-    if n < 10 { return "0" + str(n) }
-    return str(n)
-}
-
-func cliDefaultOutputPath(fmt: str) -> str {
-    # Format UTC timestamp YYYYMMDD-HHMMSS from Unix epoch seconds using Howard Hinnant's civil calendar formula
-    sec = time.nowSec()
-    if sec < 0 { sec = 0 }
-    daySec = sec % 86400
-    hh = daySec // 3600
-    mm = (daySec % 3600) // 60
-    ss = daySec % 60
-
-    z = (sec // 86400) + 719468
-    era = z // 146097
-    doe = z - era * 146097
-    yoe = (doe - doe // 1460 + doe // 36524 - doe // 146096) // 365
-    y = yoe + era * 400
-    doy = doe - (365 * yoe + yoe // 4 - yoe // 100)
-    mp = (5 * doy + 2) // 153
-    d = doy - (153 * mp + 2) // 5 + 1
-    m = mp + 3
-    if mp >= 10 { m = mp - 9 }
-    if m <= 2 { y += 1 }
-
-    ext = fmt
-    if !cliIsValidFormat(ext) { ext = "svg" }
-    return "termrec-" + str(y) + cliPad2(m) + cliPad2(d) + "-" + cliPad2(hh) + cliPad2(mm) + cliPad2(ss) + "." + ext
-}
-
-func cliShellQuote(s: str) -> str {
-    return "'" + s.replace("'", "'\\''") + "'"
-}
-
-func cliResolveTheme(themeArg: str, fontOverride: str, fontSizeOverride: int) -> TermTheme {
-    th = themeDetect()
-    if themeArg != "" && themeArg != "auto" {
-        found = themeByName(themeArg)
-        if found.isSome() {
-            th = found.expect("theme")
-        }
-    }
-    if fontOverride != "" {
-        th.fontFamily = fontOverride + ", ui-monospace, monospace"
-    }
-    if fontSizeOverride > 0 {
-        th.fontSize = clamp(fontSizeOverride, 10, 28)
-    }
-    return th
-}
-
-func cliFormatBytes(nBytes: int) -> str {
-    if nBytes < 0 { return "0 B" }
-    if nBytes < 1024 { return str(nBytes) + " B" }
-    if nBytes < 1048576 {
-        return (float(nBytes) / 1024.0).toFloat(1) + " KB"
-    }
-    return (float(nBytes) / 1048576.0).toFloat(2) + " MB"
-}
-
-func cliEditDistance(a: str, b: str) -> int {
-    la = a.toLower()
-    lb = b.toLower()
-    na = len(la)
-    nb = len(lb)
-    if na == 0 { return nb }
-    if nb == 0 { return na }
-    prev = listFill(nb + 1, 0)
-    curr = listFill(nb + 1, 0)
-    for j in range(nb + 1) { prev[j] = j }
-    for i in range(1, na + 1) {
-        curr[0] = i
-        ca = la.byteAt(i - 1)
-        for j in range(1, nb + 1) {
-            cost = 1
-            if ca == lb.byteAt(j - 1) { cost = 0 }
-            delC = prev[j] + 1
-            insC = curr[j - 1] + 1
-            subC = prev[j - 1] + cost
-            best = delC
-            if insC < best { best = insC }
-            if subC < best { best = subC }
-            curr[j] = best
-        }
-        for j in range(nb + 1) { prev[j] = curr[j] }
-    }
-    return prev[nb]
-}
-
-func cliSuggestClosest(token: str, candidates: List<str>) -> str {
-    best = ""
-    bestDist = 999
-    maxDist = 3
-    if len(token) <= 4 { maxDist = 2 }
-    for i in range(len(candidates)) {
-        c = candidates[i]
-        d = cliEditDistance(token, c)
-        if d < bestDist {
-            bestDist = d
-            best = c
-        }
-    }
-    if bestDist <= maxDist { return best }
-    return ""
-}
-
-func cliUnknownFlagError(flag: str, validFlags: List<str>) -> int {
-    hint = cliSuggestClosest(flag, validFlags)
-    if hint != "" {
-        print(term.red("err") + "  unknown flag: " + flag + " (did you mean '" + hint + "'?)")
-    } else {
-        print(term.red("err") + "  unknown flag: " + flag + " (run `termrec help`)")
-    }
-    return 1
-}
-
-func cliRecordFlags() -> List<str> {
-    return [
-        "-o", "--output", "-c", "--cmd", "--split", "--layout", "--pane",
-        "--script", "--prompt", "--typing-speed", "--typing-delay", "--step-pause",
-        "--theme", "--font", "--font-size", "--cols", "--rows", "--scale",
-        "--speed", "--title", "--format", "--save-cast", "--ctrl-c",
-        "--max-idle", "--idle-time-limit", "--fps", "--record-input", "--stdin",
-        "--redact", "--redact-pattern", "--mark", "--no-chrome", "-q", "--quiet"
-    ]
-}
-
-func cliRenderFlags() -> List<str> {
-    return [
-        "-o", "--output", "--theme", "--font", "--font-size", "--scale",
-        "--speed", "--start", "--end", "--max-idle", "--idle-time-limit",
-        "--title", "--format", "--fps", "--redact", "--redact-pattern",
-        "--mark", "--no-chrome"
-    ]
-}
-
-func cliExportRecordingDetailed(rec: CastRecording, theme: TermTheme, outPath: str, fmt: str, scale: int, speed: float, showChrome: bool, minFrameMs: int, startMs: int, endMs: int, maxIdleMs: int) -> int {
-    # Returns exported frame/event count (>= 0) on success, or -1 on failure.
-    workRec = rec
-    if startMs > 0 || endMs > 0 || maxIdleMs > 0 {
-        workRec = castTrim(rec, theme, startMs, endMs, maxIdleMs)
-    }
-    if fmt == "cast" {
-        if !castSave(workRec, outPath) { return -1 }
-        return len(workRec.events)
-    }
-    frames = castBuildFrames(workRec, theme, speed, minFrameMs, 1800)
-    ok = false
-    if fmt == "svg" {
-        ok = svgWriteFile(frames, theme, workRec.title, showChrome, outPath)
-    } else if fmt == "gif" {
-        ok = gifWriteFile(frames, theme, scale, showChrome, outPath)
-    } else if fmt == "webp" {
-        ok = webpWriteFileWithTitle(frames, theme, workRec.title, scale, showChrome, outPath)
-    }
-    if !ok { return -1 }
-    return len(frames)
-}
-
-func cliPrintExportSummary(verb: str, outPath: str, fmt: str, rec: CastRecording, theme: TermTheme, frameCount: int, redactedCount: int) {
-    durSec = (float(rec.durationMs()) / 1000.0).toFloat(2) + "s"
-    szStr = cliFormatBytes(file.size(outPath))
-    unit = "frames"
-    if fmt == "cast" { unit = "events" }
-    extra = ""
-    if len(rec.markerEvents) > 0 {
-        extra = extra + ", " + str(len(rec.markerEvents)) + " markers"
-    }
-    if redactedCount > 0 {
-        extra = extra + ", " + str(redactedCount) + " redacted"
-    }
-    print(term.green("ok") + "   " + verb + " " + term.bold(outPath) + "  " +
-        term.dim("(" + fmt + ", " + str(rec.cols) + "x" + str(rec.rows) + ", " + durSec + ", " +
-        str(frameCount) + " " + unit + ", " + szStr + ", theme=" + theme.name + extra + ")"))
-}
-
-func cliExportRecordingWindow(rec: CastRecording, theme: TermTheme, outPath: str, fmt: str, scale: int, speed: float, showChrome: bool, minFrameMs: int, startMs: int, endMs: int, maxIdleMs: int) -> bool {
-    return cliExportRecordingDetailed(rec, theme, outPath, fmt, scale, speed, showChrome, minFrameMs, startMs, endMs, maxIdleMs) >= 0
-}
-
-func cliExportRecordingWithFps(rec: CastRecording, theme: TermTheme, outPath: str, fmt: str, scale: int, speed: float, showChrome: bool, minFrameMs: int) -> bool {
-    return cliExportRecordingWindow(rec, theme, outPath, fmt, scale, speed, showChrome, minFrameMs, 0, 0, 0)
-}
+# Thin forwarding helpers preserving public `cli` API compatibility
+func cliInferFormat(outPath: str, explicitFmt: str) -> str { return cliUtilInferFormat(outPath, explicitFmt) }
+func cliDefaultOutputPath(fmt: str) -> str { return cliUtilDefaultOutputPath(fmt) }
+func cliShellQuote(s: str) -> str { return cliUtilShellQuote(s) }
+func cliFormatBytes(nBytes: int) -> str { return cliUtilFormatBytes(nBytes) }
+func cliEditDistance(a: str, b: str) -> int { return cliUtilEditDistance(a, b) }
+func cliSuggestClosest(token: str, candidates: List<str>) -> str { return cliUtilSuggestClosest(token, candidates) }
+func cliCompletionScript(shell: str) -> str { return cliUtilCompletionScript(shell) }
 
 func cliExportRecording(rec: CastRecording, theme: TermTheme, outPath: str, fmt: str, scale: int, speed: float, showChrome: bool) -> bool {
-    return cliExportRecordingWithFps(rec, theme, outPath, fmt, scale, speed, showChrome, 33)
-}
-
-func cliPrintHelp() {
-    print(term.bold(term.cyan("termrec")) + "  " + term.dim("0.2.0 - TUI-native terminal recorder"))
-    print(term.gray(term.hr(56)))
-    print("")
-    print(term.bold(term.cyan("commands")))
-    print("  " + term.bold("record") + " " + term.dim("[out] [-c cmd]") + "    record live PTY session (alias: rec)")
-    print("  " + term.bold("render") + " " + term.dim("<in.cast> <out>") + "   re-render a .cast recording with any theme/format")
-    print("  " + term.bold("mark") + " " + term.dim("<file.cast> <sec> <label>") + " add, list, or clear timeline chapter markers")
-    print("  " + term.bold("detect") + "                   show detected terminal theme, colors, and font")
-    print("  " + term.bold("themes") + "                   list built-in color themes")
-    print("  " + term.bold("inspect") + " " + term.dim("<file.cast>") + "      inspect dimensions, events, markers, and duration")
-    print("  " + term.bold("completion") + " " + term.dim("<shell>") + "       generate shell completions (bash, zsh, fish, pwsh)")
-    print("  " + term.bold("upgrade") + " " + term.dim("[--check|-v ver]") + " check for updates or upgrade termrec in place")
-    print("")
-    print(term.bold(term.cyan("options")))
-    print("  " + term.yellow("-o, --output <path>") + "      output file (default: termrec-YYYYMMDD-HHMMSS.svg)")
-    print("  " + term.yellow("-c, --cmd <command>") + "      command to run inside PTY (default: $SHELL)")
-    print("  " + term.yellow("--ctrl-c <stop|forward>") + "  stop recording on Ctrl+C (default) or forward to child")
-    print("  " + term.yellow("--max-idle <sec>") + "         cap idle gaps in seconds (default: 2.0, 0=none)")
-    print("  " + term.yellow("--record-input") + "           also capture raw input events in .cast files")
-    print("  " + term.yellow("--redact") + "                 auto-mask API keys, Bearer/JWT tokens, AWS/GCP keys, and passwords")
-    print("  " + term.yellow("--redact-pattern <regex>") + " mask custom regex matches as [REDACTED] (repeatable)")
-    print("  " + term.yellow("--mark <sec:label>") + "       attach a timeline chapter marker (repeatable)")
-    print("  " + term.yellow("--fps <n>") + "                target keyframe cadence 5..60 (default: 30)")
-    print("  " + term.yellow("--theme <name|auto>") + "      auto, uplight-dark, uplight-light, uplight-dusk, uplight-paper, minimal-dark, minimal-light, nord, dracula, tokyo-night")
-    print("  " + term.yellow("--cols <n> --rows <n>") + "    terminal size (default: current TTY or 80x24)")
-    print("  " + term.yellow("--font <face>") + "            override font family")
-    print("  " + term.yellow("--font-size <px>") + "         override font size (10..28)")
-    print("  " + term.yellow("--scale <1|2>") + "            HiDPI pixel scale for gif/webp (default: 2)")
-    print("  " + term.yellow("--speed <float>") + "          playback speed multiplier (default: 1.0)")
-    print("  " + term.yellow("--start <sec> --end <sec>") + " trim render/export to a time window in seconds")
-    print("  " + term.yellow("--title <text>") + "           window title bar label")
-    print("  " + term.yellow("--format <svg|gif|webp|cast>") + " explicit output format override")
-    print("  " + term.yellow("--script <file>") + "          record scripted commands line-by-line in a PTY")
-    print("  " + term.yellow("--prompt <text>") + "          prompt string for scripted mode")
-    print("  " + term.yellow("--typing-speed <cps>") + "     scripted typing speed in chars/sec (default: 18)")
-    print("  " + term.yellow("--typing-delay <ms>") + "      scripted per-char typing delay in ms (default: 55)")
-    print("  " + term.yellow("--step-pause <ms>") + "        pause after each scripted step in ms (default: 900)")
-    print("  " + term.yellow("--split <h|v>") + "            record multiple panes side-by-side (h) or stacked (v)")
-    print("  " + term.yellow("--layout <expr|file.json>") + " compound split DSL (e.g. h(0,v(1,2))) or JSON layout spec")
-    print("  " + term.yellow("--pane <[title::]cmd>") + "    add a pane command (repeatable with --split or --layout)")
-    print("  " + term.yellow("--no-chrome") + "              omit window header bar")
-    print("  " + term.yellow("--save-cast <path>") + "       also save lossless .cast alongside exported media")
-    print("  " + term.yellow("-q, --quiet") + "              suppress live stdout passthrough during recording")
+    wb = "minimal"
+    if !showChrome { wb = "none" }
+    return cliUtilExportStyled(rec, theme, outPath, fmt, scale, speed, wb, 22, false, 33, 0, 0, 0, 0) >= 0
 }
 
 func cliCmdDetect() -> int {
     th = themeDetect()
-    print(term.bold(term.cyan("termrec detect")) + "  " + term.dim(th.source))
+    print(term.bold("termrec detect"))
     print(term.gray(term.hr(52)))
-    print("  " + term.dim("theme     ") + " " + term.bold(th.name))
-    print("  " + term.dim("bg / fg   ") + " " + term.cyan(th.bg) + term.dim(" / ") + term.cyan(th.fg))
-    print("  " + term.dim("cursor    ") + " " + term.yellow(th.cursor))
-    print("  " + term.dim("font      ") + " " + th.fontFamily)
-    print("  " + term.dim("fontSize  ") + " " + term.green(str(th.fontSize) + "px"))
-    print("  " + term.dim("size      ") + " " + term.bold(str(term.width()) + "x" + str(term.height())))
+    print("  " + term.dim("source ") + "  " + th.source)
+    print("  " + term.dim("theme  ") + "  " + th.name)
+    print("  " + term.dim("bg / fg") + "  " + th.bg + " / " + th.fg + "  (cursor " + th.cursor + ")")
+    print("  " + term.dim("font   ") + "  " + th.fontFamily + " " + str(th.fontSize) + "px")
+    print("  " + term.dim("size   ") + "  " + str(term.width()) + "x" + str(term.height()))
     return 0
 }
 
 func cliCmdThemes() -> int {
-    print(term.bold(term.cyan("termrec themes")))
-    print(term.gray(term.hr(52)))
     names = themeBuiltinNames()
-    for i in range(len(names)) {
-        t = themeByName(names[i]).expect("builtin")
-        print("  " + term.bold(names[i].padRight(16, " ")) + " " + term.cyan(t.bg) + term.dim(" / ") + term.yellow(t.fg))
-    }
-    return 0
-}
-
-func cliCmdInspect(args: List<str>) -> int {
-    if len(args) < 2 {
-        print(term.bold(term.red("err")) + "  cast file path required")
-        return 1
-    }
-    recOpt = castLoad(args[1], themeDetect())
-    if recOpt.isNil() {
-        print(term.bold(term.red("err")) + "  failed to load cast file: " + args[1])
-        return 1
-    }
-    rec = recOpt.expect("cast")
-    print(term.bold(term.cyan("termrec inspect")) + "  " + term.dim(args[1]))
+    print(term.bold("termrec themes"))
     print(term.gray(term.hr(52)))
-    print("  " + term.dim("size      ") + " " + term.bold(str(rec.cols) + "x" + str(rec.rows)))
-    print("  " + term.dim("events    ") + " " + term.cyan(str(len(rec.events))))
-    if len(rec.inputEvents) > 0 {
-        print("  " + term.dim("inputs    ") + " " + term.cyan(str(len(rec.inputEvents))))
+    for i in range(len(names)) {
+        n = names[i]
+        th = themeByName(n).expect("builtin theme")
+        pad = n
+        while len(pad) < 16 { pad = pad + " " }
+        print("  " + term.bold(pad) + " " + term.dim(th.bg + " / " + th.fg))
     }
-    if len(rec.resizeEvents) > 0 {
-        print("  " + term.dim("resizes   ") + " " + term.cyan(str(len(rec.resizeEvents))))
-    }
-    if len(rec.markerEvents) > 0 {
-        print("  " + term.dim("markers   ") + " " + term.cyan(str(len(rec.markerEvents))))
-        for mi in range(len(rec.markerEvents)) {
-            mv = rec.markerEvents[mi]
-            mt = (float(mv.timeMs) / 1000.0).toFloat(2) + "s"
-            print("    " + term.dim("[" + mt + "]") + " " + mv.data)
-        }
-    }
-    print("  " + term.dim("duration  ") + " " + term.green((float(rec.durationMs()) / 1000.0).toFloat(2) + "s"))
-    print("  " + term.dim("file size ") + " " + term.bold(cliFormatBytes(file.size(args[1]))))
-    print("  " + term.dim("theme     ") + " " + term.bold(rec.themeName) + " " + term.dim("(" + rec.themeBg + " / " + rec.themeFg + ")"))
-    if rec.title != "" { print("  " + term.dim("title     ") + " " + term.yellow(rec.title)) }
-    return 0
-}
-
-func cliCmdMark(args: List<str>) -> int {
-    inPath = ""
-    outPath = ""
-    atSec = -1.0
-    label = ""
-    listOnly = false
-    clearAll = false
-    validFlags = ["-o", "--output", "--at", "--label", "--list", "--clear"]
-
-    i = 1
-    while i < len(args) {
-        a = args[i]
-        if (a == "-o" || a == "--output") && i + 1 < len(args) { outPath = args[i + 1]; i += 2 }
-        else if a == "--at" && i + 1 < len(args) { atSec = args[i + 1].toFloat(); i += 2 }
-        else if a == "--label" && i + 1 < len(args) { label = args[i + 1]; i += 2 }
-        else if a == "--list" { listOnly = true; i += 1 }
-        else if a == "--clear" { clearAll = true; i += 1 }
-        else if a.startsWith("-") { return cliUnknownFlagError(a, validFlags) }
-        else {
-            if inPath == "" { inPath = a }
-            else if atSec < 0.0 { atSec = a.toFloat() }
-            else if label == "" { label = a }
-            else { label = label + " " + a }
-            i += 1
-        }
-    }
-
-    if inPath == "" {
-        print(term.red("err") + "  usage: termrec mark <file.cast> <sec> <label> [-o <out.cast>] | --list | --clear")
-        return 1
-    }
-    th = themeDetect()
-    recOpt = castLoad(inPath, th)
-    if recOpt.isNil() {
-        print(term.red("err") + "  failed to load cast file: " + inPath)
-        return 1
-    }
-    rec = recOpt.expect("cast")
-    if listOnly {
-        print(term.bold(term.cyan("termrec mark")) + "  " + term.dim(inPath))
-        if len(rec.markerEvents) == 0 {
-            print("  " + term.dim("(no markers)"))
-            return 0
-        }
-        for mi in range(len(rec.markerEvents)) {
-            mv = rec.markerEvents[mi]
-            print("  " + term.cyan((float(mv.timeMs) / 1000.0).toFloat(2) + "s") + "  " + mv.data)
-        }
-        return 0
-    }
-    dest = outPath
-    if dest == "" { dest = inPath }
-    if clearAll {
-        rec.markerEvents = List<CastEvent>()
-        if !castSave(rec, dest) {
-            print(term.red("err") + "  failed to write cast file: " + dest)
-            return 1
-        }
-        print(term.green("ok") + "   cleared markers in " + dest)
-        return 0
-    }
-    if atSec < 0.0 || label.trim() == "" {
-        print(term.red("err") + "  usage: termrec mark <file.cast> <sec> <label> [-o <out.cast>]")
-        return 1
-    }
-    tMs = int(atSec * 1000.0 + 0.5)
-    rec.addMarkerSorted(tMs, label.trim())
-    destDir = path.dir(dest)
-    if destDir != "" && destDir != "." { file.mkdirAll(destDir) }
-    if !castSave(rec, dest) {
-        print(term.red("err") + "  failed to write cast file: " + dest)
-        return 1
-    }
-    print(term.green("ok") + "   added marker [" + (float(tMs) / 1000.0).toFloat(2) + "s] \"" + label.trim() + "\" to " + dest + " (" + str(len(rec.markerEvents)) + " total)")
-    return 0
-}
-
-func cliCompletionScript(shell: str) -> str {
-    sh = shell.toLower().trim()
-    cmds = "record rec render export mark detect themes inspect completion upgrade help version"
-    recOpts = "-o --output -c --cmd --split --layout --pane --script --prompt --typing-speed --typing-delay --step-pause --theme --font --font-size --cols --rows --scale --speed --title --format --save-cast --ctrl-c --max-idle --fps --record-input --redact --redact-pattern --mark --no-chrome -q --quiet"
-    renOpts = "-o --output --theme --font --font-size --scale --speed --start --end --max-idle --title --format --fps --redact --redact-pattern --mark --no-chrome"
-    themes = "auto uplight-dark uplight-light uplight-dusk uplight-paper minimal-dark minimal-light nord dracula tokyo-night"
-    fmts = "svg gif webp cast"
-
-    if sh == "bash" {
-        return "# termrec bash completion — eval \"$(termrec completion bash)\"\n" +
-            "_termrec_completions() {\n" +
-            "  local cur prev cmd\n" +
-            "  cur=\"${COMP_WORDS[COMP_CWORD]}\"\n" +
-            "  prev=\"${COMP_WORDS[COMP_CWORD-1]}\"\n" +
-            "  cmd=\"${COMP_WORDS[1]}\"\n" +
-            "  if [[ ${COMP_CWORD} -eq 1 ]]; then\n" +
-            "    COMPREPLY=( $(compgen -W \"" + cmds + "\" -- \"${cur}\") )\n" +
-            "    return 0\n" +
-            "  fi\n" +
-            "  case \"${prev}\" in\n" +
-            "    --theme) COMPREPLY=( $(compgen -W \"" + themes + "\" -- \"${cur}\") ); return 0 ;;\n" +
-            "    --format) COMPREPLY=( $(compgen -W \"" + fmts + "\" -- \"${cur}\") ); return 0 ;;\n" +
-            "    --ctrl-c) COMPREPLY=( $(compgen -W \"stop forward\" -- \"${cur}\") ); return 0 ;;\n" +
-            "    --split) COMPREPLY=( $(compgen -W \"h v\" -- \"${cur}\") ); return 0 ;;\n" +
-            "  esac\n" +
-            "  case \"${cmd}\" in\n" +
-            "    record|rec) COMPREPLY=( $(compgen -W \"" + recOpts + "\" -- \"${cur}\") ) ;;\n" +
-            "    render|export) COMPREPLY=( $(compgen -W \"" + renOpts + "\" -- \"${cur}\") ) ;;\n" +
-            "    mark) COMPREPLY=( $(compgen -W \"-o --output --at --label --list --clear\" -- \"${cur}\") ) ;;\n" +
-            "    completion) COMPREPLY=( $(compgen -W \"bash zsh fish pwsh\" -- \"${cur}\") ) ;;\n" +
-            "    upgrade|update) COMPREPLY=( $(compgen -W \"--check --version -v --force --json\" -- \"${cur}\") ) ;;\n" +
-            "  esac\n" +
-            "}\n" +
-            "complete -o default -F _termrec_completions termrec\n"
-    }
-    if sh == "zsh" {
-        return "#compdef termrec\n" +
-            "# termrec zsh completion — eval \"$(termrec completion zsh)\"\n" +
-            "_termrec() {\n" +
-            "  local -a commands\n" +
-            "  commands=(\n" +
-            "    'record:Record live PTY session'\n" +
-            "    'rec:Alias for record'\n" +
-            "    'render:Re-render a .cast recording'\n" +
-            "    'mark:Add, list, or clear chapter markers'\n" +
-            "    'detect:Show detected terminal theme and font'\n" +
-            "    'themes:List built-in color themes'\n" +
-            "    'inspect:Inspect .cast dimensions, events, and markers'\n" +
-            "    'completion:Generate shell completion script'\n" +
-            "    'upgrade:Check for updates or upgrade termrec'\n" +
-            "    'help:Show help'\n" +
-            "    'version:Show version'\n" +
-            "  )\n" +
-            "  if (( CURRENT == 2 )); then\n" +
-            "    _describe 'command' commands\n" +
-            "    return\n" +
-            "  fi\n" +
-            "  case \"$words[2]\" in\n" +
-            "    record|rec)\n" +
-            "      _arguments \\\n" +
-            "        '-o[Output path]:file:_files' '--output[Output path]:file:_files' \\\n" +
-            "        '-c[Command to run]:cmd:' '--cmd[Command to run]:cmd:' \\\n" +
-            "        '--theme[Color theme]:theme:(" + themes + ")' \\\n" +
-            "        '--format[Output format]:format:(" + fmts + ")' \\\n" +
-            "        '--redact[Auto-mask sensitive tokens and passwords]' \\\n" +
-            "        '*--redact-pattern[Custom redaction regex]:regex:' \\\n" +
-            "        '*--mark[Chapter marker sec:label]:marker:' \\\n" +
-            "        '--save-cast[Save .cast archive]:file:_files' \\\n" +
-            "        '--no-chrome[Omit window chrome]' '-q[Quiet]' '--quiet[Quiet]' '*:file:_files'\n" +
-            "      ;;\n" +
-            "    render|export)\n" +
-            "      _arguments \\\n" +
-            "        '--theme[Color theme]:theme:(" + themes + ")' \\\n" +
-            "        '--format[Output format]:format:(" + fmts + ")' \\\n" +
-            "        '--redact[Auto-mask sensitive tokens and passwords]' \\\n" +
-            "        '*--redact-pattern[Custom redaction regex]:regex:' \\\n" +
-            "        '*--mark[Chapter marker sec:label]:marker:' \\\n" +
-            "        '--start[Trim start seconds]:sec:' '--end[Trim end seconds]:sec:' \\\n" +
-            "        '--speed[Speed multiplier]:speed:' '--scale[Pixel scale]:scale:(1 2)' '*:file:_files'\n" +
-            "      ;;\n" +
-            "    mark)\n" +
-            "      _arguments '--list[List markers]' '--clear[Clear markers]' '--at[Timestamp seconds]:sec:' '--label[Marker label]:label:' '-o[Output .cast]:file:_files' '*:file:_files'\n" +
-            "      ;;\n" +
-            "    completion)\n" +
-            "      _values 'shell' bash zsh fish pwsh\n" +
-            "      ;;\n" +
-            "  esac\n" +
-            "}\n" +
-            "compdef _termrec termrec\n"
-    }
-    if sh == "fish" {
-        return "# termrec fish completion — termrec completion fish | source\n" +
-            "complete -c termrec -f -n '__fish_use_subcommand' -a 'record rec' -d 'Record live PTY session'\n" +
-            "complete -c termrec -f -n '__fish_use_subcommand' -a 'render export' -d 'Re-render a .cast file'\n" +
-            "complete -c termrec -f -n '__fish_use_subcommand' -a 'mark' -d 'Manage timeline chapter markers'\n" +
-            "complete -c termrec -f -n '__fish_use_subcommand' -a 'detect' -d 'Detect terminal theme and font'\n" +
-            "complete -c termrec -f -n '__fish_use_subcommand' -a 'themes' -d 'List built-in themes'\n" +
-            "complete -c termrec -f -n '__fish_use_subcommand' -a 'inspect' -d 'Inspect .cast metadata'\n" +
-            "complete -c termrec -f -n '__fish_use_subcommand' -a 'completion' -d 'Generate shell completions'\n" +
-            "complete -c termrec -f -n '__fish_use_subcommand' -a 'upgrade' -d 'Upgrade termrec'\n" +
-            "complete -c termrec -n '__fish_seen_subcommand_from record rec render export' -l theme -xa '" + themes + "' -d 'Color theme'\n" +
-            "complete -c termrec -n '__fish_seen_subcommand_from record rec render export' -l format -xa '" + fmts + "' -d 'Output format'\n" +
-            "complete -c termrec -n '__fish_seen_subcommand_from record rec render export' -l redact -d 'Auto-mask secrets and passwords'\n" +
-            "complete -c termrec -n '__fish_seen_subcommand_from record rec render export' -l redact-pattern -r -d 'Custom redaction regex'\n" +
-            "complete -c termrec -n '__fish_seen_subcommand_from record rec render export' -l mark -r -d 'Chapter marker (sec:label)'\n" +
-            "complete -c termrec -n '__fish_seen_subcommand_from mark' -l list -d 'List markers'\n" +
-            "complete -c termrec -n '__fish_seen_subcommand_from mark' -l clear -d 'Clear all markers'\n" +
-            "complete -c termrec -f -n '__fish_seen_subcommand_from completion' -a 'bash zsh fish pwsh' -d 'Target shell'\n"
-    }
-    if sh == "pwsh" || sh == "powershell" {
-        return "# termrec PowerShell completion — termrec completion pwsh | Out-String | Invoke-Expression\n" +
-            "Register-ArgumentCompleter -Native -CommandName termrec -ScriptBlock {\n" +
-            "    param($wordToComplete, $commandAst, $cursorPosition)\n" +
-            "    $tokens = $commandAst.CommandElements | ForEach-Object { $_.Extent.Text }\n" +
-            "    $sub = if ($tokens.Count -gt 1) { $tokens[1] } else { '' }\n" +
-            "    $candidates = switch ($sub) {\n" +
-            "        '' { @('record','rec','render','mark','detect','themes','inspect','completion','upgrade','help','version') }\n" +
-            "        'completion' { @('bash','zsh','fish','pwsh') }\n" +
-            "        'mark' { @('--list','--clear','--at','--label','-o','--output') }\n" +
-            "        'render' { @('--theme','--format','--scale','--speed','--start','--end','--max-idle','--redact','--redact-pattern','--mark','--no-chrome','-o','--output') }\n" +
-            "        default { @('-o','--output','-c','--cmd','--theme','--format','--split','--layout','--pane','--script','--redact','--redact-pattern','--mark','--save-cast','--no-chrome','-q','--quiet') }\n" +
-            "    }\n" +
-            "    $candidates | Where-Object { $_ -like \"$wordToComplete*\" } | ForEach-Object {\n" +
-            "        [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)\n" +
-            "    }\n" +
-            "}\n"
-    }
-    return ""
-}
-
-func cliCmdCompletion(args: List<str>) -> int {
-    if len(args) < 2 {
-        print(term.red("err") + "  usage: termrec completion <bash|zsh|fish|pwsh>")
-        return 1
-    }
-    shell = args[1]
-    script = cliCompletionScript(shell)
-    if script == "" {
-        hint = cliSuggestClosest(shell, ["bash", "zsh", "fish", "pwsh"])
-        if hint != "" {
-            print(term.red("err") + "  unsupported shell: " + shell + " (did you mean '" + hint + "'?)")
-        } else {
-            print(term.red("err") + "  unsupported shell: " + shell + " (expected bash, zsh, fish, or pwsh)")
-        }
-        return 1
-    }
-    io.print(script)
-    io.flush()
     return 0
 }
 
@@ -555,24 +61,27 @@ func cliCmdRecord(args: List<str>) -> int {
     outPath = ""
     cmd = ""
     scriptPath = ""
-    promptS = "\x1b[1;36m$\x1b[0m "
+    promptS = "\x1b[2m$\x1b[0m "
+    typingDelayMs = 55
+    typingSpeedCps = 0.0
+    stepPauseMs = 900
     themeArg = "auto"
     fontOv = ""
     fontSz = 0
     cols = term.width()
     rows = term.height()
-    if cols < 40 { cols = 80 }
+    if cols < 40 { cols = 88 }
     if rows < 12 { rows = 24 }
     explicitSize = false
     scale = 2
     speed = 1.0
-    typingDelayMs = 55
-    typingSpeedCps = 0.0
-    stepPauseMs = 900
     title = ""
     fmtArg = ""
-    showChrome = true
     saveCastPath = ""
+    windowBar = "minimal"
+    padding = 22
+    shadow = false
+    castVer = 2
     passthrough = true
     ctrlCMode = "stop"
     maxIdleMs = 2000
@@ -594,7 +103,7 @@ func cliCmdRecord(args: List<str>) -> int {
         else if a == "--split" && i + 1 < len(args) { splitDir = args[i + 1]; i += 2 }
         else if a == "--layout" && i + 1 < len(args) { layoutArg = args[i + 1]; i += 2 }
         else if a == "--pane" && i + 1 < len(args) { panes.push(splitParsePaneArg(args[i + 1])); i += 2 }
-        else if a == "--script" && i + 1 < len(args) { scriptPath = args[i + 1]; i += 2 }
+        else if (a == "--script" || a == "--tape") && i + 1 < len(args) { scriptPath = args[i + 1]; i += 2 }
         else if a == "--prompt" && i + 1 < len(args) { promptS = args[i + 1]; i += 2 }
         else if a == "--typing-speed" && i + 1 < len(args) { typingSpeedCps = args[i + 1].toFloat(); i += 2 }
         else if a == "--typing-delay" && i + 1 < len(args) { typingDelayMs = args[i + 1].toInt(); i += 2 }
@@ -608,12 +117,12 @@ func cliCmdRecord(args: List<str>) -> int {
         else if a == "--speed" && i + 1 < len(args) { speed = args[i + 1].toFloat(); i += 2 }
         else if a == "--title" && i + 1 < len(args) { title = args[i + 1]; i += 2 }
         else if a == "--format" && i + 1 < len(args) { fmtArg = args[i + 1]; i += 2 }
+        else if a == "--format-version" && i + 1 < len(args) { castVer = args[i + 1].toInt(); i += 2 }
         else if a == "--save-cast" && i + 1 < len(args) { saveCastPath = args[i + 1]; i += 2 }
         else if a == "--ctrl-c" && i + 1 < len(args) { ctrlCMode = args[i + 1].toLower().trim(); i += 2 }
         else if (a == "--max-idle" || a == "--idle-time-limit") && i + 1 < len(args) {
             secF = args[i + 1].toFloat()
-            if secF <= 0.0 { maxIdleMs = 0 }
-            else { maxIdleMs = int(secF * 1000.0 + 0.5) }
+            if secF <= 0.0 { maxIdleMs = 0 } else { maxIdleMs = int(secF * 1000.0 + 0.5) }
             i += 2
         }
         else if a == "--fps" && i + 1 < len(args) {
@@ -621,20 +130,20 @@ func cliCmdRecord(args: List<str>) -> int {
             minFrameMs = 1000 // fps
             i += 2
         }
+        else if a == "--window-bar" && i + 1 < len(args) { windowBar = args[i + 1].toLower().trim(); i += 2 }
+        else if a == "--padding" && i + 1 < len(args) { padding = clamp(args[i + 1].toInt(), 0, 96); i += 2 }
+        else if a == "--shadow" { shadow = true; i += 1 }
         else if a == "--redact" { redactEnabled = true; i += 1 }
         else if a == "--redact-pattern" && i + 1 < len(args) {
             redactEnabled = true
             redactPatterns.push(args[i + 1])
             i += 2
         }
-        else if a == "--mark" && i + 1 < len(args) {
-            markSpecs.push(args[i + 1])
-            i += 2
-        }
+        else if a == "--mark" && i + 1 < len(args) { markSpecs.push(args[i + 1]); i += 2 }
         else if a == "--record-input" || a == "--stdin" { recordInput = true; i += 1 }
-        else if a == "--no-chrome" { showChrome = false; i += 1 }
+        else if a == "--no-chrome" { windowBar = "none"; i += 1 }
         else if a == "--quiet" || a == "-q" { passthrough = false; i += 1 }
-        else if a.startsWith("-") { return cliUnknownFlagError(a, cliRecordFlags()) }
+        else if a.startsWith("-") { return cliUtilUnknownFlagError(a, cliUtilRecordFlags()) }
         else if outPath == "" { outPath = a; i += 1 }
         else { i += 1 }
     }
@@ -644,7 +153,6 @@ func cliCmdRecord(args: List<str>) -> int {
         print(term.red("err") + "  invalid --redact-pattern regex: " + badPat)
         return 1
     }
-
     if ctrlCMode != "stop" && ctrlCMode != "forward" {
         print(term.red("err") + "  invalid --ctrl-c mode: " + ctrlCMode + " (expected stop or forward)")
         return 1
@@ -654,8 +162,7 @@ func cliCmdRecord(args: List<str>) -> int {
         return 1
     }
     if typingSpeedCps > 0.0 {
-        typingDelayMs = int(1000.0 / typingSpeedCps + 0.5)
-        if typingDelayMs < 5 { typingDelayMs = 5 }
+        typingDelayMs = max(5, int(1000.0 / typingSpeedCps + 0.5))
     }
     if typingDelayMs < 5 || typingDelayMs > 2000 {
         print(term.red("err") + "  invalid --typing-delay: expected 5..2000 ms")
@@ -665,33 +172,19 @@ func cliCmdRecord(args: List<str>) -> int {
         print(term.red("err") + "  invalid --step-pause: expected 0..10000 ms")
         return 1
     }
-
-    if outPath == "" {
-        autoFmt = "svg"
-        if fmtArg != "" { autoFmt = fmtArg.toLower().trim() }
-        if !cliIsValidFormat(autoFmt) {
-            print(term.red("err") + "  unsupported format: " + autoFmt + " (expected svg, gif, webp, or cast)")
-            return 1
-        }
-        outPath = cliDefaultOutputPath(autoFmt)
-    }
-
-    fmt = cliInferFormat(outPath, fmtArg)
-    if !cliIsValidFormat(fmt) {
-        print(term.red("err") + "  unsupported format: " + fmt + " (expected svg, gif, webp, or cast)")
+    if castVer != 2 && castVer != 3 {
+        print(term.red("err") + "  invalid --format-version: expected 2 or 3")
         return 1
     }
 
-    th = cliResolveTheme(themeArg, fontOv, fontSz)
+    th = cliUtilResolveTheme(themeArg, fontOv, fontSz)
     rec = CastRecording(cols, rows, title, th)
+    tapeOutputs = List<str>()
 
     isSplit = splitDir != "" || layoutArg != "" || len(panes) >= 2
     if isSplit {
-        # Allow repeated `-c` flags as anonymous panes when `--pane` was not supplied
         if len(panes) == 0 && len(cmds) > 0 {
-            for ci in range(len(cmds)) {
-                panes.push(SplitPaneSpec("", cmds[ci]))
-            }
+            for ci in range(len(cmds)) { panes.push(SplitPaneSpec("", cmds[ci])) }
         }
         nodes = List<SplitNode>()
         if layoutArg != "" {
@@ -727,13 +220,8 @@ func cliCmdRecord(args: List<str>) -> int {
             nodes = splitBuildSimple(ndir, len(panes))
         }
         if !explicitSize {
-            if splitNormDir(splitDir) == "v" && layoutArg == "" {
-                cols = 80
-                rows = 28
-            } else {
-                cols = 104
-                rows = 24
-            }
+            if splitNormDir(splitDir) == "v" && layoutArg == "" { cols = 80; rows = 28 }
+            else { cols = 104; rows = 24 }
         }
         if os.platform() == "windows" {
             print(term.red("err") + "  live PTY recording is not supported on Windows (use `termrec render <in.cast> <out>` or WSL)")
@@ -749,8 +237,25 @@ func cliCmdRecord(args: List<str>) -> int {
             print(term.red("err") + "  scripted PTY recording is not supported on Windows (use `termrec render <in.cast> <out>` or WSL)")
             return 1
         }
-        steps = castParseScriptSteps(file.readAll(scriptPath))
-        rec = castRunScripted(steps, cols, rows, title, th, promptS, typingDelayMs, stepPauseMs)
+        rawScript = file.readAll(scriptPath)
+        if castIsTapeText(rawScript, scriptPath) {
+            tOpts = TapeOptions(cols, rows, title, th)
+            tOpts.windowBar = windowBar
+            tOpts.padding = padding
+            tOpts.shadow = shadow
+            tOpts.typingDelayMs = typingDelayMs
+            tOpts.maxIdleMs = maxIdleMs
+            rec = castRunTape(rawScript, cols, rows, title, th, tOpts)
+            th = cliUtilResolveTheme(tOpts.themeName, fontOv, tOpts.fontSize)
+            windowBar = tOpts.windowBar
+            padding = tOpts.padding
+            shadow = tOpts.shadow
+            if tOpts.fps >= 5 && tOpts.fps <= 60 { minFrameMs = 1000 // tOpts.fps }
+            tapeOutputs = tOpts.outputs
+        } else {
+            steps = castParseScriptSteps(rawScript)
+            rec = castRunScripted(steps, cols, rows, title, th, promptS, typingDelayMs, stepPauseMs)
+        }
     } else {
         if os.platform() == "windows" {
             print(term.red("err") + "  live PTY recording is not supported on Windows (use `termrec render <in.cast> <out>` or WSL)")
@@ -765,8 +270,17 @@ func cliCmdRecord(args: List<str>) -> int {
             }
             sh = os.env("SHELL")
             if sh == "" { sh = "/bin/sh" }
-            runCmd = "exec " + cliShellQuote(sh)
+            runCmd = "exec " + cliUtilShellQuote(sh)
             isInteractiveShell = true
+        }
+        if outPath == "" {
+            autoFmt = "svg"
+            if fmtArg != "" { autoFmt = fmtArg.toLower().trim() }
+            if !cliUtilIsValidFormat(autoFmt) {
+                print(term.red("err") + "  unsupported format: " + autoFmt + " (expected svg, gif, webp, apng, png, or cast)")
+                return 1
+            }
+            outPath = cliUtilDefaultOutputPath(autoFmt)
         }
         if isInteractiveShell && passthrough && term.isTty() {
             if ctrlCMode == "forward" {
@@ -776,12 +290,10 @@ func cliCmdRecord(args: List<str>) -> int {
             }
         }
         rec = castRecordSession(runCmd, cols, rows, title, th, passthrough, maxIdleMs, ctrlCMode, recordInput, !explicitSize)
-        if rec.stoppedBySignal && passthrough {
-            io.print("\r\n")
-            io.flush()
-        }
+        if rec.stoppedBySignal && passthrough { io.print("\r\n"); io.flush() }
     }
 
+    rec.version = castVer
     for mi in range(len(markSpecs)) {
         ms = castParseMarkerSpec(markSpecs[mi])
         if len(ms) < 2 {
@@ -800,16 +312,41 @@ func cliCmdRecord(args: List<str>) -> int {
     if saveCastPath != "" {
         castDir = path.dir(saveCastPath)
         if castDir != "" && castDir != "." { file.mkdirAll(castDir) }
-        castSave(rec, saveCastPath)
+        castSaveVersion(rec, saveCastPath, castVer)
     }
-    outDir = path.dir(outPath)
-    if outDir != "" && outDir != "." { file.mkdirAll(outDir) }
-    frameCount = cliExportRecordingDetailed(rec, th, outPath, fmt, scale, speed, showChrome, minFrameMs, 0, 0, 0)
-    if frameCount < 0 {
-        print(term.red("err") + "  failed to export " + fmt + " to " + outPath)
-        return 1
+
+    # Export to tape Output directives if explicit outPath was omitted
+    exportPaths = List<str>()
+    if outPath != "" {
+        exportPaths.push(outPath)
+    } else if len(tapeOutputs) > 0 {
+        for ti in range(len(tapeOutputs)) { exportPaths.push(tapeOutputs[ti]) }
+    } else {
+        autoFmt = "svg"
+        if fmtArg != "" { autoFmt = fmtArg.toLower().trim() }
+        if !cliUtilIsValidFormat(autoFmt) {
+            print(term.red("err") + "  unsupported format: " + autoFmt + " (expected svg, gif, webp, apng, png, or cast)")
+            return 1
+        }
+        exportPaths.push(cliUtilDefaultOutputPath(autoFmt))
     }
-    cliPrintExportSummary("recorded", outPath, fmt, rec, th, frameCount, redactedCount)
+
+    for ei in range(len(exportPaths)) {
+        ep = exportPaths[ei]
+        fmt = cliUtilInferFormat(ep, fmtArg)
+        if !cliUtilIsValidFormat(fmt) {
+            print(term.red("err") + "  unsupported format: " + fmt + " (expected svg, gif, webp, apng, png, or cast)")
+            return 1
+        }
+        outDir = path.dir(ep)
+        if outDir != "" && outDir != "." { file.mkdirAll(outDir) }
+        frameCount = cliUtilExportStyled(rec, th, ep, fmt, scale, speed, windowBar, padding, shadow, minFrameMs, 0, 0, 0, castVer)
+        if frameCount < 0 {
+            print(term.red("err") + "  failed to export " + fmt + " to " + ep)
+            return 1
+        }
+        cliUtilPrintExportSummary("recorded", ep, fmt, rec, th, frameCount, redactedCount)
+    }
     return 0
 }
 
@@ -823,7 +360,10 @@ func cliCmdRender(args: List<str>) -> int {
     speed = 1.0
     titleOv = ""
     fmtArg = ""
-    showChrome = true
+    windowBar = "minimal"
+    padding = 22
+    shadow = false
+    castVer = 0
     minFrameMs = 33
     startMs = 0
     endMs = 0
@@ -858,23 +398,24 @@ func cliCmdRender(args: List<str>) -> int {
         }
         else if a == "--title" && i + 1 < len(args) { titleOv = args[i + 1]; i += 2 }
         else if a == "--format" && i + 1 < len(args) { fmtArg = args[i + 1]; i += 2 }
+        else if a == "--format-version" && i + 1 < len(args) { castVer = args[i + 1].toInt(); i += 2 }
         else if a == "--fps" && i + 1 < len(args) {
             fps = clamp(args[i + 1].toInt(), 5, 60)
             minFrameMs = 1000 // fps
             i += 2
         }
+        else if a == "--window-bar" && i + 1 < len(args) { windowBar = args[i + 1].toLower().trim(); i += 2 }
+        else if a == "--padding" && i + 1 < len(args) { padding = clamp(args[i + 1].toInt(), 0, 96); i += 2 }
+        else if a == "--shadow" { shadow = true; i += 1 }
         else if a == "--redact" { redactEnabled = true; i += 1 }
         else if a == "--redact-pattern" && i + 1 < len(args) {
             redactEnabled = true
             redactPatterns.push(args[i + 1])
             i += 2
         }
-        else if a == "--mark" && i + 1 < len(args) {
-            markSpecs.push(args[i + 1])
-            i += 2
-        }
-        else if a == "--no-chrome" { showChrome = false; i += 1 }
-        else if a.startsWith("-") { return cliUnknownFlagError(a, cliRenderFlags()) }
+        else if a == "--mark" && i + 1 < len(args) { markSpecs.push(args[i + 1]); i += 2 }
+        else if a == "--no-chrome" { windowBar = "none"; i += 1 }
+        else if a.startsWith("-") { return cliUtilUnknownFlagError(a, cliUtilRenderFlags()) }
         else {
             if inPath == "" { inPath = a }
             else if outPath == "" { outPath = a }
@@ -888,14 +429,14 @@ func cliCmdRender(args: List<str>) -> int {
         return 1
     }
     if inPath == "" || outPath == "" {
-        print(term.red("err") + "  usage: termrec render <in.cast> <out.svg|gif|webp|cast>")
+        print(term.red("err") + "  usage: termrec render <in.cast> <out.svg|gif|webp|apng|png|cast>")
         return 1
     }
     if endMs > 0 && endMs < startMs {
         print(term.red("err") + "  invalid time window: --end must be >= --start")
         return 1
     }
-    th = cliResolveTheme(themeArg, fontOv, fontSz)
+    th = cliUtilResolveTheme(themeArg, fontOv, fontSz)
     recOpt = castLoad(inPath, th)
     if recOpt.isNil() {
         print(term.red("err") + "  failed to load cast file: " + inPath)
@@ -916,43 +457,35 @@ func cliCmdRender(args: List<str>) -> int {
         rec = castRedactRecording(rec, th, redactPatterns)
         redactedCount = castCountRedactions(rec)
     }
-    fmt = cliInferFormat(outPath, fmtArg)
+    fmt = cliUtilInferFormat(outPath, fmtArg)
     outDir = path.dir(outPath)
     if outDir != "" && outDir != "." { file.mkdirAll(outDir) }
-    frameCount = cliExportRecordingDetailed(rec, th, outPath, fmt, scale, speed, showChrome, minFrameMs, startMs, endMs, maxIdleMs)
+    frameCount = cliUtilExportStyled(rec, th, outPath, fmt, scale, speed, windowBar, padding, shadow, minFrameMs, startMs, endMs, maxIdleMs, castVer)
     if frameCount < 0 {
         print(term.red("err") + "  failed to render " + fmt + " to " + outPath)
         return 1
     }
-    cliPrintExportSummary("rendered", outPath, fmt, rec, th, frameCount, redactedCount)
+    cliUtilPrintExportSummary("rendered", outPath, fmt, rec, th, frameCount, redactedCount)
     return 0
 }
 
 func cliDispatch(args: List<str>) -> int {
-    if len(args) == 0 {
-        cliPrintHelp()
-        return 0
-    }
+    if len(args) == 0 { cliUtilPrintHelp(); return 0 }
     cmd = args[0]
-    if cmd == "help" || cmd == "--help" || cmd == "-h" {
-        cliPrintHelp()
-        return 0
-    }
-    if cmd == "version" || cmd == "--version" || cmd == "-v" {
-        print("termrec 0.2.0")
-        return 0
-    }
+    if cmd == "help" || cmd == "--help" || cmd == "-h" { cliUtilPrintHelp(); return 0 }
+    if cmd == "version" || cmd == "--version" || cmd == "-v" { print("termrec 0.2.0"); return 0 }
     if cmd == "upgrade" || cmd == "update" { return updCmdUpgrade(args) }
     rc = 1
     if cmd == "detect" { rc = cliCmdDetect() }
     else if cmd == "themes" { rc = cliCmdThemes() }
     else if cmd == "inspect" { rc = cliCmdInspect(args) }
+    else if cmd == "edit" { rc = cliCmdEdit(args) }
     else if cmd == "mark" { rc = cliCmdMark(args) }
-    else if cmd == "completion" { rc = cliCmdCompletion(args) }
+    else if cmd == "completion" { rc = cliUtilCmdCompletion(args) }
     else if cmd == "rec" || cmd == "record" { rc = cliCmdRecord(args) }
     else if cmd == "render" || cmd == "export" { rc = cliCmdRender(args) }
     else {
-        hint = cliSuggestClosest(cmd, ["record", "rec", "render", "export", "mark", "detect", "themes", "inspect", "completion", "upgrade", "help", "version"])
+        hint = cliUtilSuggestClosest(cmd, ["record", "rec", "render", "export", "edit", "mark", "detect", "themes", "inspect", "completion", "upgrade", "help", "version"])
         if hint != "" {
             print(term.red("err") + "  unknown command: " + cmd + " (did you mean '" + hint + "'?)")
         } else {

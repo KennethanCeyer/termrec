@@ -1,0 +1,297 @@
+# Pure-up PNG & Animated PNG (APNG) encoder with dirty-rect delta frames, fixed-Huffman DEFLATE RLE,
+# IEEE CRC-32, Adler-32, and optional TrueType HiDPI renderer support.
+
+import os
+import file
+import path
+import process
+import TermTheme from theme
+import VtFrame from vt
+import RasterPalette, RasterFrame, rasterFrame, rasterFrameDiff, rasterBuildAdaptivePalette from raster
+
+func apngPushU16Be(out: List<int>, v: int) {
+    out.push((v >> 8) & 255)
+    out.push(v & 255)
+}
+
+func apngPushU32Be(out: List<int>, v: int) {
+    out.push((v >> 24) & 255)
+    out.push((v >> 16) & 255)
+    out.push((v >> 8) & 255)
+    out.push(v & 255)
+}
+
+func apngMakeCrcTable() -> List<int> {
+    tbl = listFill(256, 0)
+    for n in range(256) {
+        c = n
+        for k in range(8) {
+            if (c & 1) != 0 {
+                c = 3988292384 ^ ((c >> 1) & 2147483647)
+            } else {
+                c = (c >> 1) & 2147483647
+            }
+        }
+        tbl[n] = c
+    }
+    return tbl
+}
+
+func apngCrc32(tbl: List<int>, tag: str, data: List<int>) -> int {
+    c = 4294967295
+    for i in range(4) {
+        b = tag.byteAt(i) & 255
+        c = tbl[(c ^ b) & 255] ^ ((c >> 8) & 16777215)
+    }
+    for i in range(len(data)) {
+        b = data[i] & 255
+        c = tbl[(c ^ b) & 255] ^ ((c >> 8) & 16777215)
+    }
+    return (c ^ 4294967295) & 4294967295
+}
+
+func apngPushChunk(out: List<int>, crcTbl: List<int>, tag: str, data: List<int>) {
+    apngPushU32Be(out, len(data))
+    for i in range(4) { out.push(tag.byteAt(i) & 255) }
+    for i in range(len(data)) { out.push(data[i] & 255) }
+    apngPushU32Be(out, apngCrc32(crcTbl, tag, data))
+}
+
+func apngRevBits(val: int, nbits: int) -> int {
+    r = 0
+    v = val
+    for i in range(nbits) {
+        r = (r << 1) | (v & 1)
+        v = v >> 1
+    }
+    return r
+}
+
+class ApngBitWriter {
+    buf: List<int>
+    acc: int
+    bits: int
+
+    func init() {
+        this.buf = List<int>()
+        this.acc = 0
+        this.bits = 0
+    }
+
+    func putBits(val: int, nbits: int) {
+        this.acc = this.acc | ((val & ((1 << nbits) - 1)) << this.bits)
+        this.bits += nbits
+        while this.bits >= 8 {
+            this.buf.push(this.acc & 255)
+            this.acc = this.acc >> 8
+            this.bits -= 8
+        }
+    }
+
+    func putFixedLit(sym: int) {
+        if sym <= 143 {
+            this.putBits(apngRevBits(48 + sym, 8), 8)
+        } else if sym <= 255 {
+            this.putBits(apngRevBits(400 + (sym - 144), 9), 9)
+        } else if sym <= 279 {
+            this.putBits(apngRevBits(sym - 256, 7), 7)
+        } else {
+            this.putBits(apngRevBits(192 + (sym - 280), 8), 8)
+        }
+    }
+
+    func putFixedLenDist1(matchLen: int) {
+        # Emit RFC 1951 fixed-Huffman length code + extra bits + distance code 0 (dist=1)
+        l = matchLen
+        code = 257
+        ebits = 0
+        eval = 0
+        if l <= 10 { code = 257 + (l - 3) }
+        else if l <= 18 { code = 265 + ((l - 11) // 2); ebits = 1; eval = (l - 11) & 1 }
+        else if l <= 34 { code = 269 + ((l - 19) // 4); ebits = 2; eval = (l - 19) & 3 }
+        else if l <= 66 { code = 273 + ((l - 35) // 8); ebits = 3; eval = (l - 35) & 7 }
+        else if l <= 130 { code = 277 + ((l - 67) // 16); ebits = 4; eval = (l - 67) & 15 }
+        else if l <= 257 { code = 281 + ((l - 131) // 32); ebits = 5; eval = (l - 131) & 31 }
+        else { code = 285 }
+        this.putFixedLit(code)
+        if ebits > 0 { this.putBits(eval, ebits) }
+        # Distance code 0 (distance = 1): 5 zero bits
+        this.putBits(0, 5)
+    }
+
+    func flush() {
+        if this.bits > 0 {
+            this.buf.push(this.acc & 255)
+            this.acc = 0
+            this.bits = 0
+        }
+    }
+}
+
+func apngZlibCompressRect(pixels: List<int>, stride: int, dx: int, dy: int, dw: int, dh: int) -> List<int> {
+    # RFC 1950 zlib wrapper + RFC 1951 fixed-Huffman DEFLATE with RLE (dist=1) compression over PNG filter-0 rows
+    bw = ApngBitWriter()
+    # Zlib header: CMF=0x78 (DEFLATE 32K), FLG=0x01 (check bits valid)
+    bw.buf.push(120)
+    bw.buf.push(1)
+    # Final block (1), BTYPE=01 fixed Huffman (LSB-first: bit0=1, bit1=1, bit2=0 -> value 3)
+    bw.putBits(3, 3)
+
+    s1 = 1
+    s2 = 0
+    prevByte = -1
+    runLen = 0
+
+    for ry in range(dy, dy + dh) {
+        # Emit PNG row filter byte 0 (None)
+        if runLen > 0 {
+            if runLen >= 3 { bw.putFixedLenDist1(runLen) }
+            else {
+                for r in range(runLen) { bw.putFixedLit(prevByte) }
+            }
+            runLen = 0
+        }
+        bw.putFixedLit(0)
+        s1 = (s1 + 0) % 65521
+        s2 = (s2 + s1) % 65521
+        prevByte = 0
+
+        rowOff = ry * stride
+        for rx in range(dx, dx + dw) {
+            b = pixels[rowOff + rx] & 255
+            s1 = (s1 + b) % 65521
+            s2 = (s2 + s1) % 65521
+            if b == prevByte {
+                runLen += 1
+                if runLen == 258 {
+                    bw.putFixedLenDist1(258)
+                    runLen = 0
+                }
+            } else {
+                if runLen > 0 {
+                    if runLen >= 3 { bw.putFixedLenDist1(runLen) }
+                    else {
+                        for r in range(runLen) { bw.putFixedLit(prevByte) }
+                    }
+                    runLen = 0
+                }
+                bw.putFixedLit(b)
+                prevByte = b
+            }
+        }
+    }
+    if runLen > 0 {
+        if runLen >= 3 { bw.putFixedLenDist1(runLen) }
+        else {
+            for r in range(runLen) { bw.putFixedLit(prevByte) }
+        }
+    }
+    # End-of-block symbol 256
+    bw.putFixedLit(256)
+    bw.flush()
+
+    # Adler-32 trailer (big-endian)
+    adler = ((s2 & 65535) << 16) | (s1 & 65535)
+    apngPushU32Be(bw.buf, adler)
+    return bw.buf
+}
+
+func apngBuildFctl(seqNum: int, w: int, h: int, xOff: int, yOff: int, delayMs: int) -> List<int> {
+    d = delayMs
+    if d < 20 { d = 20 }
+    if d > 65000 { d = 65000 }
+    fc = List<int>()
+    apngPushU32Be(fc, seqNum)
+    apngPushU32Be(fc, w)
+    apngPushU32Be(fc, h)
+    apngPushU32Be(fc, xOff)
+    apngPushU32Be(fc, yOff)
+    apngPushU16Be(fc, d)
+    apngPushU16Be(fc, 1000)
+    # dispose_op = 0 (NONE), blend_op = 0 (SOURCE)
+    fc.push(0)
+    fc.push(0)
+    return fc
+}
+
+func apngEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool) -> List<int> {
+    out = List<int>()
+    if len(frames) == 0 { return out }
+
+    pal = rasterBuildAdaptivePalette(theme, frames)
+    sc = clamp(scale, 1, 2)
+    rf = rasterFrame(frames[0], theme, pal, sc, showChrome)
+    w = rf.width
+    h = rf.height
+    crcTbl = apngMakeCrcTable()
+
+    # PNG magic signature
+    sig = [137, 80, 78, 71, 13, 10, 26, 10]
+    for i in range(8) { out.push(sig[i]) }
+
+    # IHDR: indexed-color 8-bit PNG (colorType=3)
+    ihdr = List<int>()
+    apngPushU32Be(ihdr, w)
+    apngPushU32Be(ihdr, h)
+    ihdr.push(8)
+    ihdr.push(3)
+    ihdr.push(0)
+    ihdr.push(0)
+    ihdr.push(0)
+    apngPushChunk(out, crcTbl, "IHDR", ihdr)
+
+    # PLTE: 256 RGB entries (768 bytes)
+    plte = List<int>()
+    for i in range(768) { plte.push(pal.rgb[i] & 255) }
+    apngPushChunk(out, crcTbl, "PLTE", plte)
+
+    nFrames = len(frames)
+    if nFrames == 1 {
+        idat = apngZlibCompressRect(rf.pixels, w, 0, 0, w, h)
+        apngPushChunk(out, crcTbl, "IDAT", idat)
+        apngPushChunk(out, crcTbl, "IEND", List<int>())
+        return out
+    }
+
+    # acTL: animation control chunk (infinite loop: num_plays=0)
+    actl = List<int>()
+    apngPushU32Be(actl, nFrames)
+    apngPushU32Be(actl, 0)
+    apngPushChunk(out, crcTbl, "acTL", actl)
+
+    seq = 0
+    # Frame 0: fcTL + IDAT
+    apngPushChunk(out, crcTbl, "fcTL", apngBuildFctl(seq, w, h, 0, 0, frames[0].durationMs))
+    seq += 1
+    idat0 = apngZlibCompressRect(rf.pixels, w, 0, 0, w, h)
+    apngPushChunk(out, crcTbl, "IDAT", idat0)
+
+    # Subsequent frames: dirty-rect fcTL + fdAT
+    for fi in range(1, nFrames) {
+        bbox = rasterFrameDiff(rf.pixels, w, h, frames[fi - 1], frames[fi], theme, pal, sc, showChrome)
+        dx = bbox[0]
+        dy = bbox[1]
+        dw = bbox[2]
+        dh = bbox[3]
+        if dw <= 0 || dh <= 0 {
+            dx = 0; dy = 0; dw = 1; dh = 1
+        }
+        apngPushChunk(out, crcTbl, "fcTL", apngBuildFctl(seq, dw, dh, dx, dy, frames[fi].durationMs))
+        seq += 1
+        zdata = apngZlibCompressRect(rf.pixels, w, dx, dy, dw, dh)
+        fdat = List<int>()
+        apngPushU32Be(fdat, seq)
+        seq += 1
+        for k in range(len(zdata)) { fdat.push(zdata[k]) }
+        apngPushChunk(out, crcTbl, "fdAT", fdat)
+    }
+
+    apngPushChunk(out, crcTbl, "IEND", List<int>())
+    return out
+}
+
+func apngWriteFile(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool, outPath: str) -> bool {
+    bytes = apngEncodeFrames(frames, theme, scale, showChrome)
+    if len(bytes) == 0 { return false }
+    return file.writeByteList(outPath, bytes) == len(bytes)
+}

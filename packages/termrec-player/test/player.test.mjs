@@ -278,10 +278,14 @@ test("mountTermrecPlayer and TermrecPlayer.bindRef mount and control interactive
   handle.setTheme("light");
   assert.equal(handle.getState().mode, "light");
 
-  // Exercise speed button click cycling (2x -> 0.5x)
+  // Exercise speed button click cycling (2x -> 3x -> 4x -> 0.5x)
   const rootEl = container.children[0];
   const controlsEl = rootEl.children[rootEl.children.length - 1];
   const speedBtn = controlsEl.children[3];
+  speedBtn.dispatch("click");
+  assert.equal(handle.getState().speed, 3);
+  speedBtn.dispatch("click");
+  assert.equal(handle.getState().speed, 4);
   speedBtn.dispatch("click");
   assert.equal(handle.getState().speed, 0.5);
 
@@ -496,16 +500,202 @@ test("parseCast & mountTermrecPlayer support chapter markers, keyboard shortcuts
   assert.equal(handle.getState().time, 12);
   assert.equal(handle.getState().activeMarkerIndex, 2);
 
-  // Speed toggle cycles 1 -> 1.5 -> 2 -> 0.5 -> 1
+  // Speed toggle cycles 1 -> 1.5 -> 2 -> 3 -> 4 -> 0.5 -> 1
   assert.equal(handle.getState().speed, 1);
   rootEl.dispatch("keydown", { key: "s", target: rootEl, preventDefault() {} });
   assert.equal(handle.getState().speed, 1.5);
   rootEl.dispatch("keydown", { key: "s", target: rootEl, preventDefault() {} });
   assert.equal(handle.getState().speed, 2);
   rootEl.dispatch("keydown", { key: "s", target: rootEl, preventDefault() {} });
+  assert.equal(handle.getState().speed, 3);
+  rootEl.dispatch("keydown", { key: "s", target: rootEl, preventDefault() {} });
+  assert.equal(handle.getState().speed, 4);
+  rootEl.dispatch("keydown", { key: "s", target: rootEl, preventDefault() {} });
   assert.equal(handle.getState().speed, 0.5);
   rootEl.dispatch("keydown", { key: "s", target: rootEl, preventDefault() {} });
   assert.equal(handle.getState().speed, 1);
 
   handle.destroy();
+});
+
+test("parseCast parses asciicast v3 delta intervals, term object, comments, and o/i/r/m events", () => {
+  const v3 = [
+    "# asciicast v3 comment header",
+    JSON.stringify({
+      version: 3,
+      term: {
+        cols: 92,
+        rows: 26,
+        type: "xterm-256color",
+        theme: { name: "tokyo-night", bg: "#1a1b26", fg: "#c0caf5", fontSize: 15 },
+      },
+      title: "v3-demo",
+      idle_time_limit: 1.0,
+    }),
+    "# delta timestamps",
+    JSON.stringify([0.2, "o", "hello "]),
+    JSON.stringify([0.3, "m", "Init"]),
+    JSON.stringify([0.4, "i", "ls\r"]),
+    JSON.stringify([5.0, "o", "world\r\n"]),
+    JSON.stringify([0.1, "r", "100x30"]),
+    JSON.stringify([0.2, "m", "Done"]),
+  ].join("\n");
+
+  const rec = parseCast(v3);
+  assert.equal(rec.header.version, 3);
+  assert.equal(rec.cols, 92);
+  assert.equal(rec.rows, 26);
+  assert.equal(rec.header.title, "v3-demo");
+  assert.equal(rec.header.theme.bg, "#1a1b26");
+  assert.equal(rec.header.font.size, 15);
+  assert.equal(rec.events.length, 6);
+  // Delta accumulation with idle_time_limit=1.0: 0.2, 0.5, 0.9, 1.9 (5.0 clamped to 1.0), 2.0, 2.2
+  assert.equal(rec.events[0].time, 0.2);
+  assert.equal(rec.events[1].time, 0.5);
+  assert.equal(rec.events[2].time, 0.9);
+  assert.equal(rec.events[3].time, 1.9);
+  assert.equal(rec.events[4].time, 2.0);
+  assert.equal(rec.events[5].time, 2.2);
+  assert.equal(rec.markers.length, 2);
+  assert.equal(rec.markers[0].label, "Init");
+  assert.equal(rec.markers[1].label, "Done");
+  assert.equal(rec.duration, 2.2);
+
+  const frame = castFrameAt(rec, 2.5);
+  assert.equal(frame.cols, 100);
+  assert.equal(frame.rows, 30);
+  assert.equal(frame.text, "hello world");
+});
+
+test("mountTermrecPlayer supports 0-9 seek, M/F/C shortcuts, fullscreen, selection copy, and IntersectionObserver auto-pause", async () => {
+  const { computeResponsiveFontSize } = await import("../dist/index.mjs");
+  assert.ok(computeResponsiveFontSize(320, 80, 14) >= 9 && computeResponsiveFontSize(320, 80, 14) < 14);
+  assert.equal(computeResponsiveFontSize(960, 80, 14), 14);
+  assert.ok(computeResponsiveFontSize(3840, 80, 14) > 14 && computeResponsiveFontSize(3840, 80, 14) <= 22);
+
+  const listenersMap = new Map();
+  let ioCallback = null;
+  let ioDisconnected = false;
+  const origIO = globalThis.IntersectionObserver;
+  globalThis.IntersectionObserver = class FakeIO {
+    constructor(cb) { ioCallback = cb; }
+    observe() {}
+    disconnect() { ioDisconnected = true; }
+  };
+
+  let copiedBuf = "";
+  const origNav = globalThis.navigator;
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: { clipboard: { writeText: async (t) => { copiedBuf = t; } } },
+  });
+
+  const makeNode = (tag, doc) => {
+    const el = {
+      tagName: tag.toUpperCase(),
+      ownerDocument: doc,
+      children: [],
+      attributes: new Map(),
+      listeners: new Map(),
+      className: "",
+      classList: {
+        _set: new Set(),
+        toggle(c, force) { if (force === undefined) { if (this._set.has(c)) this._set.delete(c); else this._set.add(c); } else if (force) this._set.add(c); else this._set.delete(c); },
+        contains(c) { return this._set.has(c); },
+      },
+      tabIndex: -1,
+      style: { setProperty(k, v) { this[k] = v; } },
+      _text: "",
+      _html: "",
+      get textContent() { return this._text; },
+      set textContent(v) { this._text = String(v); },
+      get innerHTML() { return this._html; },
+      set innerHTML(v) { this._html = String(v); if (v === "") this.children = []; },
+      appendChild(c) { this.children.push(c); return c; },
+      setAttribute(k, v) { this.attributes.set(k, String(v)); },
+      getAttribute(k) { return this.attributes.has(k) ? this.attributes.get(k) : null; },
+      removeAttribute(k) { this.attributes.delete(k); },
+      addEventListener(type, fn) { if (!this.listeners.has(type)) this.listeners.set(type, new Set()); this.listeners.get(type).add(fn); },
+      removeEventListener(type, fn) { if (this.listeners.has(type)) this.listeners.get(type).delete(fn); },
+      dispatch(type, ev = {}) { for (const fn of this.listeners.get(type) || []) fn(ev); },
+      contains(node) { return node === this || this.children.some((c) => c.contains && c.contains(node)); },
+    };
+    return el;
+  };
+
+  let fakeSel = "";
+  const doc = {
+    head: { appendChild() {} },
+    defaultView: {
+      getSelection() {
+        return fakeSel
+          ? { isCollapsed: false, rangeCount: 1, anchorNode: screenNode, focusNode: screenNode, toString: () => fakeSel }
+          : { isCollapsed: true, rangeCount: 0, toString: () => "" };
+      },
+    },
+    querySelector() { return null; },
+    createElement(tag) { return makeNode(tag, doc); },
+    addEventListener(t, fn) { listenersMap.set(t, fn); },
+    removeEventListener(t) { listenersMap.delete(t); },
+  };
+  let screenNode = null;
+
+  const cast10 = [
+    JSON.stringify({ version: 2, width: 60, height: 10, title: "shortcuts-test" }),
+    JSON.stringify([0.0, "m", "Intro"]),
+    JSON.stringify([0.1, "o", "line-one\r\n"]),
+    JSON.stringify([4.0, "m", "Middle"]),
+    JSON.stringify([5.0, "o", "line-two\r\n"]),
+    JSON.stringify([10.0, "o", "line-ten\r\n"]),
+  ].join("\n");
+
+  try {
+    const container = makeNode("div", doc);
+    const handle = mountTermrecPlayer(container, cast10, { theme: "minimal-dark", autoplay: true });
+    const rootEl = container.children[0];
+    const viewportEl = rootEl.children[1];
+    screenNode = viewportEl.children[0].children[0];
+
+    // 0-9 percentage seek shortcuts
+    rootEl.dispatch("keydown", { key: "5", target: rootEl, preventDefault() {} });
+    assert.equal(handle.getState().time, 5);
+    rootEl.dispatch("keydown", { key: "0", target: rootEl, preventDefault() {} });
+    assert.equal(handle.getState().time, 0);
+
+    // M jumps to next marker
+    rootEl.dispatch("keydown", { key: "m", target: rootEl, preventDefault() {} });
+    assert.equal(handle.getState().time, 4);
+
+    // F toggles fullscreen (CSS fallback) and Escape exits
+    rootEl.dispatch("keydown", { key: "f", target: rootEl, preventDefault() {} });
+    assert.equal(handle.isFullscreen(), true);
+    assert.equal(rootEl.classList.contains("is-fullscreen"), true);
+    rootEl.dispatch("keydown", { key: "Escape", target: rootEl, preventDefault() {} });
+    assert.equal(handle.isFullscreen(), false);
+
+    // Copy full text when no selection, copy selection when text is dragged/selected
+    handle.seek(10);
+    await handle.copySelectionOrAll();
+    assert.ok(copiedBuf.includes("line-one") && copiedBuf.includes("line-ten"));
+    fakeSel = "line-two";
+    await handle.copySelectionOrAll();
+    assert.equal(copiedBuf, "line-two");
+    fakeSel = "";
+
+    // IntersectionObserver auto-pauses offscreen and resumes onscreen
+    handle.play();
+    assert.equal(handle.getState().playing, true);
+    ioCallback([{ isIntersecting: false }]);
+    assert.equal(handle.getState().playing, false);
+    assert.equal(handle.isPausedByViewport(), true);
+    ioCallback([{ isIntersecting: true }]);
+    assert.equal(handle.getState().playing, true);
+    assert.equal(handle.isPausedByViewport(), false);
+
+    handle.destroy();
+    assert.equal(ioDisconnected, true);
+  } finally {
+    globalThis.IntersectionObserver = origIO;
+    Object.defineProperty(globalThis, "navigator", { configurable: true, value: origNav });
+  }
 });

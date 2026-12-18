@@ -76,6 +76,200 @@ class RasterPalette {
     }
 }
 
+func rasterMedianCutSortIndices(idxs: List<int>, vals: List<int>) {
+    # Insertion sort on small/medium color bucket slices (stable and allocation-free)
+    n = len(idxs)
+    for i in range(1, n) {
+        keyIdx = idxs[i]
+        keyVal = vals[keyIdx]
+        j = i - 1
+        while j >= 0 && vals[idxs[j]] > keyVal {
+            idxs[j + 1] = idxs[j]
+            j -= 1
+        }
+        idxs[j + 1] = keyIdx
+    }
+}
+
+func rasterBuildAdaptivePalette(theme: TermTheme, frames: List<VtFrame>) -> RasterPalette {
+    # Adaptive 255-color Median-Cut palette quantizer (slot 255 reserved for GIF89a transparent delta)
+    pal = RasterPalette(theme)
+    if len(frames) == 0 { return pal }
+
+    # 1. Seed deduplicated exact theme & 16 ANSI colors in slots 0..idx-1
+    pal.hexToIdx = Map<str, int>()
+    seeds = [theme.bg, theme.fg, theme.cursor, theme.border, theme.chromeBg]
+    for i in range(len(theme.palette)) {
+        seeds.push(theme.palette[i])
+    }
+    usedSlots = 0
+    seenRgb = Map<int, int>()
+    for i in range(len(seeds)) {
+        if usedSlots >= 24 { break }
+        hx = seeds[i]
+        c = parseHexRgb(hx)
+        rk = (c[0] << 16) | (c[1] << 8) | c[2]
+        if seenRgb.has(rk) {
+            pal.hexToIdx[hx] = seenRgb[rk]
+            continue
+        }
+        pal.setSlot(usedSlots, c[0], c[1], c[2], hx)
+        seenRgb[rk] = usedSlots
+        usedSlots += 1
+    }
+
+    # 2. Gather weighted RGB histogram of all frame foreground & background colors
+    colHexes = List<str>()
+    colR = List<int>()
+    colG = List<int>()
+    colB = List<int>()
+    colW = List<int>()
+    rgbToPos = Map<int, int>()
+    for fi in range(len(frames)) {
+        fr = frames[fi]
+        tot = fr.cols * fr.rows
+        for ci in range(tot) {
+            fh = fr.fgs[ci]
+            if fh != "" && !pal.hexToIdx.has(fh) {
+                c = parseHexRgb(fh)
+                rk = (c[0] << 16) | (c[1] << 8) | c[2]
+                if seenRgb.has(rk) {
+                    pal.hexToIdx[fh] = seenRgb[rk]
+                } else if rgbToPos.has(rk) {
+                    pos = rgbToPos[rk]
+                    colW[pos] = colW[pos] + 1
+                } else {
+                    rgbToPos[rk] = len(colR)
+                    colHexes.push(fh)
+                    colR.push(c[0])
+                    colG.push(c[1])
+                    colB.push(c[2])
+                    colW.push(1)
+                }
+            }
+            bh = fr.bgs[ci]
+            if bh != "" && !pal.hexToIdx.has(bh) {
+                c = parseHexRgb(bh)
+                rk = (c[0] << 16) | (c[1] << 8) | c[2]
+                if seenRgb.has(rk) {
+                    pal.hexToIdx[bh] = seenRgb[rk]
+                } else if rgbToPos.has(rk) {
+                    pos = rgbToPos[rk]
+                    colW[pos] = colW[pos] + 2
+                } else {
+                    rgbToPos[rk] = len(colR)
+                    colHexes.push(bh)
+                    colR.push(c[0])
+                    colG.push(c[1])
+                    colB.push(c[2])
+                    colW.push(2)
+                }
+            }
+        }
+    }
+
+    nUnique = len(colR)
+    avail = 255 - usedSlots
+    if nUnique == 0 { return pal }
+
+    # 3a. Exact fit: store every unique frame color verbatim (0 quantization error)
+    if nUnique <= avail {
+        for i in range(nUnique) {
+            slot = usedSlots + i
+            pal.setSlot(slot, colR[i], colG[i], colB[i], colHexes[i])
+        }
+        return pal
+    }
+
+    # 3b. Median-Cut box splitting along widest RGB channel weighted by frequency
+    buckets = List<List<int>>()
+    initBucket = List<int>()
+    for i in range(nUnique) { initBucket.push(i) }
+    buckets.push(initBucket)
+
+    while len(buckets) < avail {
+        bestBi = -1
+        bestSpan = -1
+        bestChan = 0
+        for bi in range(len(buckets)) {
+            bk = buckets[bi]
+            if len(bk) < 2 { continue }
+            minR = 255; maxR = 0
+            minG = 255; maxG = 0
+            minB = 255; maxB = 0
+            for k in range(len(bk)) {
+                ci = bk[k]
+                if colR[ci] < minR { minR = colR[ci] }
+                if colR[ci] > maxR { maxR = colR[ci] }
+                if colG[ci] < minG { minG = colG[ci] }
+                if colG[ci] > maxG { maxG = colG[ci] }
+                if colB[ci] < minB { minB = colB[ci] }
+                if colB[ci] > maxB { maxB = colB[ci] }
+            }
+            sR = maxR - minR
+            sG = maxG - minG
+            sB = maxB - minB
+            span = sR
+            chan = 0
+            if sG > span { span = sG; chan = 1 }
+            if sB > span { span = sB; chan = 2 }
+            if span > bestSpan {
+                bestSpan = span
+                bestBi = bi
+                bestChan = chan
+            }
+        }
+        if bestBi < 0 || bestSpan <= 0 { break }
+
+        bk = buckets[bestBi]
+        if bestChan == 0 { rasterMedianCutSortIndices(bk, colR) }
+        else if bestChan == 1 { rasterMedianCutSortIndices(bk, colG) }
+        else { rasterMedianCutSortIndices(bk, colB) }
+
+        totalW = 0
+        for k in range(len(bk)) { totalW += colW[bk[k]] }
+        halfW = totalW // 2
+        accW = 0
+        splitAt = len(bk) // 2
+        for k in range(len(bk) - 1) {
+            accW += colW[bk[k]]
+            if accW >= halfW {
+                splitAt = k + 1
+                break
+            }
+        }
+        if splitAt <= 0 { splitAt = 1 }
+        if splitAt >= len(bk) { splitAt = len(bk) - 1 }
+
+        leftB = List<int>()
+        rightB = List<int>()
+        for k in range(splitAt) { leftB.push(bk[k]) }
+        for k in range(splitAt, len(bk)) { rightB.push(bk[k]) }
+        buckets[bestBi] = leftB
+        buckets.push(rightB)
+    }
+
+    # Emit weighted centroid for each Median-Cut bucket
+    slot = usedSlots
+    for bi in range(len(buckets)) {
+        if slot >= 255 { break }
+        bk = buckets[bi]
+        sumR = 0; sumG = 0; sumB = 0; sumW = 0
+        for k in range(len(bk)) {
+            ci = bk[k]
+            w = colW[ci]
+            sumR += colR[ci] * w
+            sumG += colG[ci] * w
+            sumB += colB[ci] * w
+            sumW += w
+        }
+        if sumW <= 0 { sumW = 1 }
+        pal.setSlot(slot, clamp(sumR // sumW, 0, 255), clamp(sumG // sumW, 0, 255), clamp(sumB // sumW, 0, 255), "")
+        slot += 1
+    }
+    return pal
+}
+
 class RasterFrame {
     width: int
     height: int

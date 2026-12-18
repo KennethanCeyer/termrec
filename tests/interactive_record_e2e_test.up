@@ -7,7 +7,8 @@ import path
 import process
 import term
 import themeMinimalDark from theme
-import castLoad, castBuildFrames from cast
+import castLoad from cast
+import castBuildFrames from cast_edit
 import cliDispatch from cli
 
 func irShellQuote(s: str) -> str {

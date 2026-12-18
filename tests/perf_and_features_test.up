@@ -8,7 +8,9 @@ import process
 import term
 import themeMinimalDark from theme
 import VtScreen, VtFrame from vt
-import CastRecording, castSave, castLoad, castClampIdle, castTrim, castBuildFrames, castBuildFramesWindow, castRunScripted from cast
+import CastRecording, castSave, castLoad from cast
+import castClampIdle, castTrim, castBuildFrames, castBuildFramesWindow from cast_edit
+import castRunScripted from cast_script
 import RasterPalette, rasterFrame, rasterFrameDiff from raster
 import svgEncodeFrames from svg
 import gifEncodeFrames, gifLzwCompress from gif

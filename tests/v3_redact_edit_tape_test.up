@@ -1,0 +1,359 @@
+# Rigorous tests for asciicast v2/v3 compatibility, 20+ secret redaction patterns & false-positive safety,
+# termrec edit post-processing invariants, and VHS-grade .tape declarative DSL execution.
+
+import os
+import file
+import path
+import process
+import term
+import themeMinimalDark from theme
+import CastRecording, castSave, castSaveVersion, castLoad, castSerialize from cast
+import castClampIdle, castTrim, castScaleSpeed, castResizeReflow, castParseTrimSpec, castParseDims from cast_edit
+import castRedactText, castRedactRecording, castCountRedactions, castBuiltinTokenPatterns from cast_redact
+import TapeOptions, castIsTapeText, castParseTapeDurationMs, castTapeUnquote, castRunTape from cast_script
+import cliDispatch from cli
+
+func vtQuote(s: str) -> str {
+    if os.platform() == "windows" { return "\"" + s + "\"" }
+    return "'" + s.replace("'", "'\"'\"'") + "'"
+}
+
+func vtRmDir(p: str) {
+    if os.platform() == "windows" {
+        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
+    } else {
+        process.exec("rm -rf " + vtQuote(p))
+    }
+}
+
+func assertMonotonicCast(rec: CastRecording) {
+    for i in range(1, len(rec.events)) {
+        assertGe(rec.events[i].timeMs, rec.events[i - 1].timeMs)
+    }
+    for i in range(1, len(rec.inputEvents)) {
+        assertGe(rec.inputEvents[i].timeMs, rec.inputEvents[i - 1].timeMs)
+    }
+    for i in range(1, len(rec.resizeEvents)) {
+        assertGe(rec.resizeEvents[i].timeMs, rec.resizeEvents[i - 1].timeMs)
+    }
+    for i in range(1, len(rec.markerEvents)) {
+        assertGe(rec.markerEvents[i].timeMs, rec.markerEvents[i - 1].timeMs)
+    }
+}
+
+test "asciicast v2 and v3 round-trip preserves o/i/r/m events, deltas, and term metadata across cast and player" {
+    root = path.join(file.tempDir(), "termrec_v3_rt_" + str(os.pid()))
+    vtRmDir(root)
+    file.mkdirAll(root)
+    th = themeMinimalDark()
+
+    rec = CastRecording(84, 22, "v3-roundtrip", th)
+    rec.addMarkerEvent(0, "Start")
+    rec.addEvent(100, "hello ")
+    rec.addInputEvent(250, "ls\r")
+    rec.addEvent(600, "world\r\n")
+    rec.addResizeEvent(900, 100, 30)
+    rec.addMarkerEvent(1200, "Resized")
+    rec.addEvent(1500, "after-resize\r\n")
+
+    pV2 = path.join(root, "v2.cast")
+    pV3 = path.join(root, "v3.cast")
+    assertTrue(castSaveVersion(rec, pV2, 2))
+    assertTrue(castSaveVersion(rec, pV3, 3))
+
+    rawV3 = file.readAll(pV3)
+    assertTrue(rawV3.contains("\"version\":3"))
+    assertTrue(rawV3.contains("\"term\":{\"cols\":84,\"rows\":22"))
+    # v3 uses delta intervals: 0.000, 0.100, 0.150, 0.350, 0.300, 0.300, 0.300 (never absolute 1.500)
+    assertTrue(rawV3.contains("[0.150,\"i\",\"ls\\r\"]"))
+    assertTrue(rawV3.contains("[0.300,\"r\",\"100x30\"]"))
+    assertFalse(rawV3.contains("[1.500,"))
+
+    loaded2 = castLoad(pV2, th).expect("v2")
+    loaded3 = castLoad(pV3, th).expect("v3")
+    assertEq(loaded2.version, 2)
+    assertEq(loaded3.version, 3)
+    assertEq(loaded3.cols, 84)
+    assertEq(loaded3.rows, 22)
+    assertEq(loaded3.title, "v3-roundtrip")
+    assertEq(len(loaded3.events), len(loaded2.events))
+    assertEq(len(loaded3.inputEvents), len(loaded2.inputEvents))
+    assertEq(len(loaded3.resizeEvents), len(loaded2.resizeEvents))
+    assertEq(len(loaded3.markerEvents), len(loaded2.markerEvents))
+    for i in range(len(loaded2.events)) {
+        assertEq(loaded3.events[i].timeMs, loaded2.events[i].timeMs)
+        assertEq(loaded3.events[i].data, loaded2.events[i].data)
+    }
+    assertEq(loaded3.inputEvents[0].timeMs, 250)
+    assertEq(loaded3.resizeEvents[0].timeMs, 900)
+    assertEq(loaded3.resizeEvents[0].data, "100x30")
+    assertEq(loaded3.markerEvents[1].timeMs, 1200)
+    assertEq(loaded3.markerEvents[1].data, "Resized")
+
+    vtRmDir(root)
+}
+
+test "secret auto-redaction masks 20+ distinct secret patterns with 0% false positives on benign text" {
+    assertGe(len(castBuiltinTokenPatterns()), 20)
+    noCustom = List<str>()
+
+    # 25 synthetic secret formats assembled at runtime (avoids static secret-scanner triggers while testing exact patterns)
+    secrets = [
+        "-----BEGIN RSA " + "PRIVATE KEY-----\nMIIEowIBAAKCAQEAtestkeydata123456\n-----END RSA PRIVATE KEY-----",
+        "ghp" + "_1234567890abcdefghij1234567890abcd",
+        "gho" + "_AbCdEfGhIjKlMnOpQrStUvWxYz123456",
+        "github_pat" + "_11ABCDEFG0123456789_xyzABCDEFGHIJKL",
+        "glpat" + "-AbCdEf1234567890GhIjKl",
+        "sk-proj" + "-abc1234567890XYZ9876543210",
+        "sk-ant-api03" + "-abcdefgh1234567890ijklmnop",
+        "sk_" + "live_" + "51AbCdEfGhIjKlMnOpQrStUvWx",
+        "rk_" + "test_" + "99ZyXwVuTsRqPoNmLkJiHgFeDc",
+        "AKIA" + "IOSFODNN7EXAMPLE",
+        "ASIA" + "Q3G4X7EXAMPLEKEY",
+        "AIza" + "SyDaGmWKa4JsXZ-HjGw7ISLn_3namBGewQe",
+        "ya29" + ".a0AfH6SMBxTestTokenValue1234567890",
+        "xoxb" + "-123456789012-123456789012-AbCdEfGhIjKlMnOp",
+        "eyJ" + "hbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U",
+        "SG." + "abcdefghijklmnop1234.QRSTUVWXYZ0123456789abcd",
+        "SK" + "0123456789abcdef0123456789abcdef",
+        "npm_" + "AbCdEfGhIjKlMnOpQrStUvWxYz1234",
+        "pypi-" + "AgEIcHlwaS5vcmcCJDEyMzQ1Njc4LTkwYWItY2RlZg",
+        "dckr_pat_" + "AbCdEfGhIjKlMnOpQrStUvWxYz",
+        "hf_" + "AbCdEfGhIjKlMnOpQrStUvWxYz1234",
+        "hvs." + "CAESIJtestVaultToken1234567890",
+        "dop_v1_" + "0123456789abcdef0123456789abcdef",
+        "sbp_" + "0123456789abcdef0123456789abcdef",
+        "MTIzNDU2Nzg5MDEyMzQ1Njc4" + ".GhIjKl." + "abcdefghijklmnopqrstuvwxyz123456"
+    ]
+    for i in range(len(secrets)) {
+        sec = secrets[i]
+        out = castRedactText("export VAL=" + sec + "\n", noCustom)
+        assertTrue(out.contains("[REDACTED]"))
+        assertFalse(out.contains(sec))
+    }
+
+    # Headers, URL credentials, and KV assignments
+    assertEq(castRedactText("Authorization: Bearer secret_token_value_1234", noCustom), "Authorization: Bearer [REDACTED]")
+    assertEq(castRedactText("Authorization: Basic dXNlcjpwYXNzd29yZDEyMw==", noCustom), "Authorization: Basic [REDACTED]")
+    assertEq(castRedactText("curl https://admin:s3cr3tPass@api.example.com/v1", noCustom), "curl https://[REDACTED]@api.example.com/v1")
+    kvOut = castRedactText("AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCY DB_PASSWORD=\"hunter299\" CLIENT_SECRET='my-secret-val'", noCustom)
+    assertFalse(kvOut.contains("wJalrXUtnFEMI"))
+    assertFalse(kvOut.contains("hunter299"))
+    assertFalse(kvOut.contains("my-secret-val"))
+    assertTrue(kvOut.contains("[REDACTED]"))
+
+    # 15 benign strings: MUST have 0 false positives!
+    benign = [
+        "/usr/local/bin/termrec --theme minimal-dark",
+        "commit 4a8f1c9e2b3d7a6f5e0c1b2a3d4e5f6a7b8c9d0e",
+        "uuid=550e8400-e29b-41d4-a716-446655440000",
+        "2026-12-18T12:34:56Z INFO server listening on 127.0.0.1:8080",
+        "NODE_ENV=production PORT=3000 HOST=localhost LOG_LEVEL=debug",
+        "https://termrec.uplang.dev/docs/cast-player/",
+        "termrec v0.2.0 built with up 0.4.2 (96.0% coverage)",
+        "한글 테스트 / 日本語 / 中文 / ASCII 12345",
+        "src/cast_redact.up: 0 issues, 50 passed, 0 failed",
+        "sha256:cf2b8b63392c3c9d1b173ae9af750ba1b76494aeb88a528346a8a95bffd499b9",
+        "export PATH=$HOME/.local/bin:$PATH",
+        "docker build -t myapp:1.2.3 .",
+        "git push origin main --tags",
+        "GET /api/v1/health HTTP/1.1 200 OK 4ms",
+        "total 44.3 KB (5.83x smaller)"
+    ]
+    fpCount = 0
+    for i in range(len(benign)) {
+        b = benign[i]
+        res = castRedactText(b, noCustom)
+        if res != b { fpCount += 1 }
+    }
+    assertEq(fpCount, 0)
+}
+
+test "termrec edit preserves monotonic timestamps across trim, idle clamp, speed, resize, redact, and v2/v3 conversion" {
+    root = path.join(file.tempDir(), "termrec_edit_" + str(os.pid()))
+    vtRmDir(root)
+    file.mkdirAll(root)
+    os.setEnv("TERMREC_NO_OSC", "1")
+    term.setColor(false)
+
+    th = themeMinimalDark()
+    rec = CastRecording(80, 24, "raw-session", th)
+    rec.addEvent(0, "BOOT\r\n")
+    rec.addEvent(500, "STEP1 token=ghp_1234567890abcdefghij1234567890abcd\r\n")
+    rec.addInputEvent(600, "cmd1\r")
+    rec.addMarkerEvent(700, "Phase1")
+    rec.addEvent(8500, "STEP2 CORP_KEY_998877\r\n")
+    rec.addResizeEvent(8600, 90, 26)
+    rec.addMarkerEvent(8700, "Phase2")
+    rec.addEvent(12000, "TAIL\r\n")
+
+    inCast = path.join(root, "in.cast")
+    outCast = path.join(root, "edited.cast")
+    assertTrue(castSave(rec, inCast))
+
+    # Unit checks for helpers
+    assertEq(castParseTrimSpec("0.5..9.0")[0], 500)
+    assertEq(castParseTrimSpec("0.5..9.0")[1], 9000)
+    assertEq(len(castParseTrimSpec("bad")), 0)
+    assertEq(len(castParseTrimSpec("..")), 0)
+    assertEq(len(castParseTrimSpec("5.0..2.0")), 0)
+    assertEq(castParseDims("100x30")[0], 100)
+    assertEq(castParseDims("100x30")[1], 30)
+    assertEq(len(castParseDims("bad")), 0)
+
+    # Direct API invariants
+    sped = castScaleSpeed(rec, th, 2.0)
+    assertMonotonicCast(sped)
+    assertEq(sped.events[1].timeMs, 250)
+    assertEq(sped.events[2].timeMs, 4250)
+    assertEq(sped.markerEvents[0].timeMs, 350)
+
+    resized = castResizeReflow(rec, th, 104, 32)
+    assertEq(resized.cols, 104)
+    assertEq(resized.rows, 32)
+    assertEq(resized.resizeEvents[0].data, "104x32")
+
+    # End-to-end `termrec edit` CLI combining trim + idle clamp + speed + resize + redact + custom regex + v3 conversion
+    rc = cliDispatch([
+        "edit", inCast, "-o", outCast,
+        "--trim", "0.4..9.0",
+        "--idle-time-limit", "1.0",
+        "--speed", "2.0",
+        "--resize", "100x28",
+        "--redact",
+        "--redact-pattern", "CORP_KEY_[0-9]+",
+        "--title", "Clean Demo",
+        "--theme", "nord",
+        "--format-version", "3"
+    ])
+    assertEq(rc, 0)
+    assertTrue(file.exists(outCast))
+
+    edited = castLoad(outCast, th).expect("edited")
+    assertEq(edited.version, 3)
+    assertEq(edited.cols, 100)
+    assertEq(edited.rows, 28)
+    assertEq(edited.title, "Clean Demo")
+    assertEq(edited.themeName, "nord")
+    assertMonotonicCast(edited)
+    # Idle 8000ms clamped to 1000ms, then speed 2x -> total duration must be <= 2000ms!
+    assertLe(edited.durationMs(), 2000)
+
+    rawOut = file.readAll(outCast)
+    assertFalse(rawOut.contains("ghp_1234567890"))
+    assertFalse(rawOut.contains("CORP_KEY_998877"))
+    assertFalse(rawOut.contains("TAIL"))
+    assertTrue(rawOut.contains("[REDACTED]"))
+    assertTrue(rawOut.contains("BOOT"))
+    assertTrue(rawOut.contains("Phase1"))
+
+    # CLI error branches for `termrec edit`
+    assertEq(cliDispatch(["edit"]), 1)
+    assertEq(cliDispatch(["edit", inCast, "--trim", "5..1"]), 1)
+    assertEq(cliDispatch(["edit", inCast, "--speed", "0"]), 1)
+    assertEq(cliDispatch(["edit", inCast, "--resize", "nope"]), 1)
+    assertEq(cliDispatch(["edit", inCast, "--format-version", "9"]), 1)
+    assertEq(cliDispatch(["edit", inCast, "--redact-pattern", "[bad"]), 1)
+    assertEq(cliDispatch(["edit", inCast, "--trmi", "1..2"]), 1)
+    assertEq(cliDispatch(["edit", path.join(root, "missing.cast")]), 1)
+
+    term.resetColor()
+    vtRmDir(root)
+}
+
+test "VHS-grade .tape declarative DSL executes Set, Hide/Show, Type@ms, Wait /regex/, Ctrl+C, Mark, and Screenshot" {
+    root = path.join(file.tempDir(), "termrec_tape_" + str(os.pid()))
+    vtRmDir(root)
+    file.mkdirAll(root)
+    os.setEnv("TERMREC_NO_OSC", "1")
+    term.setColor(false)
+
+    # Pure parsing helpers work on all platforms (including Windows)
+    assertEq(castParseTapeDurationMs("50ms"), 50)
+    assertEq(castParseTapeDurationMs("1.5s"), 1500)
+    assertEq(castParseTapeDurationMs("2"), 2000)
+    assertEq(castTapeUnquote("\"hello \\\"world\\\"\\n\""), "hello \"world\"\n")
+    assertTrue(castIsTapeText("Set FontSize 14\nType \"hi\"\n", "demo.txt"))
+    assertTrue(castIsTapeText("echo hi\n", "demo.tape"))
+    assertFalse(castIsTapeText("echo hi\n", "demo.script"))
+
+    if os.platform() != "windows" {
+        svgOut = path.join(root, "tape_demo.svg")
+        apngOut = path.join(root, "tape_demo.apng")
+        castOut = path.join(root, "tape_demo.cast")
+        shotSvg = path.join(root, "snap.svg")
+        shotPng = path.join(root, "snap.png")
+
+        tapeBody = "# VHS-compatible declarative tape\n" +
+            "Output \"" + svgOut + "\"\n" +
+            "Output \"" + apngOut + "\"\n" +
+            "Set FontSize 15\n" +
+            "Set Theme \"tokyo-night\"\n" +
+            "Set WindowBar \"macos\"\n" +
+            "Set Padding 24\n" +
+            "Set Width 70\n" +
+            "Set Height 14\n" +
+            "Set TypingSpeed 12ms\n" +
+            "Set MaxIdle 1s\n" +
+            "Set Framerate 20\n" +
+            "Set Title \"VHS Tape Demo\"\n" +
+            "Set Shadow true\n" +
+            "Hide\n" +
+            "Type \"export HIDDEN_MARKER_99=1 V=TAPE_READY_42 && printf '\\033[2J\\033[H'\"\n" +
+            "Enter\n" +
+            "Sleep 80ms\n" +
+            "Show\n" +
+            "Mark \"Start\"\n" +
+            "Type@10ms \"echo\"\n" +
+            "Space\n" +
+            "Type@10ms \"$Vx\"\n" +
+            "Backspace\n" +
+            "Enter\n" +
+            "Wait /TAPE_READY_42/ 3s\n" +
+            "Screenshot \"" + shotSvg + "\"\n" +
+            "Screenshot \"" + shotPng + "\"\n" +
+            "Mark \"Interrupt\"\n" +
+            "Type \"sleep 10\"\n" +
+            "Enter\n" +
+            "Sleep 60ms\n" +
+            "Ctrl+C\n" +
+            "Up\nDown\nLeft\nRight\nTab\nEscape\n" +
+            "Sleep 60ms\n"
+
+        tapePath = path.join(root, "demo.tape")
+        assertTrue(file.writeAll(tapePath, tapeBody) >= 0)
+
+        rc = cliDispatch(["record", "--tape", tapePath, "--save-cast", castOut, "--format-version", "3", "-q"])
+        assertEq(rc, 0)
+        assertTrue(file.exists(svgOut))
+        assertTrue(file.exists(apngOut))
+        assertTrue(file.exists(castOut))
+        assertTrue(file.exists(shotSvg))
+        assertTrue(file.exists(shotPng))
+
+        svgTxt = file.readAll(svgOut)
+        assertTrue(svgTxt.contains("VHS Tape Demo"))
+        assertTrue(svgTxt.contains("#ff5f56"))
+        assertTrue(svgTxt.contains("feDropShadow"))
+        assertTrue(svgTxt.contains("TAPE_READY_42"))
+        # Setup command executed inside Hide/Show must NOT appear in recorded cast or SVG!
+        assertFalse(svgTxt.contains("HIDDEN_MARKER_99"))
+        assertFalse(file.readAll(castOut).contains("HIDDEN_MARKER_99"))
+
+        rec = castLoad(castOut, themeMinimalDark()).expect("tape cast")
+        assertEq(rec.version, 3)
+        assertEq(rec.cols, 70)
+        assertEq(rec.rows, 14)
+        assertEq(len(rec.markerEvents), 2)
+        assertEq(rec.markerEvents[0].data, "Start")
+        assertEq(rec.markerEvents[1].data, "Interrupt")
+
+        # Verify Screenshot PNG & APNG magic bytes
+        assertTrue(file.readAll(shotSvg).contains("TAPE_READY_42"))
+        assertGt(file.size(shotPng), 400)
+        assertGt(file.size(apngOut), 500)
+    }
+
+    term.resetColor()
+    vtRmDir(root)
+}

@@ -6,7 +6,9 @@ import path
 import process
 import themeMinimalDark, themeMinimalLight from theme
 import VtScreen, vtDecodeCodepoint, vtCharWidth from vt
-import CastRecording, castSave, castLoad, castRunScripted, castBuildFrames, castJsonEscapeStr, castParseEventLine from cast
+import CastRecording, castSave, castLoad, castJsonEscapeStr, castParseEventLine from cast
+import castBuildFrames from cast_edit
+import castRunScripted from cast_script
 import svgEncodeFrames, svgWriteFile from svg
 import gifWriteFile from gif
 import webpWriteFile from webp

@@ -7,7 +7,8 @@ import process
 import term
 import themeMinimalDark from theme
 import VtScreen from vt
-import CastRecording, castSave, castParseJsonStringAt, castHexDigit, castExtractNonZeroChunk, castFindByte, castCountByte, castRunInteractiveLoop, castRecordSession from cast
+import CastRecording, castSave, castParseJsonStringAt, castHexDigit from cast
+import castExtractNonZeroChunk, castFindByte, castCountByte, castRunInteractiveLoop, castRecordSession from cast_stream
 import RasterPalette, rasterFrame, rasterDrawHangul, rasterJongToChoseong from raster
 import cliDispatch, cliShellQuote, cliDefaultOutputPath from cli
 

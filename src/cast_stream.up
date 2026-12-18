@@ -1,0 +1,233 @@
+# Live POSIX PTY interactive session recorder with raw stdin forwarding, Ctrl+C modes, and SIGWINCH resize
+
+import file
+import time
+import io
+import term
+import signal
+import TermTheme from theme
+import CastRecording, CastClock from cast
+
+func castExtractNonZeroChunk(raw: str) -> str {
+    sb = StrBuf()
+    n = len(raw)
+    for i in range(n) {
+        b = raw.byteAt(i)
+        if b == 0 { break }
+        sb.appendByte(byte(b))
+    }
+    return sb.str()
+}
+
+func castFindByte(s: str, target: int) -> int {
+    for i in range(len(s)) {
+        if s.byteAt(i) == target { return i }
+    }
+    return -1
+}
+
+func castCountByte(s: str, target: int) -> int {
+    cnt = 0
+    for i in range(len(s)) {
+        if s.byteAt(i) == target { cnt += 1 }
+    }
+    return cnt
+}
+
+func castDrainPty(rec: CastRecording, h: int, clock: CastClock, passthrough: bool, maxReads: int, timeoutMs: int) {
+    for d in range(maxReads) {
+        tail = term.ptyRead(h, timeoutMs)
+        if len(tail) == 0 { break }
+        rec.addEvent(clock.advance(), tail)
+        if passthrough {
+            io.print(tail)
+            io.flush()
+        }
+    }
+}
+
+func castRunInteractiveLoop(rec: CastRecording, h: int, cols: int, rows: int, passthrough: bool, idleCap: int, ctrlCMode: str, recordInput: bool, followResize: bool, liveTty: bool) {
+    sigInt = signal.SIGINT()
+    sigTerm = signal.SIGTERM()
+    sigHup = signal.SIGHUP()
+    sigQuit = 3
+    sigWinch = 28
+    clock = CastClock(idleCap)
+    stdinFile = file.open("/dev/stdin", "r")
+    if liveTty { term.rawMode(true) }
+
+    curCols = cols
+    curRows = rows
+    lastCtrlCMs = -10000
+    stdinOpen = true
+    emptyReads = 0
+    stoppedByUser = false
+
+    while true {
+        if signal.received(sigTerm) || signal.received(sigHup) || signal.received(sigQuit) {
+            signal.clear(sigTerm)
+            signal.clear(sigHup)
+            signal.clear(sigQuit)
+            stoppedByUser = true
+            rec.stoppedBySignal = true
+            break
+        }
+
+        if signal.received(sigInt) {
+            signal.clear(sigInt)
+            if ctrlCMode == "forward" {
+                nowSig = time.nowMs()
+                if nowSig - lastCtrlCMs <= 600 {
+                    stoppedByUser = true
+                    rec.stoppedBySignal = true
+                    break
+                }
+                lastCtrlCMs = nowSig
+                term.ptyWrite(h, "\x03")
+                if recordInput { rec.addInputEvent(clock.advance(), "\x03") }
+            } else {
+                stoppedByUser = true
+                rec.stoppedBySignal = true
+                break
+            }
+        }
+
+        if liveTty && followResize && signal.received(sigWinch) {
+            signal.clear(sigWinch)
+            nw = term.width()
+            nh = term.height()
+            if nw >= 10 && nh >= 4 && (nw != curCols || nh != curRows) {
+                curCols = nw
+                curRows = nh
+                term.ptyResize(h, nw, nh)
+                rec.addResizeEvent(clock.advance(), nw, nh)
+            }
+        }
+
+        if stdinOpen && term.stdinReady(0) {
+            rawIn = stdinFile.read(4096)
+            inChunk = castExtractNonZeroChunk(rawIn)
+            if len(inChunk) == 0 {
+                if !signal.received(sigInt) && !signal.received(sigTerm) && !signal.received(sigHup) && !signal.received(sigQuit) && !signal.received(sigWinch) {
+                    emptyReads += 1
+                    if emptyReads >= 2 { stdinOpen = false }
+                }
+            } else {
+                emptyReads = 0
+                c3Idx = castFindByte(inChunk, 3)
+                if c3Idx >= 0 {
+                    if ctrlCMode == "stop" {
+                        if c3Idx > 0 {
+                            pre = inChunk.readN(0, c3Idx).toStr()
+                            term.ptyWrite(h, pre)
+                            if recordInput { rec.addInputEvent(clock.advance(), pre) }
+                            castDrainPty(rec, h, clock, passthrough, 6, 10)
+                        }
+                        stoppedByUser = true
+                        rec.stoppedBySignal = true
+                        break
+                    } else {
+                        c3Count = castCountByte(inChunk, 3)
+                        nowC3 = time.nowMs()
+                        if c3Count >= 2 || (nowC3 - lastCtrlCMs <= 600) {
+                            stoppedByUser = true
+                            rec.stoppedBySignal = true
+                            break
+                        }
+                        lastCtrlCMs = nowC3
+                        term.ptyWrite(h, inChunk)
+                        if recordInput { rec.addInputEvent(clock.advance(), inChunk) }
+                    }
+                } else {
+                    term.ptyWrite(h, inChunk)
+                    if recordInput { rec.addInputEvent(clock.advance(), inChunk) }
+                }
+            }
+        }
+
+        chunk = term.ptyRead(h, 8)
+        if len(chunk) > 0 {
+            rec.addEvent(clock.advance(), chunk)
+            if passthrough {
+                io.print(chunk)
+                io.flush()
+            }
+            castDrainPty(rec, h, clock, passthrough, 8, 0)
+        }
+
+        if !term.ptyAlive(h) {
+            castDrainPty(rec, h, clock, passthrough, 20, 15)
+            break
+        }
+    }
+
+    if stoppedByUser {
+        castDrainPty(rec, h, clock, passthrough, 5, 15)
+    }
+    if liveTty { term.rawMode(false) }
+}
+
+func castRecordSession(cmd: str, cols: int, rows: int, title: str, theme: TermTheme, passthrough: bool, maxIdleMs: int, ctrlCMode: str, recordInput: bool, followResize: bool) -> CastRecording {
+    rec = CastRecording(cols, rows, title, theme)
+    h = term.ptySpawn(cmd, cols, rows)
+    if h <= 0 { return rec }
+
+    sigInt = signal.SIGINT()
+    sigTerm = signal.SIGTERM()
+    sigHup = signal.SIGHUP()
+    sigQuit = 3
+    sigWinch = 28
+    signal.watch(sigInt)
+    signal.watch(sigTerm)
+    signal.watch(sigHup)
+    signal.watch(sigQuit)
+    signal.watch(sigWinch)
+    signal.clear(sigInt)
+    signal.clear(sigTerm)
+    signal.clear(sigHup)
+    signal.clear(sigQuit)
+    signal.clear(sigWinch)
+
+    idleCap = maxIdleMs
+    if idleCap < 0 { idleCap = 2000 }
+
+    stdinTty = term.isStdinTty()
+    stdinInteractive = stdinTty && file.exists("/dev/stdin")
+
+    if stdinInteractive {
+        castRunInteractiveLoop(rec, h, cols, rows, passthrough, idleCap, ctrlCMode, recordInput, followResize, stdinTty)
+    } else {
+        clock = CastClock(idleCap)
+        while true {
+            if signal.received(sigInt) || signal.received(sigTerm) || signal.received(sigHup) {
+                signal.clear(sigInt)
+                signal.clear(sigTerm)
+                signal.clear(sigHup)
+                rec.stoppedBySignal = true
+                castDrainPty(rec, h, clock, passthrough, 5, 15)
+                break
+            }
+            chunk = term.ptyRead(h, 15)
+            if len(chunk) > 0 {
+                rec.addEvent(clock.advance(), chunk)
+                if passthrough {
+                    io.print(chunk)
+                    io.flush()
+                }
+            }
+            if !term.ptyAlive(h) {
+                castDrainPty(rec, h, clock, passthrough, 16, 15)
+                break
+            }
+        }
+    }
+
+    term.ptyClose(h)
+    return rec
+}
+
+func castRecordPty(cmd: str, cols: int, rows: int, title: str, theme: TermTheme, passthrough: bool, maxIdleMs: int) -> CastRecording {
+    cap = maxIdleMs
+    if cap <= 0 { cap = 2000 }
+    return castRecordSession(cmd, cols, rows, title, theme, passthrough, cap, "stop", false, false)
+}

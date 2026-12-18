@@ -163,22 +163,63 @@ func svgBuildRowContent(fr: VtFrame, r: int, cols: int, theme: TermTheme, padX: 
     return rb.str()
 }
 
-func svgEncodeFrames(frames: List<VtFrame>, theme: TermTheme, title: str, showChrome: bool) -> str {
+func svgBuildChrome(width: int, height: int, theme: TermTheme, title: str, windowBar: str) -> str {
+    sb = StrBuf()
+    wb = windowBar.trim().toLower()
+    sb.append("<rect x=\"0.5\" y=\"0.5\" width=\"" + str(width - 1) + "\" height=\"" + str(height - 1) + "\" rx=\"10\" fill=\"" + theme.bg + "\" stroke=\"" + theme.border + "\" stroke-width=\"1\"/>\n")
+    if wb == "none" { return sb.str() }
+    sb.append("<path d=\"M 1 10.5 Q 1 1 10.5 1 L " + str(width - 11) + " 1 Q " + str(width - 1) + " 1 " + str(width - 1) + " 10.5 L " + str(width - 1) + " 38 L 1 38 Z\" fill=\"" + theme.chromeBg + "\"/>\n")
+    sb.append("<line x1=\"1\" y1=\"38\" x2=\"" + str(width - 1) + "\" y2=\"38\" stroke=\"" + theme.border + "\" stroke-width=\"1\"/>\n")
+    if wb == "macos" {
+        sb.append("<circle cx=\"20\" cy=\"19\" r=\"5\" fill=\"#ff5f56\"/>\n" +
+            "<circle cx=\"36\" cy=\"19\" r=\"5\" fill=\"#ffbd2e\"/>\n" +
+            "<circle cx=\"52\" cy=\"19\" r=\"5\" fill=\"#27c93f\"/>\n")
+    } else if wb == "windows" {
+        mx = width - 64
+        ax = width - 42
+        xx = width - 20
+        sb.append("<line x1=\"" + str(mx - 4) + "\" y1=\"21\" x2=\"" + str(mx + 4) + "\" y2=\"21\" stroke=\"" + theme.fg + "\" stroke-width=\"1.2\" opacity=\"0.55\"/>\n" +
+            "<rect x=\"" + str(ax - 4) + "\" y=\"15\" width=\"8\" height=\"8\" fill=\"none\" stroke=\"" + theme.fg + "\" stroke-width=\"1.2\" opacity=\"0.55\"/>\n" +
+            "<line x1=\"" + str(xx - 4) + "\" y1=\"15\" x2=\"" + str(xx + 4) + "\" y2=\"23\" stroke=\"" + theme.fg + "\" stroke-width=\"1.2\" opacity=\"0.55\"/>\n" +
+            "<line x1=\"" + str(xx - 4) + "\" y1=\"23\" x2=\"" + str(xx + 4) + "\" y2=\"15\" stroke=\"" + theme.fg + "\" stroke-width=\"1.2\" opacity=\"0.55\"/>\n")
+    } else {
+        sb.append("<circle cx=\"20\" cy=\"19\" r=\"4.5\" fill=\"" + theme.fg + "\" opacity=\"0.22\"/>\n" +
+            "<circle cx=\"35\" cy=\"19\" r=\"4.5\" fill=\"" + theme.fg + "\" opacity=\"0.22\"/>\n" +
+            "<circle cx=\"50\" cy=\"19\" r=\"4.5\" fill=\"" + theme.fg + "\" opacity=\"0.22\"/>\n")
+    }
+    if title != "" {
+        tx = width // 2
+        sb.append("<text x=\"" + str(tx) + "\" y=\"23\" text-anchor=\"middle\" opacity=\"0.62\" font-size=\"12\">" + svgEscapeXml(title) + "</text>\n")
+    }
+    return sb.str()
+}
+
+func svgEncodeFramesStyled(frames: List<VtFrame>, theme: TermTheme, title: str, windowBar: str, padding: int, shadow: bool) -> str {
     if len(frames) == 0 { return "" }
     cols = frames[0].cols
     rows = frames[0].rows
+
+    wb = windowBar.trim().toLower()
+    if wb == "" { wb = "minimal" }
+    showChrome = wb != "none"
 
     fontSize = theme.fontSize
     if fontSize < 10 { fontSize = 14 }
     charW = float(fontSize) * 0.602
     lineH = float(fontSize) * 1.48
-    padX = 22.0
-    padY = 18.0
+    padX = float(padding)
+    if padX < 4.0 { padX = 22.0 }
+    padY = padX - 4.0
+    if padY < 8.0 { padY = 8.0 }
     chromeH = 0.0
     if showChrome { chromeH = 38.0 }
 
-    width = int(padX * 2.0 + float(cols) * charW + 0.5)
-    height = int(chromeH + padY * 2.0 + float(rows) * lineH + 0.5)
+    innerW = int(padX * 2.0 + float(cols) * charW + 0.5)
+    innerH = int(chromeH + padY * 2.0 + float(rows) * lineH + 0.5)
+    shPad = 0
+    if shadow { shPad = 18 }
+    width = innerW + shPad * 2
+    height = innerH + shPad * 2
 
     nFrames = len(frames)
     totalMs = 0
@@ -222,29 +263,19 @@ func svgEncodeFrames(frames: List<VtFrame>, theme: TermTheme, title: str, showCh
     }
     sb.append("</style>\n")
 
-    # Single-frame fast path (inline absolute coordinates, zero <defs> overhead)
+    # Single-frame fast path (inline absolute coordinates)
     if nFrames == 1 {
-        sb.append("<rect x=\"0.5\" y=\"0.5\" width=\"" + str(width - 1) + "\" height=\"" + str(height - 1) + "\" rx=\"10\" fill=\"" + theme.bg + "\" stroke=\"" + theme.border + "\" stroke-width=\"1\"/>\n")
-        if showChrome {
-            chromeSvg = "<path d=\"M 1 10.5 Q 1 1 10.5 1 L " + str(width - 11) + " 1 Q " + str(width - 1) + " 1 " + str(width - 1) + " 10.5 L " + str(width - 1) + " 38 L 1 38 Z\" fill=\"" + theme.chromeBg + "\"/>\n" +
-                "<line x1=\"1\" y1=\"38\" x2=\"" + str(width - 1) + "\" y2=\"38\" stroke=\"" + theme.border + "\" stroke-width=\"1\"/>\n" +
-                "<circle cx=\"20\" cy=\"19\" r=\"4.5\" fill=\"" + theme.fg + "\" opacity=\"0.22\"/>\n" +
-                "<circle cx=\"35\" cy=\"19\" r=\"4.5\" fill=\"" + theme.fg + "\" opacity=\"0.22\"/>\n" +
-                "<circle cx=\"50\" cy=\"19\" r=\"4.5\" fill=\"" + theme.fg + "\" opacity=\"0.22\"/>\n"
-            sb.append(chromeSvg)
-            if title != "" {
-                tx = width // 2
-                sb.append("<text x=\"" + str(tx) + "\" y=\"23\" text-anchor=\"middle\" opacity=\"0.62\" font-size=\"12\">" + svgEscapeXml(title) + "</text>\n")
-            }
+        if shadow {
+            sb.append("<defs><filter id=\"trsh\" x=\"-12%\" y=\"-12%\" width=\"124%\" height=\"130%\"><feDropShadow dx=\"0\" dy=\"6\" stdDeviation=\"8\" flood-color=\"#000000\" flood-opacity=\"0.28\"/></filter></defs>\n")
+            sb.append("<g transform=\"translate(" + str(shPad) + "," + str(shPad) + ")\" filter=\"url(#trsh)\">\n")
         }
+        sb.append(svgBuildChrome(innerW, innerH, theme, title, wb))
         fr = frames[0]
         sb.append("<g id=\"f0\">\n")
         for r in range(rows) {
             yTop = chromeH + padY + float(r) * lineH
             rowSvg = svgBuildRowContent(fr, r, cols, theme, padX, charW, lineH, fontSize, yTop)
-            if rowSvg != "" {
-                sb.append(rowSvg + "\n")
-            }
+            if rowSvg != "" { sb.append(rowSvg + "\n") }
         }
         if fr.cursorVisible && fr.curRow >= 0 && fr.curRow < rows && fr.curCol >= 0 && fr.curCol < cols {
             cx = padX + float(fr.curCol) * charW
@@ -252,7 +283,9 @@ func svgEncodeFrames(frames: List<VtFrame>, theme: TermTheme, title: str, showCh
             ch = lineH - 4.0
             sb.append("<rect x=\"" + cx.toFloat(1) + "\" y=\"" + cy.toFloat(1) + "\" width=\"" + charW.toFloat(1) + "\" height=\"" + ch.toFloat(1) + "\" fill=\"" + theme.cursor + "\" opacity=\"0.78\"/>\n")
         }
-        sb.append("</g>\n</svg>\n")
+        sb.append("</g>\n")
+        if shadow { sb.append("</g>\n") }
+        sb.append("</svg>\n")
         return sb.str()
     }
 
@@ -283,24 +316,22 @@ func svgEncodeFrames(frames: List<VtFrame>, theme: TermTheme, title: str, showCh
                     }
                 }
             }
-            if rid >= 0 {
-                rowCounts[rid] = rowCounts[rid] + 1
-            }
+            if rid >= 0 { rowCounts[rid] = rowCounts[rid] + 1 }
             frameRowIds[fBase + r] = rid
             prevRowIds[r] = rid
         }
     }
 
-    # Emit shared rows (used >= 2 times across frames) once in <defs>
     defIdMap = listFill(len(rowPool), -1)
     nextDef = 0
     hasDefs = false
+    if shadow {
+        sb.append("<defs>\n<filter id=\"trsh\" x=\"-12%\" y=\"-12%\" width=\"124%\" height=\"130%\"><feDropShadow dx=\"0\" dy=\"6\" stdDeviation=\"8\" flood-color=\"#000000\" flood-opacity=\"0.28\"/></filter>\n")
+        hasDefs = true
+    }
     for ri in range(len(rowPool)) {
         if rowCounts[ri] >= 2 {
-            if !hasDefs {
-                sb.append("<defs>\n")
-                hasDefs = true
-            }
+            if !hasDefs { sb.append("<defs>\n"); hasDefs = true }
             defIdMap[ri] = nextDef
             sb.append("<g id=\"r" + str(nextDef) + "\">" + rowPool[ri] + "</g>\n")
             nextDef += 1
@@ -308,22 +339,11 @@ func svgEncodeFrames(frames: List<VtFrame>, theme: TermTheme, title: str, showCh
     }
     if hasDefs { sb.append("</defs>\n") }
 
-    # Minimal window frame (blog.sungmin.me / up aesthetic)
-    sb.append("<rect x=\"0.5\" y=\"0.5\" width=\"" + str(width - 1) + "\" height=\"" + str(height - 1) + "\" rx=\"10\" fill=\"" + theme.bg + "\" stroke=\"" + theme.border + "\" stroke-width=\"1\"/>\n")
-    if showChrome {
-        chromeSvg = "<path d=\"M 1 10.5 Q 1 1 10.5 1 L " + str(width - 11) + " 1 Q " + str(width - 1) + " 1 " + str(width - 1) + " 10.5 L " + str(width - 1) + " 38 L 1 38 Z\" fill=\"" + theme.chromeBg + "\"/>\n" +
-            "<line x1=\"1\" y1=\"38\" x2=\"" + str(width - 1) + "\" y2=\"38\" stroke=\"" + theme.border + "\" stroke-width=\"1\"/>\n" +
-            "<circle cx=\"20\" cy=\"19\" r=\"4.5\" fill=\"" + theme.fg + "\" opacity=\"0.22\"/>\n" +
-            "<circle cx=\"35\" cy=\"19\" r=\"4.5\" fill=\"" + theme.fg + "\" opacity=\"0.22\"/>\n" +
-            "<circle cx=\"50\" cy=\"19\" r=\"4.5\" fill=\"" + theme.fg + "\" opacity=\"0.22\"/>\n"
-        sb.append(chromeSvg)
-        if title != "" {
-            tx = width // 2
-            sb.append("<text x=\"" + str(tx) + "\" y=\"23\" text-anchor=\"middle\" opacity=\"0.62\" font-size=\"12\">" + svgEscapeXml(title) + "</text>\n")
-        }
+    if shadow {
+        sb.append("<g transform=\"translate(" + str(shPad) + "," + str(shPad) + ")\" filter=\"url(#trsh)\">\n")
     }
+    sb.append(svgBuildChrome(innerW, innerH, theme, title, wb))
 
-    # Precompute row Y offsets
     rowYVals = List<float>()
     rowYStrs = List<str>()
     for r in range(rows) {
@@ -354,9 +374,21 @@ func svgEncodeFrames(frames: List<VtFrame>, theme: TermTheme, title: str, showCh
         }
         sb.append("</g>\n")
     }
-
+    if shadow { sb.append("</g>\n") }
     sb.append("</svg>\n")
     return sb.str()
+}
+
+func svgEncodeFrames(frames: List<VtFrame>, theme: TermTheme, title: str, showChrome: bool) -> str {
+    wb = "minimal"
+    if !showChrome { wb = "none" }
+    return svgEncodeFramesStyled(frames, theme, title, wb, 22, false)
+}
+
+func svgWriteFileStyled(frames: List<VtFrame>, theme: TermTheme, title: str, windowBar: str, padding: int, shadow: bool, outPath: str) -> bool {
+    svg = svgEncodeFramesStyled(frames, theme, title, windowBar, padding, shadow)
+    if svg == "" { return false }
+    return file.writeAll(outPath, svg) >= 0
 }
 
 func svgWriteFile(frames: List<VtFrame>, theme: TermTheme, title: str, showChrome: bool, outPath: str) -> bool {

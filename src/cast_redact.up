@@ -1,0 +1,374 @@
+# Stream-aware secret auto-redaction engine (20+ built-in token/key/header/URL/KV patterns + custom regex)
+
+import regex
+import TermTheme from theme
+import CastEvent, CastRecording, castCopyMeta from cast
+
+func castBuiltinTokenPatterns() -> List<str> {
+    return [
+        # 1. PEM private keys (RSA, EC, OPENSSH, DSA, PGP, PKCS8)
+        "-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[^-]*-----END [A-Z0-9 ]*PRIVATE KEY-----",
+        # 2. GitHub classic PAT / OAuth / App tokens
+        "(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{20,}",
+        # 3. GitHub fine-grained PAT
+        "github_pat_[A-Za-z0-9_]{20,}",
+        # 4. GitLab personal access token
+        "glpat-[A-Za-z0-9_-]{20,}",
+        # 5. OpenAI / Anthropic API keys
+        "sk-(ant-api[0-9]{2}-|proj-|svcacct-|live-|test-)?[A-Za-z0-9_-]{16,}",
+        # 6. Stripe live/test secret & restricted keys
+        "(sk|rk)_(live|test)_[0-9A-Za-z]{16,}",
+        # 7. AWS IAM / STS access key IDs
+        "(AKIA|ASIA|ABIA|ACCA|AIDA)[0-9A-Z]{16}",
+        # 8. Google Cloud / Firebase API keys
+        "AIza[0-9A-Za-z_-]{35}",
+        # 9. Google OAuth2 access tokens
+        "ya29\\.[0-9A-Za-z_-]{20,}",
+        # 10. Slack bot/user/app/refresh tokens
+        "xox[baprs]-[0-9A-Za-z-]{10,}",
+        # 11. JSON Web Tokens (JWT)
+        "eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}",
+        # 12. SendGrid API keys
+        "SG\\.[A-Za-z0-9_-]{16,}\\.[A-Za-z0-9_-]{16,}",
+        # 13. Twilio API keys
+        "SK[0-9a-fA-F]{32}",
+        # 14. npm granular / classic access tokens
+        "npm_[A-Za-z0-9]{20,}",
+        # 15. PyPI API tokens
+        "pypi-AgEI[A-Za-z0-9_-]{20,}",
+        # 16. Docker Hub personal access tokens
+        "dckr_pat_[A-Za-z0-9_-]{20,}",
+        # 17. HuggingFace access tokens
+        "hf_[A-Za-z0-9]{20,}",
+        # 18. HashiCorp Vault tokens
+        "(hvs|hvb|hvr)\\.[A-Za-z0-9_-]{20,}",
+        # 19. DigitalOcean / Supabase / Postman / Linear tokens
+        "(dop_v1|doo_v1|sbp|PMAK|lin_api)_[A-Za-z0-9_-]{16,}",
+        # 20. Discord bot/webhook-style tokens
+        "[MN][A-Za-z0-9_-]{23,25}\\.[A-Za-z0-9_-]{6}\\.[A-Za-z0-9_-]{27,}"
+    ]
+}
+
+func castKvSecretPattern() -> str {
+    return "([Aa][Ww][Ss]_[Ss][Ee][Cc][Rr][Ee][Tt]_[Aa][Cc][Cc][Ee][Ss][Ss]_[Kk][Ee][Yy]|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy]|[Ss][Ee][Cc][Rr][Ee][Tt]([_-]?[Kk][Ee][Yy])?|[Aa][Cc][Cc][Ee][Ss][Ss][_-]?[Tt][Oo][Kk][Ee][Nn]|[Aa][Uu][Tt][Hh][_-]?[Tt][Oo][Kk][Ee][Nn]|[Cc][Ll][Ii][Ee][Nn][Tt][_-]?[Ss][Ee][Cc][Rr][Ee][Tt]|[Pp][Rr][Ii][Vv][Aa][Tt][Ee][_-]?[Kk][Ee][Yy]|[Dd][Bb][_-]?[Pp][Aa][Ss][Ss]([Ww][Oo][Rr][Dd])?|[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Pp][Aa][Ss][Ss][Ww][Dd]|[Pp][Aa][Ss][Ss][Pp][Hh][Rr][Aa][Ss][Ee]|[Tt][Oo][Kk][Ee][Nn])[ \t]*[:=][ \t]*['\"]?[^ \t\r\n'\"\x1b]{4,}['\"]?"
+}
+
+func castValidateRedactPatterns(customPatterns: List<str>) -> str {
+    for i in range(len(customPatterns)) {
+        pat = customPatterns[i]
+        if pat == "" { return "<empty>" }
+        rx = regex.compile(pat)
+        if !rx.isValid() { return pat }
+    }
+    return ""
+}
+
+func castRedactKvAssignments(text: str) -> str {
+    rx = regex.compile(castKvSecretPattern())
+    if !rx.isValid() { return text }
+    cur = text
+    out = StrBuf()
+    pos = 0
+    n = len(cur)
+    while pos < n {
+        rem = cur.readN(pos, n - pos).toStr()
+        rel = rx.findIndex(rem)
+        if rel < 0 { out.append(rem); break }
+        m = rx.find(rem)
+        mLen = len(m)
+        if mLen <= 0 { out.append(rem); break }
+        if rel > 0 { out.append(rem.readN(0, rel).toStr()) }
+        sepIdx = -1
+        for k in range(mLen) {
+            kb = m.byteAt(k)
+            if kb == 58 || kb == 61 { sepIdx = k; break }
+        }
+        if sepIdx >= 0 {
+            valStart = sepIdx + 1
+            while valStart < mLen && (m.byteAt(valStart) == 32 || m.byteAt(valStart) == 9) { valStart += 1 }
+            quoteByte = 0
+            if valStart < mLen && (m.byteAt(valStart) == 34 || m.byteAt(valStart) == 39) {
+                quoteByte = m.byteAt(valStart)
+                valStart += 1
+            }
+            out.append(m.readN(0, valStart).toStr())
+            out.append("[REDACTED]")
+            if quoteByte != 0 && m.byteAt(mLen - 1) == quoteByte {
+                out.appendByte(byte(quoteByte))
+            }
+        } else {
+            out.append("[REDACTED]")
+        }
+        pos += rel + mLen
+    }
+    return out.str()
+}
+
+func castRedactUrlCreds(text: str) -> str {
+    rx = regex.compile("[a-zA-Z][a-zA-Z0-9+.-]*://[^ \t\r\n/:@\"'\x1b]+:[^ \t\r\n/@\"'\x1b]+@")
+    if !rx.isValid() { return text }
+    out = StrBuf()
+    pos = 0
+    n = len(text)
+    while pos < n {
+        rem = text.readN(pos, n - pos).toStr()
+        rel = rx.findIndex(rem)
+        if rel < 0 { out.append(rem); break }
+        m = rx.find(rem)
+        mLen = len(m)
+        if mLen <= 0 { out.append(rem); break }
+        if rel > 0 { out.append(rem.readN(0, rel).toStr()) }
+        schemeEnd = m.indexOf("://")
+        if schemeEnd >= 0 {
+            out.append(m.readN(0, schemeEnd + 3).toStr())
+            out.append("[REDACTED]@")
+        } else {
+            out.append("[REDACTED]")
+        }
+        pos += rel + mLen
+    }
+    return out.str()
+}
+
+func castRedactText(text: str, customPatterns: List<str>) -> str {
+    if text == "" { return text }
+    cur = text
+    tokPats = castBuiltinTokenPatterns()
+    for i in range(len(tokPats)) {
+        rx = regex.compile(tokPats[i])
+        if rx.isValid() { cur = rx.replaceAll(cur, "[REDACTED]") }
+    }
+    rxBearer = regex.compile("[Bb][Ee][Aa][Rr][Ee][Rr][ \t]+[A-Za-z0-9._~+/=-]{8,}")
+    if rxBearer.isValid() { cur = rxBearer.replaceAll(cur, "Bearer [REDACTED]") }
+    rxBasic = regex.compile("[Bb][Aa][Ss][Ii][Cc][ \t]+[A-Za-z0-9+/=]{12,}")
+    if rxBasic.isValid() { cur = rxBasic.replaceAll(cur, "Basic [REDACTED]") }
+    cur = castRedactUrlCreds(cur)
+    cur = castRedactKvAssignments(cur)
+    for i in range(len(customPatterns)) {
+        pat = customPatterns[i]
+        if pat == "" { continue }
+        rx = regex.compile(pat)
+        if rx.isValid() { cur = rx.replaceAll(cur, "[REDACTED]") }
+    }
+    return cur
+}
+
+func castStripAnsiWithMap(events: List<CastEvent>, outEvIdx: List<int>, outByteIdx: List<int>) -> str {
+    sb = StrBuf()
+    for ei in range(len(events)) {
+        s = events[ei].data
+        n = len(s)
+        i = 0
+        while i < n {
+            b = s.byteAt(i)
+            if b == 27 && i + 1 < n && s.byteAt(i + 1) == 91 {
+                j = i + 2
+                while j < n {
+                    cb = s.byteAt(j)
+                    j += 1
+                    if cb >= 64 && cb <= 126 { break }
+                }
+                i = j
+                continue
+            }
+            sb.appendByte(byte(b))
+            outEvIdx.push(ei)
+            outByteIdx.push(i)
+            i += 1
+        }
+    }
+    return sb.str()
+}
+
+func castCollectMatchSpans(plain: str, pat: str, keepPrefixSep: bool, spansStart: List<int>, spansEnd: List<int>) {
+    rx = regex.compile(pat)
+    if !rx.isValid() { return }
+    pos = 0
+    n = len(plain)
+    while pos < n {
+        rem = plain.readN(pos, n - pos).toStr()
+        rel = rx.findIndex(rem)
+        if rel < 0 { break }
+        m = rx.find(rem)
+        mLen = len(m)
+        if mLen <= 0 { break }
+        absStart = pos + rel
+        absEnd = absStart + mLen
+        if keepPrefixSep {
+            sepIdx = -1
+            for k in range(mLen) {
+                kb = m.byteAt(k)
+                if kb == 58 || kb == 61 { sepIdx = k; break }
+            }
+            if sepIdx >= 0 {
+                valOff = sepIdx + 1
+                while valOff < mLen && (m.byteAt(valOff) == 32 || m.byteAt(valOff) == 9) { valOff += 1 }
+                if valOff < mLen && (m.byteAt(valOff) == 34 || m.byteAt(valOff) == 39) {
+                    q = m.byteAt(valOff)
+                    valOff += 1
+                    if m.byteAt(mLen - 1) == q && absEnd > absStart + valOff { absEnd -= 1 }
+                }
+                absStart += valOff
+            } else {
+                sp = m.indexOf(" ")
+                if sp >= 0 {
+                    valOff = sp + 1
+                    while valOff < mLen && (m.byteAt(valOff) == 32 || m.byteAt(valOff) == 9) { valOff += 1 }
+                    absStart += valOff
+                }
+            }
+        }
+        if absEnd > absStart {
+            spansStart.push(absStart)
+            spansEnd.push(absEnd)
+        }
+        pos += rel + mLen
+    }
+}
+
+func castRedactEventListStream(events: List<CastEvent>, customPatterns: List<str>) -> List<CastEvent> {
+    step1 = List<CastEvent>()
+    for i in range(len(events)) {
+        ev = events[i]
+        step1.push(CastEvent(ev.timeMs, castRedactText(ev.data, customPatterns)))
+    }
+    if len(step1) <= 1 { return step1 }
+
+    evMap = List<int>()
+    byteMap = List<int>()
+    plain = castStripAnsiWithMap(step1, evMap, byteMap)
+    if len(plain) == 0 { return step1 }
+
+    spansStart = List<int>()
+    spansEnd = List<int>()
+    tokPats = castBuiltinTokenPatterns()
+    for i in range(len(tokPats)) {
+        castCollectMatchSpans(plain, tokPats[i], false, spansStart, spansEnd)
+    }
+    castCollectMatchSpans(plain, "[Bb][Ee][Aa][Rr][Ee][Rr][ \t]+[A-Za-z0-9._~+/=-]{8,}", true, spansStart, spansEnd)
+    castCollectMatchSpans(plain, "[Bb][Aa][Ss][Ii][Cc][ \t]+[A-Za-z0-9+/=]{12,}", true, spansStart, spansEnd)
+    castCollectMatchSpans(plain, castKvSecretPattern(), true, spansStart, spansEnd)
+    for i in range(len(customPatterns)) {
+        if customPatterns[i] != "" {
+            castCollectMatchSpans(plain, customPatterns[i], false, spansStart, spansEnd)
+        }
+    }
+    if len(spansStart) == 0 { return step1 }
+
+    pLen = len(plain)
+    actions = listFill(pLen, 0)
+    for si in range(len(spansStart)) {
+        s = clamp(spansStart[si], 0, pLen)
+        e = clamp(spansEnd[si], 0, pLen)
+        if e <= s { continue }
+        if plain.readN(s, e - s).toStr() == "[REDACTED]" { continue }
+        if actions[s] == 0 { actions[s] = 1 }
+        for k in range(s + 1, e) {
+            if actions[k] == 0 { actions[k] = 2 }
+        }
+    }
+
+    evStarts = listFill(len(step1), -1)
+    evEnds = listFill(len(step1), -1)
+    for pi in range(pLen) {
+        ei = evMap[pi]
+        if evStarts[ei] < 0 { evStarts[ei] = pi }
+        evEnds[ei] = pi + 1
+    }
+
+    out = List<CastEvent>()
+    for ei in range(len(step1)) {
+        ev = step1[ei]
+        pStart = evStarts[ei]
+        pEnd = evEnds[ei]
+        if pStart < 0 { out.push(ev); continue }
+        hasEdit = false
+        for pi in range(pStart, pEnd) {
+            if actions[pi] != 0 { hasEdit = true; break }
+        }
+        if !hasEdit { out.push(ev); continue }
+        s = ev.data
+        n = len(s)
+        sb = StrBuf()
+        curPi = pStart
+        bi = 0
+        while bi < n {
+            if curPi < pEnd && byteMap[curPi] == bi {
+                act = actions[curPi]
+                if act == 0 { sb.appendByte(byte(s.byteAt(bi))) }
+                else if act == 1 { sb.append("[REDACTED]") }
+                curPi += 1
+            } else {
+                sb.appendByte(byte(s.byteAt(bi)))
+            }
+            bi += 1
+        }
+        rebuilt = sb.str()
+        if rebuilt != "" { out.push(CastEvent(ev.timeMs, rebuilt)) }
+    }
+    return out
+}
+
+func castIsPasswordPrompt(text: str) -> bool {
+    lo = text.toLower()
+    return lo.contains("password:") || lo.contains("passphrase:") || lo.contains("password for ") || lo.contains("enter passphrase")
+}
+
+func castRedactRecording(rec: CastRecording, theme: TermTheme, customPatterns: List<str>) -> CastRecording {
+    out = castCopyMeta(rec, theme)
+    out.title = castRedactText(rec.title, customPatterns)
+    out.events = castRedactEventListStream(rec.events, customPatterns)
+    out.resizeEvents = rec.resizeEvents.clone()
+    for i in range(len(rec.markerEvents)) {
+        mv = rec.markerEvents[i]
+        out.addMarkerEvent(mv.timeMs, castRedactText(mv.data, customPatterns))
+    }
+
+    redactedInputs = castRedactEventListStream(rec.inputEvents, customPatterns)
+    promptTimes = List<int>()
+    for i in range(len(rec.events)) {
+        if castIsPasswordPrompt(rec.events[i].data) {
+            promptTimes.push(rec.events[i].timeMs)
+        }
+    }
+    maskingSecretInput = false
+    nextPromptIdx = 0
+    for i in range(len(redactedInputs)) {
+        iv = redactedInputs[i]
+        while nextPromptIdx < len(promptTimes) && promptTimes[nextPromptIdx] <= iv.timeMs {
+            maskingSecretInput = true
+            nextPromptIdx += 1
+        }
+        if maskingSecretInput {
+            if iv.data.contains("\r") || iv.data.contains("\n") {
+                out.addInputEvent(iv.timeMs, "[REDACTED]\r")
+                maskingSecretInput = false
+            } else {
+                out.addInputEvent(iv.timeMs, "*")
+            }
+        } else {
+            out.addInputEvent(iv.timeMs, iv.data)
+        }
+    }
+    return out
+}
+
+func castCountRedactions(rec: CastRecording) -> int {
+    cnt = 0
+    needle = "[REDACTED]"
+    for i in range(len(rec.events)) {
+        s = rec.events[i].data
+        pos = 0
+        while pos < len(s) {
+            sub = s.readN(pos, len(s) - pos).toStr()
+            idx = sub.indexOf(needle)
+            if idx < 0 { break }
+            cnt += 1
+            pos += idx + len(needle)
+        }
+    }
+    for i in range(len(rec.inputEvents)) {
+        if rec.inputEvents[i].data.contains(needle) { cnt += 1 }
+    }
+    return cnt
+}

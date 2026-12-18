@@ -1,0 +1,366 @@
+# CLI utilities: format inference, styling export helpers, typo suggestions, help text, and shell completions
+
+import file
+import time
+import term
+import TermTheme, themeDetect, themeByName from theme
+import CastRecording, castSaveVersion from cast
+import castTrim, castBuildFrames from cast_edit
+import svgWriteFileStyled from svg
+import gifWriteFile from gif
+import webpWriteFileStyled, apngWriteFileStyled from webp
+
+func cliUtilInferFormat(outPath: str, explicitFmt: str) -> str {
+    if explicitFmt != "" { return explicitFmt.toLower().trim() }
+    lo = outPath.toLower()
+    if lo.endsWith(".svg") { return "svg" }
+    if lo.endsWith(".gif") { return "gif" }
+    if lo.endsWith(".webp") { return "webp" }
+    if lo.endsWith(".apng") { return "apng" }
+    if lo.endsWith(".png") { return "png" }
+    if lo.endsWith(".cast") { return "cast" }
+    return "svg"
+}
+
+func cliUtilIsValidFormat(fmt: str) -> bool {
+    return fmt == "svg" || fmt == "gif" || fmt == "webp" || fmt == "apng" || fmt == "png" || fmt == "cast"
+}
+
+func cliUtilPad2(n: int) -> str {
+    if n < 10 { return "0" + str(n) }
+    return str(n)
+}
+
+func cliUtilDefaultOutputPath(fmt: str) -> str {
+    sec = time.nowSec()
+    if sec < 0 { sec = 0 }
+    daySec = sec % 86400
+    hh = daySec // 3600
+    mm = (daySec % 3600) // 60
+    ss = daySec % 60
+
+    z = (sec // 86400) + 719468
+    era = z // 146097
+    doe = z - era * 146097
+    yoe = (doe - doe // 1460 + doe // 36524 - doe // 146096) // 365
+    y = yoe + era * 400
+    doy = doe - (365 * yoe + yoe // 4 - yoe // 100)
+    mp = (5 * doy + 2) // 153
+    d = doy - (153 * mp + 2) // 5 + 1
+    m = mp + 3
+    if mp >= 10 { m = mp - 9 }
+    if m <= 2 { y += 1 }
+
+    ext = fmt
+    if !cliUtilIsValidFormat(ext) { ext = "svg" }
+    return "termrec-" + str(y) + cliUtilPad2(m) + cliUtilPad2(d) + "-" + cliUtilPad2(hh) + cliUtilPad2(mm) + cliUtilPad2(ss) + "." + ext
+}
+
+func cliUtilShellQuote(s: str) -> str {
+    return "'" + s.replace("'", "'\\''") + "'"
+}
+
+func cliUtilResolveTheme(themeArg: str, fontOverride: str, fontSizeOverride: int) -> TermTheme {
+    th = themeDetect()
+    if themeArg != "" && themeArg != "auto" {
+        found = themeByName(themeArg)
+        if found.isSome() { th = found.expect("theme") }
+    }
+    if fontOverride != "" { th.fontFamily = fontOverride + ", ui-monospace, monospace" }
+    if fontSizeOverride > 0 { th.fontSize = clamp(fontSizeOverride, 10, 48) }
+    return th
+}
+
+func cliUtilFormatBytes(nBytes: int) -> str {
+    if nBytes < 0 { return "0 B" }
+    if nBytes < 1024 { return str(nBytes) + " B" }
+    if nBytes < 1048576 { return (float(nBytes) / 1024.0).toFloat(1) + " KB" }
+    return (float(nBytes) / 1048576.0).toFloat(2) + " MB"
+}
+
+func cliUtilEditDistance(a: str, b: str) -> int {
+    la = a.toLower()
+    lb = b.toLower()
+    na = len(la)
+    nb = len(lb)
+    if na == 0 { return nb }
+    if nb == 0 { return na }
+    prev = listFill(nb + 1, 0)
+    curr = listFill(nb + 1, 0)
+    for j in range(nb + 1) { prev[j] = j }
+    for i in range(1, na + 1) {
+        curr[0] = i
+        ca = la.byteAt(i - 1)
+        for j in range(1, nb + 1) {
+            cost = 1
+            if ca == lb.byteAt(j - 1) { cost = 0 }
+            best = prev[j] + 1
+            if curr[j - 1] + 1 < best { best = curr[j - 1] + 1 }
+            if prev[j - 1] + cost < best { best = prev[j - 1] + cost }
+            curr[j] = best
+        }
+        for j in range(nb + 1) { prev[j] = curr[j] }
+    }
+    return prev[nb]
+}
+
+func cliUtilSuggestClosest(token: str, candidates: List<str>) -> str {
+    best = ""
+    bestDist = 999
+    maxDist = 3
+    if len(token) <= 4 { maxDist = 2 }
+    for i in range(len(candidates)) {
+        c = candidates[i]
+        d = cliUtilEditDistance(token, c)
+        if d < bestDist { bestDist = d; best = c }
+    }
+    if bestDist <= maxDist { return best }
+    return ""
+}
+
+func cliUtilUnknownFlagError(flag: str, validFlags: List<str>) -> int {
+    hint = cliUtilSuggestClosest(flag, validFlags)
+    if hint != "" {
+        print(term.red("err") + "  unknown flag: " + flag + " (did you mean '" + hint + "'?)")
+    } else {
+        print(term.red("err") + "  unknown flag: " + flag + " (run `termrec help`)")
+    }
+    return 1
+}
+
+func cliUtilRecordFlags() -> List<str> {
+    return [
+        "-o", "--output", "-c", "--cmd", "--split", "--layout", "--pane",
+        "--script", "--tape", "--prompt", "--typing-speed", "--typing-delay", "--step-pause",
+        "--theme", "--font", "--font-size", "--cols", "--rows", "--scale",
+        "--speed", "--title", "--format", "--format-version", "--save-cast", "--ctrl-c",
+        "--max-idle", "--idle-time-limit", "--fps", "--record-input", "--stdin",
+        "--redact", "--redact-pattern", "--mark", "--no-chrome", "--window-bar",
+        "--padding", "--shadow", "-q", "--quiet"
+    ]
+}
+
+func cliUtilRenderFlags() -> List<str> {
+    return [
+        "-o", "--output", "--theme", "--font", "--font-size", "--scale",
+        "--speed", "--start", "--end", "--max-idle", "--idle-time-limit",
+        "--title", "--format", "--format-version", "--fps", "--redact", "--redact-pattern",
+        "--mark", "--no-chrome", "--window-bar", "--padding", "--shadow"
+    ]
+}
+
+func cliUtilEditFlags() -> List<str> {
+    return [
+        "-o", "--output", "--trim", "--start", "--end", "--idle-time-limit",
+        "--max-idle", "--speed", "--resize", "--redact", "--redact-pattern",
+        "--title", "--theme", "--format-version", "-q", "--quiet"
+    ]
+}
+
+func cliUtilExportStyled(rec: CastRecording, theme: TermTheme, outPath: str, fmt: str, scale: int, speed: float, windowBar: str, padding: int, shadow: bool, minFrameMs: int, startMs: int, endMs: int, maxIdleMs: int, castVer: int) -> int {
+    workRec = rec
+    if startMs > 0 || endMs > 0 || maxIdleMs > 0 {
+        workRec = castTrim(rec, theme, startMs, endMs, maxIdleMs)
+    }
+    if fmt == "cast" {
+        ver = castVer
+        if ver != 3 { ver = workRec.version }
+        if ver != 3 { ver = 2 }
+        if !castSaveVersion(workRec, outPath, ver) { return -1 }
+        return len(workRec.events)
+    }
+    frames = castBuildFrames(workRec, theme, speed, minFrameMs, 1800)
+    showChrome = windowBar.trim().toLower() != "none"
+    ok = false
+    if fmt == "svg" {
+        ok = svgWriteFileStyled(frames, theme, workRec.title, windowBar, padding, shadow, outPath)
+    } else if fmt == "gif" {
+        ok = gifWriteFile(frames, theme, scale, showChrome, outPath)
+    } else if fmt == "webp" {
+        ok = webpWriteFileStyled(frames, theme, workRec.title, scale, windowBar, padding, shadow, outPath)
+    } else if fmt == "apng" || fmt == "png" {
+        if fmt == "png" && len(frames) > 1 {
+            frames = [frames[len(frames) - 1]]
+        }
+        ok = apngWriteFileStyled(frames, theme, workRec.title, scale, windowBar, padding, shadow, outPath)
+    }
+    if !ok { return -1 }
+    return len(frames)
+}
+
+func cliUtilPrintExportSummary(verb: str, outPath: str, fmt: str, rec: CastRecording, theme: TermTheme, frameCount: int, redactedCount: int) {
+    durSec = (float(rec.durationMs()) / 1000.0).toFloat(2) + "s"
+    szStr = cliUtilFormatBytes(file.size(outPath))
+    unit = "frames"
+    if fmt == "cast" { unit = "events" }
+    extra = ""
+    if len(rec.markerEvents) > 0 { extra = extra + ", " + str(len(rec.markerEvents)) + " markers" }
+    if redactedCount > 0 { extra = extra + ", " + str(redactedCount) + " redacted" }
+    print(term.green("ok") + "   " + verb + " " + term.bold(outPath) + "  " +
+        term.dim("(" + fmt + ", " + str(rec.cols) + "x" + str(rec.rows) + ", " + durSec + ", " +
+        str(frameCount) + " " + unit + ", " + szStr + ", theme=" + theme.name + extra + ")"))
+}
+
+func cliUtilPrintHelp() {
+    print(term.bold(term.cyan("termrec")) + "  " + term.dim("0.2.0 - TUI-native terminal recorder"))
+    print(term.gray(term.hr(56)))
+    print("")
+    print(term.bold(term.cyan("commands")))
+    print("  " + term.bold("record") + " " + term.dim("[out] [-c cmd | --tape file.tape]") + " record live PTY or VHS .tape")
+    print("  " + term.bold("render") + " " + term.dim("<in.cast> <out>") + "   re-render .cast to svg|gif|webp|apng|png|cast")
+    print("  " + term.bold("edit") + " " + term.dim("<in.cast> [flags]") + "   trim, clamp idle, speed, resize, redact, v2/v3")
+    print("  " + term.bold("mark") + " " + term.dim("<file.cast> <sec> <label>") + " add, list, or clear chapter markers")
+    print("  " + term.bold("detect") + "                   show detected terminal theme, colors, and font")
+    print("  " + term.bold("themes") + "                   list built-in color themes")
+    print("  " + term.bold("inspect") + " " + term.dim("<file.cast>") + "      inspect dimensions, events, markers, and duration")
+    print("  " + term.bold("completion") + " " + term.dim("<bash|zsh|fish|pwsh>") + " generate shell completion script")
+    print("  " + term.bold("upgrade") + " " + term.dim("[options]") + "        self-update termrec to latest GitHub release")
+    print("  " + term.bold("help") + " / " + term.bold("version") + "           show usage or version")
+    print("")
+    print(term.bold(term.cyan("record / render / edit options")))
+    print("  -o, --output <path>       output file (.svg .gif .webp .apng .png .cast)")
+    print("  -c, --cmd <command>       shell command to run in PTY (default: $SHELL)")
+    print("  --script / --tape <file>  deterministic .script or VHS .tape DSL file")
+    print("  --window-bar <style>      window chrome: minimal | macos | windows | none")
+    print("  --padding <px>            inner frame padding in pixels (default: 20)")
+    print("  --shadow                  add elevation drop shadow around terminal frame")
+    print("  --trim <start..end>       slice time window in seconds (termrec edit)")
+    print("  --idle-time-limit <sec>   cap idle pauses (alias: --max-idle)")
+    print("  --speed <factor>          playback speed multiplier (default: 1.0)")
+    print("  --resize <COLSxROWS>      reflow/resize cast terminal dimensions")
+    print("  --format-version <2|3>    asciicast v2 (absolute) or v3 (interval) format")
+    print("  --redact                  auto-mask 20+ secret/API key/token patterns")
+    print("  --redact-pattern <regex>  additional custom redaction regex (repeatable)")
+    print("  --mark <sec:label>        insert chapter marker at timestamp (repeatable)")
+}
+
+func cliUtilCompletionScript(shell: str) -> str {
+    sh = shell.toLower().trim()
+    if sh == "bash" {
+        return """# termrec bash completion
+_termrec_completions() {
+    local cur prev words cword
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD-1]}"
+    local cmds="record rec render edit mark detect themes inspect completion upgrade help version"
+    local flags="-o --output -c --cmd --split --layout --pane --script --tape --theme --font --font-size --cols --rows --scale --speed --start --end --trim --resize --max-idle --idle-time-limit --title --format --format-version --save-cast --ctrl-c --fps --record-input --redact --redact-pattern --mark --window-bar --padding --shadow --no-chrome -q --quiet"
+    if [[ ${COMP_CWORD} -eq 1 ]]; then
+        COMPREPLY=( $(compgen -W "${cmds}" -- "${cur}") )
+        return 0
+    fi
+    case "${COMP_WORDS[1]}" in
+        completion)
+            COMPREPLY=( $(compgen -W "bash zsh fish pwsh" -- "${cur}") )
+            return 0
+            ;;
+        record|rec|render|edit)
+            if [[ "${cur}" == -* ]]; then
+                COMPREPLY=( $(compgen -W "${flags}" -- "${cur}") )
+                return 0
+            fi
+            ;;
+    esac
+}
+complete -F _termrec_completions termrec
+"""
+    }
+    if sh == "zsh" {
+        return """#compdef termrec
+_termrec() {
+    local -a commands
+    commands=(
+        'record:Record live PTY session or VHS .tape'
+        'rec:Alias for record'
+        'render:Re-render a .cast file with any theme/format'
+        'edit:Trim, compress idle, scale speed, resize, redact, or convert v2/v3'
+        'mark:Add, list, or clear chapter markers in a .cast file'
+        'detect:Show detected terminal theme and font'
+        'themes:List built-in color themes'
+        'inspect:Inspect .cast dimensions, events, markers, and duration'
+        'completion:Generate shell completion script'
+        'upgrade:Self-update termrec binary'
+        'help:Show usage help'
+        'version:Print version'
+    )
+    if (( CURRENT == 2 )); then
+        _describe 'command' commands
+        return
+    fi
+    case "$words[2]" in
+        completion) _values 'shell' bash zsh fish pwsh ;;
+        record|rec|render|edit)
+            _arguments \\
+                '-o[Output path]:file:_files' \\
+                '--output[Output path]:file:_files' \\
+                '--tape[VHS tape file]:file:_files' \\
+                '--theme[Theme name]:theme:(auto minimal-dark minimal-light uplight-dark uplight-light tokyo-night dracula nord github-light)' \\
+                '--format[Output format]:format:(svg gif webp apng png cast)' \\
+                '--window-bar[Window chrome]:style:(minimal macos windows none)' \\
+                '--trim[Time range start..end]:range:' \\
+                '--resize[Resize COLSxROWS]:dims:' \\
+                '--redact[Auto-mask sensitive tokens and secrets]' \\
+                '*--redact-pattern[Custom redaction regex]:regex:' \\
+                '*--mark[Insert chapter marker sec:label]:marker:'
+            ;;
+    esac
+}
+compdef _termrec termrec
+"""
+    }
+    if sh == "fish" {
+        return """# termrec fish completion
+complete -c termrec -f
+complete -c termrec -n "__fish_use_subcommand" -a "record rec render edit mark detect themes inspect completion upgrade help version"
+complete -c termrec -n "__fish_seen_subcommand_from completion" -a "bash zsh fish pwsh"
+complete -c termrec -n "__fish_seen_subcommand_from record rec render edit" -l theme -d "Color theme"
+complete -c termrec -n "__fish_seen_subcommand_from record rec render edit" -l redact -d "Auto-mask sensitive secrets"
+complete -c termrec -n "__fish_seen_subcommand_from record rec render edit" -l redact-pattern -d "Custom redaction regex"
+complete -c termrec -n "__fish_seen_subcommand_from record rec render" -l window-bar -a "minimal macos windows none" -d "Window bar style"
+complete -c termrec -n "__fish_seen_subcommand_from record rec" -l tape -d "VHS .tape script file"
+complete -c termrec -n "__fish_seen_subcommand_from edit" -l trim -d "Trim range start..end"
+complete -c termrec -n "__fish_seen_subcommand_from edit" -l resize -d "Resize COLSxROWS"
+"""
+    }
+    if sh == "pwsh" || sh == "powershell" {
+        return """# termrec PowerShell completion
+Register-ArgumentCompleter -Native -CommandName termrec -ScriptBlock {
+    param($wordToComplete, $commandAst, $cursorPosition)
+    $cmds = @('record','rec','render','edit','mark','detect','themes','inspect','completion','upgrade','help','version')
+    $tokens = $commandAst.ToString().Split(' ', [System.StringSplitOptions]::RemoveEmptyEntries)
+    if ($tokens.Count -le 2) {
+        $cmds | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {
+            [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
+        }
+        return
+    }
+    if ($tokens[1] -eq 'completion') {
+        @('bash','zsh','fish','pwsh') | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {
+            [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
+        }
+    }
+}
+"""
+    }
+    return ""
+}
+
+func cliUtilCmdCompletion(args: List<str>) -> int {
+    if len(args) < 2 {
+        print(term.red("err") + "  usage: termrec completion <bash|zsh|fish|pwsh>")
+        return 1
+    }
+    sh = args[1].toLower().trim()
+    script = cliUtilCompletionScript(sh)
+    if script == "" {
+        hint = cliUtilSuggestClosest(sh, ["bash", "zsh", "fish", "pwsh"])
+        if hint != "" {
+            print(term.red("err") + "  unsupported shell: " + args[1] + " (did you mean '" + hint + "'?)")
+        } else {
+            print(term.red("err") + "  unsupported shell: " + args[1] + " (expected bash, zsh, fish, or pwsh)")
+        }
+        return 1
+    }
+    print(script)
+    return 0
+}

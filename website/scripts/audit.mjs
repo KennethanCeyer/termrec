@@ -240,16 +240,12 @@ async function auditUpSnippets() {
 
 // 5. Verify all termrec CLI flags referenced in docs.upx & PlaygroundPage.upx exist in src/cli.up
 async function auditCliFlags() {
-  const cliSrc = fs.readFileSync(path.join(repoDir, "src/cli.up"), "utf8");
   const supportedFlags = new Set();
-  for (const m of cliSrc.matchAll(/==\s*"(--?[a-z0-9-]+)"/gi)) {
-    supportedFlags.add(m[1]);
-  }
-  // Also include updater flags from src/updater.up
-  const updPath = path.join(repoDir, "src/updater.up");
-  if (fs.existsSync(updPath)) {
-    const updSrc = fs.readFileSync(updPath, "utf8");
-    for (const m of updSrc.matchAll(/==\s*"(--?[a-z0-9-]+)"/gi)) {
+  for (const name of fs.readdirSync(path.join(repoDir, "src"))) {
+    if (!name.endsWith(".up")) continue;
+    if (!name.startsWith("cli") && name !== "updater.up") continue;
+    const srcText = fs.readFileSync(path.join(repoDir, "src", name), "utf8");
+    for (const m of srcText.matchAll(/==\s*"(--?[a-z0-9-]+)"/gi)) {
       supportedFlags.add(m[1]);
     }
   }

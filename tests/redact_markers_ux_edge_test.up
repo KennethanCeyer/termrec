@@ -6,7 +6,10 @@ import file
 import path
 import themeMinimalDark from theme
 import VtScreen, VtFrame from vt
-import CastEvent, CastRecording, castSave, castLoad, castBuildFrames, castTrim, castClampIdle, castRunScripted, castParseScriptSteps, castParseMarkerSpec, castValidateRedactPatterns, castRedactText, castRedactRecording, castCountRedactions from cast
+import CastEvent, CastRecording, castSave, castLoad from cast
+import castBuildFrames, castTrim, castClampIdle, castParseMarkerSpec from cast_edit
+import castRunScripted, castParseScriptSteps from cast_script
+import castValidateRedactPatterns, castRedactText, castRedactRecording, castCountRedactions from cast_redact
 import SplitPaneSpec, splitBuildSimple, splitComputeLayout, splitRenderRowAnsi from split
 import svgWriteFile from svg
 import gifWriteFile from gif

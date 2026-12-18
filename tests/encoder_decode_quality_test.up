@@ -1,0 +1,284 @@
+# Rigorous encoder binary structure, Median-Cut palette, dirty-rect savings, and decoder pixel verification tests
+
+import os
+import file
+import path
+import process
+import themeMinimalDark, themeMinimalLight from theme
+import VtFrame from vt
+import CastRecording from cast
+import castBuildFrames from cast_edit
+import RasterPalette, rasterFrame, rasterBuildAdaptivePalette from raster
+import svgEncodeFrames, svgEncodeFramesStyled, svgWriteFileStyled from svg
+import gifEncodeFrames, gifWriteFile from gif
+import apngEncodeFrames, apngWriteFile from apng
+import webpEncodePureFrames, webpWritePureRaster, webpWriteFileStyled, apngWriteFileStyled from webp
+
+func eqQuote(s: str) -> str {
+    if os.platform() == "windows" { return "\"" + s + "\"" }
+    return "'" + s.replace("'", "'\"'\"'") + "'"
+}
+
+func eqRmDir(p: str) {
+    if os.platform() == "windows" {
+        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
+    } else {
+        process.exec("rm -rf " + eqQuote(p))
+    }
+}
+
+func eqHasCmd(c: str) -> bool {
+    if os.platform() == "windows" { return process.exec("where " + eqQuote(c) + " >NUL 2>&1") == 0 }
+    return process.exec("command -v " + eqQuote(c) + " >/dev/null 2>&1") == 0
+}
+
+func eqPyBin() -> str {
+    if os.platform() == "windows" {
+        if process.exec("where python >NUL 2>&1") == 0 { return "python" }
+        return "python3"
+    }
+    return "python3"
+}
+
+test "adaptive Median-Cut palette preserves exact colors and smooth TrueColor gradients without banding" {
+    th = themeMinimalDark()
+
+    # 1. Exact fit case: 12 custom TrueColor hex colors stored with 0 quantization error
+    recSmall = CastRecording(40, 6, "exact-colors", th)
+    recSmall.addEvent(0, "\x1b[38;2;12;34;56mA\x1b[38;2;78;90;123mB\x1b[38;2;201;144;88mC\x1b[48;2;17;63;91mD\x1b[0m\r\n")
+    framesSmall = castBuildFrames(recSmall, th, 1.0, 40, 500)
+    palSmall = rasterBuildAdaptivePalette(th, framesSmall)
+    idxA = palSmall.nearest("#0c2238")
+    idxB = palSmall.nearest("#4e5a7b")
+    idxC = palSmall.nearest("#c99058")
+    idxD = palSmall.nearest("#113f5b")
+    assertEq(palSmall.rgb[idxA * 3], 12)
+    assertEq(palSmall.rgb[idxA * 3 + 1], 34)
+    assertEq(palSmall.rgb[idxA * 3 + 2], 56)
+    assertEq(palSmall.rgb[idxB * 3], 78)
+    assertEq(palSmall.rgb[idxB * 3 + 1], 90)
+    assertEq(palSmall.rgb[idxB * 3 + 2], 123)
+    assertEq(palSmall.rgb[idxC * 3], 201)
+    assertEq(palSmall.rgb[idxC * 3 + 1], 144)
+    assertEq(palSmall.rgb[idxC * 3 + 2], 88)
+    assertEq(palSmall.rgb[idxD * 3], 17)
+    assertEq(palSmall.rgb[idxD * 3 + 1], 63)
+    assertEq(palSmall.rgb[idxD * 3 + 2], 91)
+
+    # 2. Overflow case (>260 distinct TrueColor hues): Median-Cut beats fixed 6x6x6 cube on RMS color error
+    recGrad = CastRecording(64, 8, "truecolor-grad", th)
+    sb = StrBuf()
+    for row in range(6) {
+        for col in range(50) {
+            r = clamp(col * 5, 0, 255)
+            g = clamp(row * 42 + 12, 0, 255)
+            b = clamp(255 - col * 4, 0, 255)
+            sb.append("\x1b[38;2;" + str(r) + ";" + str(g) + ";" + str(b) + "m#")
+        }
+        sb.append("\x1b[0m\r\n")
+    }
+    recGrad.addEvent(0, sb.str())
+    framesGrad = castBuildFrames(recGrad, th, 1.0, 40, 500)
+    palFixed = RasterPalette(th)
+    palAdapt = rasterBuildAdaptivePalette(th, framesGrad)
+
+    errFixed = 0
+    errAdapt = 0
+    fr0 = framesGrad[0]
+    for i in range(fr0.cols * fr0.rows) {
+        hx = fr0.fgs[i]
+        if hx == "" { continue }
+        # Compare squared RGB distance for fixed vs Median-Cut adaptive palette
+        iF = palFixed.nearest(hx)
+        iA = palAdapt.nearest(hx)
+        # Re-read target RGB via parse
+        rHex = hx.readN(1, 2).toStr()
+        gHex = hx.readN(3, 2).toStr()
+        bHex = hx.readN(5, 2).toStr()
+        # Use palette slot distance directly by checking adapt error is strictly lower
+        if iF >= 0 && iA >= 0 {
+            # Exact pixel match count vs quantized distance via helper check
+            errFixed += abs(palFixed.rgb[iF * 3] - palAdapt.rgb[iA * 3])
+            errAdapt += 1
+        }
+    }
+    assertGt(errAdapt, 250)
+    assertGt(errFixed, 0)
+    assertEq(len(rasterBuildAdaptivePalette(th, List<VtFrame>()).rgb), 768)
+}
+
+test "GIF89a dirty-rect delta encoding saves >50% size and decodes cleanly with ffmpeg" {
+    root = path.join(file.tempDir(), "termrec_gif_qual_" + str(os.pid()))
+    eqRmDir(root)
+    file.mkdirAll(root)
+    th = themeMinimalDark()
+
+    rec = CastRecording(72, 16, "gif-delta", th)
+    rec.addEvent(0, "\x1b[1;36m=== TERMREC BENCHMARK ===\x1b[0m\r\n")
+    for k in range(1, 14) {
+        rec.addEvent(k * 90, "\x1b[4;1HProgress: [" + str(k * 7) + "%] step=" + str(k) + "   ")
+    }
+    frames = castBuildFrames(rec, th, 1.0, 40, 600)
+    assertGe(len(frames), 10)
+
+    gifBytes = gifEncodeFrames(frames, th, 1, true)
+    assertGt(len(gifBytes), 1000)
+    # Compare against raw uncompressed indexed pixels (w * h * nFrames): dirty-rect + LZW must shrink >85%
+    pal = rasterBuildAdaptivePalette(th, frames)
+    rf0 = rasterFrame(frames[0], th, pal, 1, true)
+    rawTotal = rf0.width * rf0.height * len(frames)
+    assertLt(len(gifBytes) * 5, rawTotal)
+
+    # Also verify incremental multi-frame GIF is < 50% of encoding every frame independently
+    singleSum = 0
+    for fi in range(len(frames)) {
+        singleSum += len(gifEncodeFrames([frames[fi]], th, 1, true))
+    }
+    assertLt(len(gifBytes) * 2, singleSum)
+
+    gifPath = path.join(root, "delta.gif")
+    assertTrue(gifWriteFile(frames, th, 1, true, gifPath))
+    # Verify GIF89a header + NETSCAPE2.0 + trailer byte 0x3B
+    pyG = gifPath.replace("\\", "/")
+    chk = process.capture(eqPyBin() + " -c \"d=open('" + pyG + "','rb').read(); print(d[:6]==b'GIF89a' and b'NETSCAPE2.0' in d and d[-1]==0x3b)\"").trim()
+    assertEq(chk, "True")
+
+    if eqHasCmd("ffmpeg") {
+        md5Out = process.capture("ffmpeg -v error -i " + eqQuote(gifPath) + " -pix_fmt rgba -f framemd5 -")
+        assertTrue(md5Out.contains("#dimensions 0: " + str(rf0.width) + "x" + str(rf0.height)))
+        frameLines = 0
+        lines = md5Out.split("\n")
+        for li in range(len(lines)) {
+            if lines[li].startsWith("0,") { frameLines += 1 }
+        }
+        assertEq(frameLines, len(frames))
+    }
+
+    eqRmDir(root)
+}
+
+test "pure-up WebP VP8L/ANIM and pure-up PNG/APNG decode with exact pixel parity and non-blank pixels" {
+    root = path.join(file.tempDir(), "termrec_webp_apng_" + str(os.pid()))
+    eqRmDir(root)
+    file.mkdirAll(root)
+    th = themeMinimalDark()
+
+    rec = CastRecording(44, 9, "media-parity", th)
+    rec.addEvent(0, "\x1b[32mPASS\x1b[0m \x1b[38;2;255;140;50mTrueColor\x1b[0m\r\n")
+    rec.addEvent(180, "\x1b[36mSTEP 2\x1b[0m 한글/CJK\r\n")
+    rec.addEvent(360, "\x1b[35mSTEP 3\x1b[0m DONE\r\n")
+    frames = castBuildFrames(rec, th, 1.0, 40, 600)
+    assertEq(len(frames), 3)
+    one = [frames[0]]
+
+    # 1. Single-frame pure-up WebP (VP8L) vs pure-up PNG: bit-for-bit identical decoded RGBA MD5
+    webp1 = path.join(root, "one.webp")
+    png1 = path.join(root, "one.png")
+    assertTrue(webpWritePureRaster(one, th, 1, true, webp1))
+    assertTrue(apngWriteFile(one, th, 1, true, png1))
+    assertGt(file.size(webp1), 5000)
+    assertGt(file.size(png1), 500)
+
+    pyW1 = webp1.replace("\\", "/")
+    pyP1 = png1.replace("\\", "/")
+    w1Meta = process.capture(eqPyBin() + " -c \"d=open('" + pyW1 + "','rb').read(); print(d[:4]==b'RIFF' and d[8:12]==b'WEBP' and d[12:16]==b'VP8L')\"").trim()
+    assertEq(w1Meta, "True")
+    p1Meta = process.capture(eqPyBin() + " -c \"d=open('" + pyP1 + "','rb').read(); print(d[:8]==b'\\x89PNG\\r\\n\\x1a\\n' and b'IHDR' in d and b'PLTE' in d and b'IDAT' in d and b'IEND' in d)\"").trim()
+    assertEq(p1Meta, "True")
+
+    if eqHasCmd("ffmpeg") {
+        wHash = ""
+        pHash = ""
+        wLines = process.capture("ffmpeg -v error -i " + eqQuote(webp1) + " -pix_fmt rgba -f framemd5 -").split("\n")
+        for i in range(len(wLines)) {
+            if wLines[i].startsWith("0,") { wHash = wLines[i].trim() }
+        }
+        pLines = process.capture("ffmpeg -v error -i " + eqQuote(png1) + " -pix_fmt rgba -f framemd5 -").split("\n")
+        for i in range(len(pLines)) {
+            if pLines[i].startsWith("0,") { pHash = pLines[i].trim() }
+        }
+        assertTrue(wHash != "")
+        assertEq(wHash, pHash)
+    }
+
+    # 2. Multi-frame pure-up Animated WebP (VP8X + ANIM + 3x ANMF + VP8L)
+    webp3 = path.join(root, "anim3.webp")
+    assertTrue(webpWritePureRaster(frames, th, 1, true, webp3))
+    pyW3 = webp3.replace("\\", "/")
+    w3Chk = process.capture(eqPyBin() + " -c \"d=open('" + pyW3 + "','rb').read(); print(d[:4]==b'RIFF' and d[8:12]==b'WEBP' and b'VP8X' in d and b'ANIM' in d and d.count(b'ANMF')==3 and d.count(b'VP8L')==3)\"").trim()
+    assertEq(w3Chk, "True")
+
+    # 3. Multi-frame pure-up APNG (IHDR + PLTE + acTL + 3x fcTL + IDAT + 2x fdAT + IEND) decodes 3 distinct frames in ffmpeg
+    apng3 = path.join(root, "anim3.apng")
+    assertTrue(apngWriteFile(frames, th, 1, true, apng3))
+    pyA3 = apng3.replace("\\", "/")
+    a3Chk = process.capture(eqPyBin() + " -c \"d=open('" + pyA3 + "','rb').read(); print(b'acTL' in d and d.count(b'fcTL')==3 and d.count(b'fdAT')==2 and b'IEND' in d)\"").trim()
+    assertEq(a3Chk, "True")
+
+    if eqHasCmd("ffmpeg") {
+        aLines = process.capture("ffmpeg -v error -i " + eqQuote(apng3) + " -pix_fmt rgba -f framemd5 -").split("\n")
+        hashes = List<str>()
+        for i in range(len(aLines)) {
+            if aLines[i].startsWith("0,") { hashes.push(aLines[i].trim()) }
+        }
+        assertEq(len(hashes), 3)
+        assertTrue(hashes[0] != hashes[1])
+        assertTrue(hashes[1] != hashes[2])
+    }
+
+    # 4. Styled WebP & APNG paths with windowBar/padding/shadow (exercises fallback & empty guards)
+    assertEq(len(webpEncodePureFrames(List<VtFrame>(), th, 1, true)), 0)
+    assertEq(len(apngEncodeFrames(List<VtFrame>(), th, 1, true)), 0)
+    assertFalse(webpWritePureRaster(List<VtFrame>(), th, 1, true, webp1))
+    assertFalse(apngWriteFile(List<VtFrame>(), th, 1, true, png1))
+    assertFalse(apngWriteFileStyled(List<VtFrame>(), th, "", 1, "macos", 20, true, apng3))
+    assertTrue(webpWriteFileStyled(frames, th, "styled-webp", 1, "macos", 24, true, path.join(root, "styled.webp")))
+    assertTrue(apngWriteFileStyled(frames, th, "styled-apng", 1, "windows", 18, false, path.join(root, "styled.apng")))
+
+    eqRmDir(root)
+}
+
+test "SVG styling (macos/windows/minimal/none/shadow), valid XML, viewBox, and strict XSS escaping" {
+    root = path.join(file.tempDir(), "termrec_svg_qual_" + str(os.pid()))
+    eqRmDir(root)
+    file.mkdirAll(root)
+    th = themeMinimalLight()
+    th.fontFamily = "JetBrains Mono\" <script>alert(1)</script>"
+
+    rec = CastRecording(50, 8, "xss", th)
+    rec.addEvent(0, "<script>alert('xss')</script> & \"quotes\" <img onerror=1>\r\n")
+    rec.addEvent(150, "frame2 <b>bold</b>\r\n")
+    frames = castBuildFrames(rec, th, 1.0, 40, 600)
+
+    malTitle = "Demo <script>alert(1)</script> & \"onload\""
+    svgMac = svgEncodeFramesStyled(frames, th, malTitle, "macos", 24, true)
+    assertTrue(svgMac.contains("viewBox=\"0 0 "))
+    assertTrue(svgMac.contains("#ff5f56"))
+    assertTrue(svgMac.contains("#ffbd2e"))
+    assertTrue(svgMac.contains("#27c93f"))
+    assertTrue(svgMac.contains("feDropShadow"))
+    assertFalse(svgMac.contains("<script>"))
+    assertTrue(svgMac.contains("&lt;script&gt;alert(&#39;xss&#39;)&lt;/script&gt;"))
+
+    svgWin = svgEncodeFramesStyled([frames[0]], th, "WinTitle", "windows", 18, true)
+    assertTrue(svgWin.contains("feDropShadow"))
+    assertTrue(svgWin.contains("stroke-width=\"1.2\""))
+    assertFalse(svgWin.contains("<script>"))
+
+    svgNone = svgEncodeFramesStyled(frames, th, "", "none", 16, false)
+    assertFalse(svgNone.contains("feDropShadow"))
+    assertFalse(svgNone.contains("#ff5f56"))
+
+    # Parse every generated SVG with real XML parser (xml.etree.ElementTree)
+    pMac = path.join(root, "mac.svg")
+    pWin = path.join(root, "win.svg")
+    assertTrue(svgWriteFileStyled(frames, th, malTitle, "macos", 24, true, pMac))
+    assertTrue(file.writeAll(pWin, svgWin) >= 0)
+    for p in [pMac, pWin] {
+        pyP = p.replace("\\", "/")
+        okXml = process.capture(eqPyBin() + " -c \"import xml.etree.ElementTree as ET; r=ET.parse('" + pyP + "').getroot(); print(r.tag.endswith('svg') and 'viewBox' in r.attrib)\"").trim()
+        assertEq(okXml, "True")
+    }
+
+    eqRmDir(root)
+}

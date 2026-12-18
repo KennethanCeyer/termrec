@@ -4,7 +4,7 @@
 import file
 import TermTheme from theme
 import VtFrame from vt
-import RasterPalette, RasterFrame, rasterFrame, rasterFrameDiff from raster
+import RasterPalette, RasterFrame, rasterFrame, rasterFrameDiff, rasterBuildAdaptivePalette from raster
 
 class GifLzwEncoder {
     keys: List<int>
@@ -191,7 +191,7 @@ func gifEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showCh
     out = List<int>()
     if len(frames) == 0 { return out }
 
-    pal = RasterPalette(theme)
+    pal = rasterBuildAdaptivePalette(theme, frames)
     sc = clamp(scale, 1, 2)
     chromeH = 0
     if showChrome { chromeH = 26 * sc }

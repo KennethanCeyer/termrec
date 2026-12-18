@@ -208,7 +208,8 @@ func parseCast(text: str) -> CastRecording {
     lines = text.split("\n")
     hdrIdx = -1
     for i in range(len(lines)) {
-        if lines[i].trim() != "" {
+        tln = lines[i].trim()
+        if tln != "" && !tln.startsWith("#") {
             hdrIdx = i
             break
         }
@@ -224,7 +225,7 @@ func parseCast(text: str) -> CastRecording {
 
     ver = 2
     if hdrJson.has("version") { ver = hdrJson.get("version").asInt() }
-    if ver != 2 {
+    if ver != 2 && ver != 3 {
         return CastRecording(defHdr, emptyEv, 0.0)
     }
 
@@ -241,6 +242,11 @@ func parseCast(text: str) -> CastRecording {
 
     if hdrJson.has("width") && hdrJson.get("width").asInt() > 0 { width = hdrJson.get("width").asInt() }
     if hdrJson.has("height") && hdrJson.get("height").asInt() > 0 { height = hdrJson.get("height").asInt() }
+    if hdrJson.has("term") && hdrJson.get("term").kind() == "object" {
+        tm = hdrJson.get("term")
+        if tm.has("cols") && tm.get("cols").asInt() > 0 { width = tm.get("cols").asInt() }
+        if tm.has("rows") && tm.get("rows").asInt() > 0 { height = tm.get("rows").asInt() }
+    }
     if hdrJson.has("timestamp") { ts = hdrJson.get("timestamp").asInt() }
     if hdrJson.has("idle_time_limit") {
         il = hdrJson.get("idle_time_limit").asFloat()
@@ -248,13 +254,24 @@ func parseCast(text: str) -> CastRecording {
     }
     if hdrJson.has("title") { title = hdrJson.get("title").asStr() }
 
+    hasTh = false
+    thObj = hdrJson
     if hdrJson.has("theme") && hdrJson.get("theme").kind() == "object" {
-        th = hdrJson.get("theme")
-        if th.has("name") && th.get("name").asStr() != "" { tName = th.get("name").asStr() }
-        if th.has("bg") && th.get("bg").asStr() != "" { tBg = th.get("bg").asStr() }
-        if th.has("fg") && th.get("fg").asStr() != "" { tFg = th.get("fg").asStr() }
-        if th.has("fontFamily") && th.get("fontFamily").asStr() != "" { fFamily = th.get("fontFamily").asStr() }
-        if th.has("fontSize") && th.get("fontSize").asInt() > 0 { fSize = th.get("fontSize").asInt() }
+        thObj = hdrJson.get("theme")
+        hasTh = true
+    } else if hdrJson.has("term") && hdrJson.get("term").kind() == "object" {
+        tm2 = hdrJson.get("term")
+        if tm2.has("theme") && tm2.get("theme").kind() == "object" {
+            thObj = tm2.get("theme")
+            hasTh = true
+        }
+    }
+    if hasTh {
+        if thObj.has("name") && thObj.get("name").asStr() != "" { tName = thObj.get("name").asStr() }
+        if thObj.has("bg") && thObj.get("bg").asStr() != "" { tBg = thObj.get("bg").asStr() }
+        if thObj.has("fg") && thObj.get("fg").asStr() != "" { tFg = thObj.get("fg").asStr() }
+        if thObj.has("fontFamily") && thObj.get("fontFamily").asStr() != "" { fFamily = thObj.get("fontFamily").asStr() }
+        if thObj.has("fontSize") && thObj.get("fontSize").asInt() > 0 { fSize = thObj.get("fontSize").asInt() }
     }
 
     if hdrJson.has("font") {
@@ -274,18 +291,23 @@ func parseCast(text: str) -> CastRecording {
 
     for i in range(hdrIdx + 1, len(lines)) {
         ln = lines[i].trim()
-        if ln == "" { continue }
+        if ln == "" || ln.startsWith("#") { continue }
         parsed = playerParseEventTuple(ln)
         if len(parsed) < 3 { continue }
         rawTime = parsed[0].toFloat()
         if rawTime < 0.0 { rawTime = 0.0 }
-        delta = rawTime - prevRaw
-        if delta < 0.0 { delta = 0.0 }
+        delta = 0.0
+        if ver == 3 {
+            delta = rawTime
+        } else {
+            delta = rawTime - prevRaw
+            if delta < 0.0 { delta = 0.0 }
+            if rawTime > prevRaw { prevRaw = rawTime }
+        }
         if idleLimit > 0.0 && delta > idleLimit {
             delta = idleLimit
         }
         clampedTime += delta
-        if rawTime > prevRaw { prevRaw = rawTime }
         events.push(CastEvent(clampedTime, parsed[1], parsed[2]))
     }
 
