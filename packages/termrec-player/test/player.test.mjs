@@ -193,6 +193,10 @@ test("createTermrecStyles enforces flat monochrome rules with zero shadows and z
   assert.ok(css.includes("Roboto Mono"));
   assert.ok(css.includes('font-feature-settings: "tnum"'));
   assert.ok(css.includes('[data-theme="light"]'));
+  assert.ok(css.includes("container-type: inline-size"));
+  assert.ok(css.includes("@container (max-width: 420px)"));
+  assert.ok(css.includes("flex-wrap: wrap"));
+  assert.ok(css.includes("min-width: 0"));
   assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(css));
 });
 

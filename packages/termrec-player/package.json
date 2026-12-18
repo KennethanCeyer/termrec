@@ -1,6 +1,6 @@
 {
   "name": "@kennethanceyer/termrec-player",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Zero-dependency asciicast v2 (.cast) parser, VT/ANSI emulator, and interactive flat monochrome terminal player for termrec with UpLight theme integration",
   "type": "module",
   "main": "./dist/index.cjs",

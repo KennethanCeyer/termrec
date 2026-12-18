@@ -1547,6 +1547,7 @@ function createTermrecStyles() {
   border-radius: 8px;
   overflow: hidden;
   font-family: var(--trp-font-mono);
+  container-type: inline-size;
 }
 
 .trp-root[data-theme="light"] {
@@ -1570,9 +1571,12 @@ function createTermrecStyles() {
   border-bottom: 1px solid var(--trp-border);
   font-size: 12px;
   line-height: 1.25;
+  min-width: 0;
 }
 
 .trp-title {
+  flex: 1 1 auto;
+  min-width: 0;
   color: var(--trp-fg);
   font-weight: 500;
   overflow: hidden;
@@ -1617,6 +1621,8 @@ function createTermrecStyles() {
   background-color: var(--trp-surface);
   border-top: 1px solid var(--trp-border);
   font-size: 12px;
+  box-sizing: border-box;
+  min-width: 0;
 }
 
 .trp-btn {
@@ -1691,6 +1697,94 @@ function createTermrecStyles() {
   font-feature-settings: "tnum";
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .trp-header {
+    gap: 8px;
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .trp-viewport {
+    padding: 12px;
+  }
+
+  .trp-controls {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .trp-btn {
+    height: 26px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+
+  .trp-btn-icon {
+    width: 26px;
+    padding: 0;
+  }
+
+  .trp-scrubber {
+    min-width: 60px;
+    flex: 1 1 120px;
+  }
+
+  .trp-time {
+    font-size: 11px;
+  }
+}
+
+@container (max-width: 420px) {
+  .trp-header {
+    gap: 8px;
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .trp-viewport {
+    padding: 12px;
+  }
+
+  .trp-controls {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .trp-btn {
+    height: 26px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+
+  .trp-btn-icon {
+    width: 26px;
+    padding: 0;
+  }
+
+  .trp-scrubber {
+    min-width: 60px;
+    flex: 1 1 120px;
+  }
+
+  .trp-time {
+    font-size: 11px;
+  }
+}
+
+@container (max-width: 380px) {
+  .trp-scrubber {
+    flex: 1 1 calc(100% - 40px);
+  }
+
+  .trp-time {
+    margin-right: auto;
+  }
 }
 `.trim();
 }
