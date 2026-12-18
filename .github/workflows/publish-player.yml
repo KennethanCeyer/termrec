@@ -25,8 +25,9 @@ jobs:
           registry-url: "https://npm.pkg.github.com"
           scope: "@kennethanceyer"
 
-      - name: Build and test
+      - name: Install dependencies, build, and test
         run: |
+          npm ci
           npm run build
           npm test
 
