@@ -39,6 +39,8 @@ func buildCast(title, width, height, entries) {
         } else if step.kind === "out" {
             lines.push(JSON.stringify([roundTime(t), "o", step.text + "\r\n"]))
             t = t + (step.delay || 0.2)
+        } else if step.kind === "mark" {
+            lines.push(JSON.stringify([roundTime(t), "m", step.label]))
         } else if step.kind === "pause" {
             t = t + step.sec
         }
@@ -50,17 +52,21 @@ func buildCast(title, width, height, entries) {
 }
 
 export const TERMREC_HOME_CAST = buildCast("termrec - asciicast v2", 80, 16, [
+    { kind: "mark", label: "Detect" },
     { kind: "cmd", text: "termrec detect" },
     { kind: "out", text: "  " + DIM + "source:" + RESET + " upterm (~/.config/upterm/config.json)", delay: 0.16 },
     { kind: "out", text: "  " + DIM + "theme:" + RESET + "  " + CYAN + "minimal-dark" + RESET + " (#000000 / #ffffff)  Roboto Mono 14px", delay: 0.45 },
-    { kind: "cmd", text: "termrec record demo.svg --theme minimal-dark --save-cast demo.cast" },
+    { kind: "mark", label: "Record" },
+    { kind: "cmd", text: "termrec record demo.svg --redact --save-cast demo.cast" },
     { kind: "out", text: "  " + DIM + "[rec]" + RESET + " pty 80x16 attached (Ctrl+C to stop)", delay: 0.35 },
     { kind: "out", text: "  " + GREEN + "[ok]" + RESET + "  demo.svg   18.4 KB  " + DIM + "(80x16 vector SVG)" + RESET, delay: 0.22 },
     { kind: "out", text: "  " + GREEN + "[ok]" + RESET + "  demo.cast   2.1 KB  " + DIM + "(68 events, RFC 8259 v2)" + RESET, delay: 0.45 },
+    { kind: "mark", label: "Render" },
     { kind: "cmd", text: "termrec render demo.cast demo_light.svg --theme minimal-light" },
     { kind: "out", text: "  " + GREEN + "[ok]" + RESET + "  demo_light.svg  18.1 KB  " + DIM + "(re-rendered in 11 ms)" + RESET, delay: 0.45 },
+    { kind: "mark", label: "Inspect" },
     { kind: "cmd", text: "termrec inspect demo.cast" },
-    { kind: "out", text: "  " + CYAN + "80x16" + RESET + "  events=68 (o=68 i=0 r=0)  duration=5.8s  theme=minimal-dark", delay: 0.4 }
+    { kind: "out", text: "  " + CYAN + "80x16" + RESET + "  events=68  markers=4  duration=5.8s  theme=minimal-dark", delay: 0.4 }
 ])
 
 export const TERMREC_SPLIT_CAST = buildCast("split.cast", 80, 16, [

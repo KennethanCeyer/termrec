@@ -158,6 +158,7 @@ export func TermrecScrollShowcase({ theme }) {
     const [activeIdx, setActiveIdx] = useState(0)
     const [reducedMotion, setReducedMotion] = useState(false)
     const [copiedCmd, setCopiedCmd] = useState(false)
+    const [liveStatus, setLiveStatus] = useState("")
 
     // Interactive state scoped directly to termrec's actual CLI flags
     const [exportFmt, setExportFmt] = useState("svg")
@@ -379,7 +380,35 @@ export func TermrecScrollShowcase({ theme }) {
             navigator.clipboard.writeText(activeCmd).catch(() => {})
         }
         setCopiedCmd(true)
+        setLiveStatus("Copied command: " + activeCmd)
         setTimeout(() => setCopiedCmd(false), 1500)
+    }
+
+    const handleChapterKeyDown = (e, idx, horizontal) => {
+        const count = SHOWCASE_CHAPTERS.length
+        let nextIdx = -1
+        if (!horizontal && e.key === "ArrowDown") || (horizontal && e.key === "ArrowRight") {
+            nextIdx = (idx + 1) % count
+        } else if (!horizontal && e.key === "ArrowUp") || (horizontal && e.key === "ArrowLeft") {
+            nextIdx = (idx - 1 + count) % count
+        } else if e.key === "Home" {
+            nextIdx = 0
+        } else if e.key === "End" {
+            nextIdx = count - 1
+        }
+        if nextIdx >= 0 {
+            e.preventDefault()
+            selectChapter(nextIdx)
+            const nextCh = SHOWCASE_CHAPTERS[nextIdx]
+            if nextCh {
+                setLiveStatus("Chapter " + nextCh.num + ": " + nextCh.title)
+                if typeof document !== "undefined" {
+                    const targetId = horizontal ? ("tr-mob-tab-" + nextCh.id) : ("tr-tab-" + nextCh.id)
+                    const el = document.getElementById(targetId)
+                    if el && el.focus { el.focus() }
+                }
+            }
+        }
     }
 
     const detectSwatches = isDark ? DETECT_SWATCHES_DARK : DETECT_SWATCHES_LIGHT
@@ -392,6 +421,9 @@ export func TermrecScrollShowcase({ theme }) {
         data-active-chapter={active.id}
         data-reduced-motion={reducedMotion ? "true" : "false"}
     >
+        <div className="sr-only" aria-live="polite" aria-atomic="true">
+            {liveStatus || ("Showing chapter " + active.num + ": " + active.title)}
+        </div>
         <div className="tr-showcase-track" ref={trackRef}>
             <div className="tr-showcase-sticky">
                 <div className="container tr-showcase-container">
@@ -407,11 +439,14 @@ export func TermrecScrollShowcase({ theme }) {
                     <div className="tr-mobile-tabs" role="tablist" aria-label="Showcase chapters">
                         {SHOWCASE_CHAPTERS.map((ch, idx) => <button
                             key={ch.id}
+                            id={"tr-mob-tab-" + ch.id}
                             type="button"
                             role="tab"
+                            tabIndex={idx === activeIdx ? 0 : -1}
                             aria-selected={idx === activeIdx}
                             className={idx === activeIdx ? "tr-mobile-tab is-active" : "tr-mobile-tab"}
-                            onClick={() => selectChapter(idx)}
+                            onClick={() => { selectChapter(idx); setLiveStatus("Chapter " + ch.num + ": " + ch.title) }}
+                            onKeyDown={(e) => handleChapterKeyDown(e, idx, true)}
                         >
                             <span className="tnum">{ch.num}</span>
                             <span>{ch.tab}</span>
@@ -435,10 +470,12 @@ export func TermrecScrollShowcase({ theme }) {
                                             type="button"
                                             role="tab"
                                             id={"tr-tab-" + ch.id}
+                                            tabIndex={isActive ? 0 : -1}
                                             aria-selected={isActive}
                                             aria-controls={"tr-panel-" + ch.id}
                                             className="tr-acc-trigger"
-                                            onClick={() => selectChapter(idx)}
+                                            onClick={() => { selectChapter(idx); setLiveStatus("Chapter " + ch.num + ": " + ch.title) }}
+                                            onKeyDown={(e) => handleChapterKeyDown(e, idx, false)}
                                         >
                                             <span className="tr-acc-num tnum">{ch.num}</span>
                                             <span className="tr-acc-title">{ch.title}</span>
