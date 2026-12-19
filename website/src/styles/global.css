@@ -1693,6 +1693,61 @@ button.tr-script-row:hover {
   tab-size: 4;
 }
 
+.code-run-btn {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.code-output {
+  border-top: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+}
+
+.code-output-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.code-output-verified .code-output-bar {
+  background-color: var(--bg-subtle);
+}
+
+.code-output-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.code-output-time {
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+
+.code-output-pre {
+  margin: 0;
+  padding: 12px var(--space-4);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+}
+
+.pg-error {
+  color: var(--status-danger);
+}
+
 .tok-kw { font-weight: 600; color: var(--code-kw); }
 .tok-str { color: var(--code-str); }
 .tok-num { font-weight: 500; color: var(--code-num); }

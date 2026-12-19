@@ -45,6 +45,7 @@ export func DemoPlayer({ cast }) {
         label: "Native up",
         title: "src/main.up",
         lang: "up",
+        runnable: true,
         code: `import file
 import parseCast, CastPlayer from player
 
@@ -52,7 +53,10 @@ func main() {
     p = CastPlayer(parseCast(file.readAll("demo.cast")))
     p.setTheme("uplight-dark")
     print(p.step(1.2))
-}`
+}`,
+        output: `$ termrec detect
+  theme   minimal-dark (#000000 / #ffffff)
+$ termrec record demo.svg --save-cast demo.cast`
     }
 ]
 
@@ -240,7 +244,13 @@ export func HomePage({ navigate, theme }) {
                         {tab.label}
                     </button>)}
                 </div>
-                <CodeBlock title={currentEmbed.title} lang={currentEmbed.lang} code={currentEmbed.code} />
+                <CodeBlock
+                    title={currentEmbed.title}
+                    lang={currentEmbed.lang}
+                    code={currentEmbed.code}
+                    runnable={currentEmbed.runnable}
+                    output={currentEmbed.output}
+                />
                 <div className="btn-row" style={{ marginTop: "20px" }}>
                     <a href="/docs/cast-player" className="btn-secondary" onClick={(e) => go(e, "/docs/cast-player")}>
                         <span>Player Guide</span>

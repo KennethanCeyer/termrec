@@ -409,8 +409,10 @@ export func DocsPage({ slug, navigate, theme }) {
                         title={sec.codeTitle}
                         lang={sec.codeLang || "bash"}
                         code={sec.code}
+                        runnable={sec.runnable !== undefined ? sec.runnable : (sec.codeLang === "up")}
+                        output={sec.codeLang === "up" ? sec.output : undefined}
                     />}
-                    {sec.output && <DocCliOutput title={sec.outputTitle} output={sec.output} />}
+                    {sec.output && sec.codeLang !== "up" && <DocCliOutput title={sec.outputTitle} output={sec.output} />}
                     {sec.media && <DocMediaBlock media={sec.media} siteTheme={theme || "light"} />}
                     {sec.table && <div className="docs-table-wrap">
                         <table className="docs-table">

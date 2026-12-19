@@ -187,6 +187,23 @@ The JavaScript/TypeScript npm package (`@kennethanceyer/termrec-player`) and the
 | Terminal emulator | `createTerminalEmulator(cols, rows, options?)` | `VtScreen(cols, rows, theme)` in `src/vt.up` |
 | Interactive web mount | `mountTermrecPlayer(container, cast, options?)` and `TermrecPlayer` | N/A |
 
+### 5.3 Native `up` Quick Example
+
+```up
+import file
+import parseCast, castFrameAt, CastPlayer from player
+
+func main() {
+    rec = parseCast(file.readAll("demo.cast"))
+    print(castFrameAt(rec, 2.0))
+
+    p = CastPlayer(rec)
+    p.setTheme("minimal-light")
+    p.play()
+    print(p.step(0.5))
+}
+```
+
 ## 6. Web Player UI Requirements
 
 Interactive browser mounts created by `mountTermrecPlayer` follow the flat monochrome aesthetic of `termrec`:

@@ -169,3 +169,53 @@ jobs:
           npm ci
           npm run build
           npm test
+
+  website-and-snippets:
+    name: Website Build & 100% Snippet Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "website/package-lock.json"
+
+      - name: Install standalone up v0.4.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://raw.githubusercontent.com/KennethanCeyer/up/v${UP_VERSION}/install.sh" | UP_VERSION="${UP_VERSION}" sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/up" version | grep -q "up ${UP_VERSION}"
+
+      - name: Build termrec binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$HOME/.local/bin/up" build -O2 -o termrec src/main.up
+
+      - name: Build termrec-player package
+        working-directory: packages/termrec-player
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build website & run strict audit (UP_REQUIRED=1)
+        working-directory: website
+        env:
+          UP_BIN: ${{ runner.os == 'Linux' && '/home/runner/.local/bin/up' || '' }}
+          UP_REQUIRED: "1"
+        run: |
+          npm ci
+          npm run build
+          UP_BIN="$HOME/.local/bin/up" UP_REQUIRED=1 npm test
+
+      - name: Run 100% per-snippet & monochrome diagram gate (zero skips)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/verify-snippets.mjs --up-bin "$HOME/.local/bin/up" --termrec-bin ./termrec

@@ -38,166 +38,166 @@ text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, 
 @keyframes k16 { 0%, 55.400% { opacity: 0; } 55.401%, 100% { opacity: 1; } }
 #f16 { animation: k16 4.036s linear infinite; }
 </style>
-<rect x="0.5" y="0.5" width="667" height="405" rx="10" fill="#0A0C10" stroke="#1C2028" stroke-width="1"/>
-<path d="M 1 10.5 Q 1 1 10.5 1 L 657 1 Q 667 1 667 10.5 L 667 38 L 1 38 Z" fill="#101217"/>
-<line x1="1" y1="38" x2="667" y2="38" stroke="#1C2028" stroke-width="1"/>
-<circle cx="20" cy="19" r="4.5" fill="#F2F5FA" opacity="0.22"/>
-<circle cx="35" cy="19" r="4.5" fill="#F2F5FA" opacity="0.22"/>
-<circle cx="50" cy="19" r="4.5" fill="#F2F5FA" opacity="0.22"/>
-<text x="334" y="23" text-anchor="middle" fill="#F2F5FA" opacity="0.62" font-size="12">termrec — quickstart</text>
+<rect x="0.5" y="0.5" width="667" height="405" rx="10" fill="#000000" stroke="#262626" stroke-width="1"/>
+<path d="M 1 10.5 Q 1 1 10.5 1 L 657 1 Q 667 1 667 10.5 L 667 38 L 1 38 Z" fill="#111111"/>
+<line x1="1" y1="38" x2="667" y2="38" stroke="#262626" stroke-width="1"/>
+<circle cx="20" cy="19" r="4.5" fill="#ffffff" opacity="0.22"/>
+<circle cx="35" cy="19" r="4.5" fill="#ffffff" opacity="0.22"/>
+<circle cx="50" cy="19" r="4.5" fill="#ffffff" opacity="0.22"/>
+<text x="334" y="23" text-anchor="middle" fill="#ffffff" opacity="0.62" font-size="12">termrec — quickstart</text>
 <g id="f0" class="fr">
-<text x="22.0" y="70.0" fill="#F2F5FA">$</text>
-<rect x="30.4" y="58.0" width="8.4" height="16.7" fill="#6EB8FF" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">$</text>
+<rect x="30.4" y="58.0" width="8.4" height="16.7" fill="#a1a1aa" opacity="0.78"/>
 </g>
 <g id="f1" class="fr">
-<text x="22.0" y="70.0" fill="#F2F5FA">$te</text>
-<rect x="47.3" y="58.0" width="8.4" height="16.7" fill="#6EB8FF" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">$te</text>
+<rect x="47.3" y="58.0" width="8.4" height="16.7" fill="#a1a1aa" opacity="0.78"/>
 </g>
 <g id="f2" class="fr">
-<text x="22.0" y="70.0" fill="#F2F5FA">$term</text>
-<rect x="64.1" y="58.0" width="8.4" height="16.7" fill="#6EB8FF" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">$term</text>
+<rect x="64.1" y="58.0" width="8.4" height="16.7" fill="#a1a1aa" opacity="0.78"/>
 </g>
 <g id="f3" class="fr">
-<text x="22.0" y="70.0" fill="#F2F5FA">$termre</text>
-<rect x="81.0" y="58.0" width="8.4" height="16.7" fill="#6EB8FF" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">$termre</text>
+<rect x="81.0" y="58.0" width="8.4" height="16.7" fill="#a1a1aa" opacity="0.78"/>
 </g>
 <g id="f4" class="fr">
-<text x="22.0" y="70.0" fill="#F2F5FA">$termrec</text>
-<rect x="97.9" y="58.0" width="8.4" height="16.7" fill="#6EB8FF" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">$termrec</text>
+<rect x="97.9" y="58.0" width="8.4" height="16.7" fill="#a1a1aa" opacity="0.78"/>
 </g>
 <g id="f5" class="fr">
-<text x="22.0" y="70.0" fill="#F2F5FA">$termrec de</text>
-<rect x="114.7" y="58.0" width="8.4" height="16.7" fill="#6EB8FF" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">$termrec de</text>
+<rect x="114.7" y="58.0" width="8.4" height="16.7" fill="#a1a1aa" opacity="0.78"/>
 </g>
 <g id="f6" class="fr">
-<text x="22.0" y="70.0" fill="#F2F5FA">$termrec dete</text>
-<rect x="131.6" y="58.0" width="8.4" height="16.7" fill="#6EB8FF" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">$termrec dete</text>
+<rect x="131.6" y="58.0" width="8.4" height="16.7" fill="#a1a1aa" opacity="0.78"/>
 </g>
 <g id="f7" class="fr">
-<text x="22.0" y="70.0" fill="#F2F5FA">$termrec detect</text>
-<rect x="148.4" y="58.0" width="8.4" height="16.7" fill="#6EB8FF" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">$termrec detect</text>
+<rect x="148.4" y="58.0" width="8.4" height="16.7" fill="#a1a1aa" opacity="0.78"/>
 </g>
 <g id="f8" class="fr">
-<text x="22.0" y="70.0" fill="#F2F5FA">$termrec detect</text>
-<text x="22.0" y="90.7" fill="#F2F5FA" class="b">termrec detect</text>
-<text x="22.0" y="111.4" fill="#768092">────────────────────────────────────────────────────</text>
-<text x="22.0" y="132.2" fill="#F2F5FA">  </text><text x="38.9" y="132.2" fill="#F2F5FA" class="d">source </text><text x="97.9" y="132.2" fill="#F2F5FA">  builtin</text>
-<text x="22.0" y="152.9" fill="#F2F5FA">  </text><text x="38.9" y="152.9" fill="#F2F5FA" class="d">theme  </text><text x="97.9" y="152.9" fill="#F2F5FA">  minimal-dark</text>
-<text x="22.0" y="173.6" fill="#F2F5FA">  </text><text x="38.9" y="173.6" fill="#F2F5FA" class="d">bg / fg</text><text x="97.9" y="173.6" fill="#F2F5FA">  #000000 / #ffffff  (cursor #ffffff)</text>
-<text x="22.0" y="194.3" fill="#F2F5FA">  </text><text x="38.9" y="194.3" fill="#F2F5FA" class="d">font   </text><text x="97.9" y="194.3" fill="#F2F5FA">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
-<text x="22.0" y="215.0" fill="#F2F5FA">ospace 14px</text>
-<text x="22.0" y="235.8" fill="#F2F5FA">  </text><text x="38.9" y="235.8" fill="#F2F5FA" class="d">size   </text><text x="97.9" y="235.8" fill="#F2F5FA">  74x16</text>
-<text x="22.0" y="256.5" fill="#F2F5FA">$</text>
-<rect x="38.9" y="244.5" width="8.4" height="16.7" fill="#6EB8FF" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">$termrec detect</text>
+<text x="22.0" y="90.7" fill="#ffffff" class="b">termrec detect</text>
+<text x="22.0" y="111.4" fill="#52525b">────────────────────────────────────────────────────</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="d">source </text><text x="97.9" y="132.2" fill="#ffffff">  builtin</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">theme  </text><text x="97.9" y="152.9" fill="#ffffff">  minimal-dark</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="d">bg / fg</text><text x="97.9" y="173.6" fill="#ffffff">  #000000 / #ffffff  (cursor #ffffff)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#ffffff" class="d">font   </text><text x="97.9" y="194.3" fill="#ffffff">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
+<text x="22.0" y="215.0" fill="#ffffff">ospace 14px</text>
+<text x="22.0" y="235.8" fill="#ffffff">  </text><text x="38.9" y="235.8" fill="#ffffff" class="d">size   </text><text x="97.9" y="235.8" fill="#ffffff">  74x16</text>
+<text x="22.0" y="256.5" fill="#ffffff">$</text>
+<rect x="38.9" y="244.5" width="8.4" height="16.7" fill="#a1a1aa" opacity="0.78"/>
 </g>
 <g id="f9" class="fr">
-<text x="22.0" y="70.0" fill="#F2F5FA">$termrec detect</text>
-<text x="22.0" y="90.7" fill="#F2F5FA" class="b">termrec detect</text>
-<text x="22.0" y="111.4" fill="#768092">────────────────────────────────────────────────────</text>
-<text x="22.0" y="132.2" fill="#F2F5FA">  </text><text x="38.9" y="132.2" fill="#F2F5FA" class="d">source </text><text x="97.9" y="132.2" fill="#F2F5FA">  builtin</text>
-<text x="22.0" y="152.9" fill="#F2F5FA">  </text><text x="38.9" y="152.9" fill="#F2F5FA" class="d">theme  </text><text x="97.9" y="152.9" fill="#F2F5FA">  minimal-dark</text>
-<text x="22.0" y="173.6" fill="#F2F5FA">  </text><text x="38.9" y="173.6" fill="#F2F5FA" class="d">bg / fg</text><text x="97.9" y="173.6" fill="#F2F5FA">  #000000 / #ffffff  (cursor #ffffff)</text>
-<text x="22.0" y="194.3" fill="#F2F5FA">  </text><text x="38.9" y="194.3" fill="#F2F5FA" class="d">font   </text><text x="97.9" y="194.3" fill="#F2F5FA">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
-<text x="22.0" y="215.0" fill="#F2F5FA">ospace 14px</text>
-<text x="22.0" y="235.8" fill="#F2F5FA">  </text><text x="38.9" y="235.8" fill="#F2F5FA" class="d">size   </text><text x="97.9" y="235.8" fill="#F2F5FA">  74x16</text>
-<text x="22.0" y="256.5" fill="#F2F5FA">$ te</text>
-<rect x="55.7" y="244.5" width="8.4" height="16.7" fill="#6EB8FF" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">$termrec detect</text>
+<text x="22.0" y="90.7" fill="#ffffff" class="b">termrec detect</text>
+<text x="22.0" y="111.4" fill="#52525b">────────────────────────────────────────────────────</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="d">source </text><text x="97.9" y="132.2" fill="#ffffff">  builtin</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">theme  </text><text x="97.9" y="152.9" fill="#ffffff">  minimal-dark</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="d">bg / fg</text><text x="97.9" y="173.6" fill="#ffffff">  #000000 / #ffffff  (cursor #ffffff)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#ffffff" class="d">font   </text><text x="97.9" y="194.3" fill="#ffffff">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
+<text x="22.0" y="215.0" fill="#ffffff">ospace 14px</text>
+<text x="22.0" y="235.8" fill="#ffffff">  </text><text x="38.9" y="235.8" fill="#ffffff" class="d">size   </text><text x="97.9" y="235.8" fill="#ffffff">  74x16</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ te</text>
+<rect x="55.7" y="244.5" width="8.4" height="16.7" fill="#a1a1aa" opacity="0.78"/>
 </g>
 <g id="f10" class="fr">
-<text x="22.0" y="70.0" fill="#F2F5FA">$termrec detect</text>
-<text x="22.0" y="90.7" fill="#F2F5FA" class="b">termrec detect</text>
-<text x="22.0" y="111.4" fill="#768092">────────────────────────────────────────────────────</text>
-<text x="22.0" y="132.2" fill="#F2F5FA">  </text><text x="38.9" y="132.2" fill="#F2F5FA" class="d">source </text><text x="97.9" y="132.2" fill="#F2F5FA">  builtin</text>
-<text x="22.0" y="152.9" fill="#F2F5FA">  </text><text x="38.9" y="152.9" fill="#F2F5FA" class="d">theme  </text><text x="97.9" y="152.9" fill="#F2F5FA">  minimal-dark</text>
-<text x="22.0" y="173.6" fill="#F2F5FA">  </text><text x="38.9" y="173.6" fill="#F2F5FA" class="d">bg / fg</text><text x="97.9" y="173.6" fill="#F2F5FA">  #000000 / #ffffff  (cursor #ffffff)</text>
-<text x="22.0" y="194.3" fill="#F2F5FA">  </text><text x="38.9" y="194.3" fill="#F2F5FA" class="d">font   </text><text x="97.9" y="194.3" fill="#F2F5FA">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
-<text x="22.0" y="215.0" fill="#F2F5FA">ospace 14px</text>
-<text x="22.0" y="235.8" fill="#F2F5FA">  </text><text x="38.9" y="235.8" fill="#F2F5FA" class="d">size   </text><text x="97.9" y="235.8" fill="#F2F5FA">  74x16</text>
-<text x="22.0" y="256.5" fill="#F2F5FA">$ term</text>
-<rect x="72.6" y="244.5" width="8.4" height="16.7" fill="#6EB8FF" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">$termrec detect</text>
+<text x="22.0" y="90.7" fill="#ffffff" class="b">termrec detect</text>
+<text x="22.0" y="111.4" fill="#52525b">────────────────────────────────────────────────────</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="d">source </text><text x="97.9" y="132.2" fill="#ffffff">  builtin</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">theme  </text><text x="97.9" y="152.9" fill="#ffffff">  minimal-dark</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="d">bg / fg</text><text x="97.9" y="173.6" fill="#ffffff">  #000000 / #ffffff  (cursor #ffffff)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#ffffff" class="d">font   </text><text x="97.9" y="194.3" fill="#ffffff">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
+<text x="22.0" y="215.0" fill="#ffffff">ospace 14px</text>
+<text x="22.0" y="235.8" fill="#ffffff">  </text><text x="38.9" y="235.8" fill="#ffffff" class="d">size   </text><text x="97.9" y="235.8" fill="#ffffff">  74x16</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ term</text>
+<rect x="72.6" y="244.5" width="8.4" height="16.7" fill="#a1a1aa" opacity="0.78"/>
 </g>
 <g id="f11" class="fr">
-<text x="22.0" y="70.0" fill="#F2F5FA">$termrec detect</text>
-<text x="22.0" y="90.7" fill="#F2F5FA" class="b">termrec detect</text>
-<text x="22.0" y="111.4" fill="#768092">────────────────────────────────────────────────────</text>
-<text x="22.0" y="132.2" fill="#F2F5FA">  </text><text x="38.9" y="132.2" fill="#F2F5FA" class="d">source </text><text x="97.9" y="132.2" fill="#F2F5FA">  builtin</text>
-<text x="22.0" y="152.9" fill="#F2F5FA">  </text><text x="38.9" y="152.9" fill="#F2F5FA" class="d">theme  </text><text x="97.9" y="152.9" fill="#F2F5FA">  minimal-dark</text>
-<text x="22.0" y="173.6" fill="#F2F5FA">  </text><text x="38.9" y="173.6" fill="#F2F5FA" class="d">bg / fg</text><text x="97.9" y="173.6" fill="#F2F5FA">  #000000 / #ffffff  (cursor #ffffff)</text>
-<text x="22.0" y="194.3" fill="#F2F5FA">  </text><text x="38.9" y="194.3" fill="#F2F5FA" class="d">font   </text><text x="97.9" y="194.3" fill="#F2F5FA">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
-<text x="22.0" y="215.0" fill="#F2F5FA">ospace 14px</text>
-<text x="22.0" y="235.8" fill="#F2F5FA">  </text><text x="38.9" y="235.8" fill="#F2F5FA" class="d">size   </text><text x="97.9" y="235.8" fill="#F2F5FA">  74x16</text>
-<text x="22.0" y="256.5" fill="#F2F5FA">$ termre</text>
-<rect x="89.4" y="244.5" width="8.4" height="16.7" fill="#6EB8FF" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">$termrec detect</text>
+<text x="22.0" y="90.7" fill="#ffffff" class="b">termrec detect</text>
+<text x="22.0" y="111.4" fill="#52525b">────────────────────────────────────────────────────</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="d">source </text><text x="97.9" y="132.2" fill="#ffffff">  builtin</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">theme  </text><text x="97.9" y="152.9" fill="#ffffff">  minimal-dark</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="d">bg / fg</text><text x="97.9" y="173.6" fill="#ffffff">  #000000 / #ffffff  (cursor #ffffff)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#ffffff" class="d">font   </text><text x="97.9" y="194.3" fill="#ffffff">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
+<text x="22.0" y="215.0" fill="#ffffff">ospace 14px</text>
+<text x="22.0" y="235.8" fill="#ffffff">  </text><text x="38.9" y="235.8" fill="#ffffff" class="d">size   </text><text x="97.9" y="235.8" fill="#ffffff">  74x16</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ termre</text>
+<rect x="89.4" y="244.5" width="8.4" height="16.7" fill="#a1a1aa" opacity="0.78"/>
 </g>
 <g id="f12" class="fr">
-<text x="22.0" y="70.0" fill="#F2F5FA">$termrec detect</text>
-<text x="22.0" y="90.7" fill="#F2F5FA" class="b">termrec detect</text>
-<text x="22.0" y="111.4" fill="#768092">────────────────────────────────────────────────────</text>
-<text x="22.0" y="132.2" fill="#F2F5FA">  </text><text x="38.9" y="132.2" fill="#F2F5FA" class="d">source </text><text x="97.9" y="132.2" fill="#F2F5FA">  builtin</text>
-<text x="22.0" y="152.9" fill="#F2F5FA">  </text><text x="38.9" y="152.9" fill="#F2F5FA" class="d">theme  </text><text x="97.9" y="152.9" fill="#F2F5FA">  minimal-dark</text>
-<text x="22.0" y="173.6" fill="#F2F5FA">  </text><text x="38.9" y="173.6" fill="#F2F5FA" class="d">bg / fg</text><text x="97.9" y="173.6" fill="#F2F5FA">  #000000 / #ffffff  (cursor #ffffff)</text>
-<text x="22.0" y="194.3" fill="#F2F5FA">  </text><text x="38.9" y="194.3" fill="#F2F5FA" class="d">font   </text><text x="97.9" y="194.3" fill="#F2F5FA">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
-<text x="22.0" y="215.0" fill="#F2F5FA">ospace 14px</text>
-<text x="22.0" y="235.8" fill="#F2F5FA">  </text><text x="38.9" y="235.8" fill="#F2F5FA" class="d">size   </text><text x="97.9" y="235.8" fill="#F2F5FA">  74x16</text>
-<text x="22.0" y="256.5" fill="#F2F5FA">$ termrec</text>
-<rect x="106.3" y="244.5" width="8.4" height="16.7" fill="#6EB8FF" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">$termrec detect</text>
+<text x="22.0" y="90.7" fill="#ffffff" class="b">termrec detect</text>
+<text x="22.0" y="111.4" fill="#52525b">────────────────────────────────────────────────────</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="d">source </text><text x="97.9" y="132.2" fill="#ffffff">  builtin</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">theme  </text><text x="97.9" y="152.9" fill="#ffffff">  minimal-dark</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="d">bg / fg</text><text x="97.9" y="173.6" fill="#ffffff">  #000000 / #ffffff  (cursor #ffffff)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#ffffff" class="d">font   </text><text x="97.9" y="194.3" fill="#ffffff">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
+<text x="22.0" y="215.0" fill="#ffffff">ospace 14px</text>
+<text x="22.0" y="235.8" fill="#ffffff">  </text><text x="38.9" y="235.8" fill="#ffffff" class="d">size   </text><text x="97.9" y="235.8" fill="#ffffff">  74x16</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ termrec</text>
+<rect x="106.3" y="244.5" width="8.4" height="16.7" fill="#a1a1aa" opacity="0.78"/>
 </g>
 <g id="f13" class="fr">
-<text x="22.0" y="70.0" fill="#F2F5FA">$termrec detect</text>
-<text x="22.0" y="90.7" fill="#F2F5FA" class="b">termrec detect</text>
-<text x="22.0" y="111.4" fill="#768092">────────────────────────────────────────────────────</text>
-<text x="22.0" y="132.2" fill="#F2F5FA">  </text><text x="38.9" y="132.2" fill="#F2F5FA" class="d">source </text><text x="97.9" y="132.2" fill="#F2F5FA">  builtin</text>
-<text x="22.0" y="152.9" fill="#F2F5FA">  </text><text x="38.9" y="152.9" fill="#F2F5FA" class="d">theme  </text><text x="97.9" y="152.9" fill="#F2F5FA">  minimal-dark</text>
-<text x="22.0" y="173.6" fill="#F2F5FA">  </text><text x="38.9" y="173.6" fill="#F2F5FA" class="d">bg / fg</text><text x="97.9" y="173.6" fill="#F2F5FA">  #000000 / #ffffff  (cursor #ffffff)</text>
-<text x="22.0" y="194.3" fill="#F2F5FA">  </text><text x="38.9" y="194.3" fill="#F2F5FA" class="d">font   </text><text x="97.9" y="194.3" fill="#F2F5FA">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
-<text x="22.0" y="215.0" fill="#F2F5FA">ospace 14px</text>
-<text x="22.0" y="235.8" fill="#F2F5FA">  </text><text x="38.9" y="235.8" fill="#F2F5FA" class="d">size   </text><text x="97.9" y="235.8" fill="#F2F5FA">  74x16</text>
-<text x="22.0" y="256.5" fill="#F2F5FA">$ termrec th</text>
-<rect x="123.1" y="244.5" width="8.4" height="16.7" fill="#6EB8FF" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">$termrec detect</text>
+<text x="22.0" y="90.7" fill="#ffffff" class="b">termrec detect</text>
+<text x="22.0" y="111.4" fill="#52525b">────────────────────────────────────────────────────</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="d">source </text><text x="97.9" y="132.2" fill="#ffffff">  builtin</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">theme  </text><text x="97.9" y="152.9" fill="#ffffff">  minimal-dark</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="d">bg / fg</text><text x="97.9" y="173.6" fill="#ffffff">  #000000 / #ffffff  (cursor #ffffff)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#ffffff" class="d">font   </text><text x="97.9" y="194.3" fill="#ffffff">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
+<text x="22.0" y="215.0" fill="#ffffff">ospace 14px</text>
+<text x="22.0" y="235.8" fill="#ffffff">  </text><text x="38.9" y="235.8" fill="#ffffff" class="d">size   </text><text x="97.9" y="235.8" fill="#ffffff">  74x16</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ termrec th</text>
+<rect x="123.1" y="244.5" width="8.4" height="16.7" fill="#a1a1aa" opacity="0.78"/>
 </g>
 <g id="f14" class="fr">
-<text x="22.0" y="70.0" fill="#F2F5FA">$termrec detect</text>
-<text x="22.0" y="90.7" fill="#F2F5FA" class="b">termrec detect</text>
-<text x="22.0" y="111.4" fill="#768092">────────────────────────────────────────────────────</text>
-<text x="22.0" y="132.2" fill="#F2F5FA">  </text><text x="38.9" y="132.2" fill="#F2F5FA" class="d">source </text><text x="97.9" y="132.2" fill="#F2F5FA">  builtin</text>
-<text x="22.0" y="152.9" fill="#F2F5FA">  </text><text x="38.9" y="152.9" fill="#F2F5FA" class="d">theme  </text><text x="97.9" y="152.9" fill="#F2F5FA">  minimal-dark</text>
-<text x="22.0" y="173.6" fill="#F2F5FA">  </text><text x="38.9" y="173.6" fill="#F2F5FA" class="d">bg / fg</text><text x="97.9" y="173.6" fill="#F2F5FA">  #000000 / #ffffff  (cursor #ffffff)</text>
-<text x="22.0" y="194.3" fill="#F2F5FA">  </text><text x="38.9" y="194.3" fill="#F2F5FA" class="d">font   </text><text x="97.9" y="194.3" fill="#F2F5FA">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
-<text x="22.0" y="215.0" fill="#F2F5FA">ospace 14px</text>
-<text x="22.0" y="235.8" fill="#F2F5FA">  </text><text x="38.9" y="235.8" fill="#F2F5FA" class="d">size   </text><text x="97.9" y="235.8" fill="#F2F5FA">  74x16</text>
-<text x="22.0" y="256.5" fill="#F2F5FA">$ termrec them</text>
-<rect x="140.0" y="244.5" width="8.4" height="16.7" fill="#6EB8FF" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">$termrec detect</text>
+<text x="22.0" y="90.7" fill="#ffffff" class="b">termrec detect</text>
+<text x="22.0" y="111.4" fill="#52525b">────────────────────────────────────────────────────</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="d">source </text><text x="97.9" y="132.2" fill="#ffffff">  builtin</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">theme  </text><text x="97.9" y="152.9" fill="#ffffff">  minimal-dark</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="d">bg / fg</text><text x="97.9" y="173.6" fill="#ffffff">  #000000 / #ffffff  (cursor #ffffff)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#ffffff" class="d">font   </text><text x="97.9" y="194.3" fill="#ffffff">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
+<text x="22.0" y="215.0" fill="#ffffff">ospace 14px</text>
+<text x="22.0" y="235.8" fill="#ffffff">  </text><text x="38.9" y="235.8" fill="#ffffff" class="d">size   </text><text x="97.9" y="235.8" fill="#ffffff">  74x16</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ termrec them</text>
+<rect x="140.0" y="244.5" width="8.4" height="16.7" fill="#a1a1aa" opacity="0.78"/>
 </g>
 <g id="f15" class="fr">
-<text x="22.0" y="70.0" fill="#F2F5FA">$termrec detect</text>
-<text x="22.0" y="90.7" fill="#F2F5FA" class="b">termrec detect</text>
-<text x="22.0" y="111.4" fill="#768092">────────────────────────────────────────────────────</text>
-<text x="22.0" y="132.2" fill="#F2F5FA">  </text><text x="38.9" y="132.2" fill="#F2F5FA" class="d">source </text><text x="97.9" y="132.2" fill="#F2F5FA">  builtin</text>
-<text x="22.0" y="152.9" fill="#F2F5FA">  </text><text x="38.9" y="152.9" fill="#F2F5FA" class="d">theme  </text><text x="97.9" y="152.9" fill="#F2F5FA">  minimal-dark</text>
-<text x="22.0" y="173.6" fill="#F2F5FA">  </text><text x="38.9" y="173.6" fill="#F2F5FA" class="d">bg / fg</text><text x="97.9" y="173.6" fill="#F2F5FA">  #000000 / #ffffff  (cursor #ffffff)</text>
-<text x="22.0" y="194.3" fill="#F2F5FA">  </text><text x="38.9" y="194.3" fill="#F2F5FA" class="d">font   </text><text x="97.9" y="194.3" fill="#F2F5FA">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
-<text x="22.0" y="215.0" fill="#F2F5FA">ospace 14px</text>
-<text x="22.0" y="235.8" fill="#F2F5FA">  </text><text x="38.9" y="235.8" fill="#F2F5FA" class="d">size   </text><text x="97.9" y="235.8" fill="#F2F5FA">  74x16</text>
-<text x="22.0" y="256.5" fill="#F2F5FA">$ termrec themes</text>
-<rect x="156.8" y="244.5" width="8.4" height="16.7" fill="#6EB8FF" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">$termrec detect</text>
+<text x="22.0" y="90.7" fill="#ffffff" class="b">termrec detect</text>
+<text x="22.0" y="111.4" fill="#52525b">────────────────────────────────────────────────────</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="d">source </text><text x="97.9" y="132.2" fill="#ffffff">  builtin</text>
+<text x="22.0" y="152.9" fill="#ffffff">  </text><text x="38.9" y="152.9" fill="#ffffff" class="d">theme  </text><text x="97.9" y="152.9" fill="#ffffff">  minimal-dark</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="d">bg / fg</text><text x="97.9" y="173.6" fill="#ffffff">  #000000 / #ffffff  (cursor #ffffff)</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#ffffff" class="d">font   </text><text x="97.9" y="194.3" fill="#ffffff">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
+<text x="22.0" y="215.0" fill="#ffffff">ospace 14px</text>
+<text x="22.0" y="235.8" fill="#ffffff">  </text><text x="38.9" y="235.8" fill="#ffffff" class="d">size   </text><text x="97.9" y="235.8" fill="#ffffff">  74x16</text>
+<text x="22.0" y="256.5" fill="#ffffff">$ termrec themes</text>
+<rect x="156.8" y="244.5" width="8.4" height="16.7" fill="#a1a1aa" opacity="0.78"/>
 </g>
 <g id="f16" class="fr">
-<text x="22.0" y="70.0" fill="#F2F5FA">  </text><text x="38.9" y="70.0" fill="#F2F5FA" class="d">font   </text><text x="97.9" y="70.0" fill="#F2F5FA">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
-<text x="22.0" y="90.7" fill="#F2F5FA">ospace 14px</text>
-<text x="22.0" y="111.4" fill="#F2F5FA">  </text><text x="38.9" y="111.4" fill="#F2F5FA" class="d">size   </text><text x="97.9" y="111.4" fill="#F2F5FA">  74x16</text>
-<text x="22.0" y="132.2" fill="#F2F5FA">$ termrec themes</text>
-<text x="22.0" y="152.9" fill="#F2F5FA" class="b">termrec themes</text>
-<text x="22.0" y="173.6" fill="#768092">────────────────────────────────────────────────────</text>
-<text x="22.0" y="194.3" fill="#F2F5FA">  </text><text x="38.9" y="194.3" fill="#F2F5FA" class="b">uplight-dark    </text><text x="173.7" y="194.3" fill="#F2F5FA"> </text><text x="182.1" y="194.3" fill="#F2F5FA" class="d">#0A0C10 / #F2F5FA</text>
-<text x="22.0" y="215.0" fill="#F2F5FA">  </text><text x="38.9" y="215.0" fill="#F2F5FA" class="b">uplight-light   </text><text x="173.7" y="215.0" fill="#F2F5FA"> </text><text x="182.1" y="215.0" fill="#F2F5FA" class="d">#FFFFFF / #0E131B</text>
-<text x="22.0" y="235.8" fill="#F2F5FA">  </text><text x="38.9" y="235.8" fill="#F2F5FA" class="b">uplight-dusk    </text><text x="173.7" y="235.8" fill="#F2F5FA"> </text><text x="182.1" y="235.8" fill="#F2F5FA" class="d">#11141B / #F3F6FC</text>
-<text x="22.0" y="256.5" fill="#F2F5FA">  </text><text x="38.9" y="256.5" fill="#F2F5FA" class="b">uplight-paper   </text><text x="173.7" y="256.5" fill="#F2F5FA"> </text><text x="182.1" y="256.5" fill="#F2F5FA" class="d">#FAF8F5 / #131820</text>
-<text x="22.0" y="277.2" fill="#F2F5FA">  </text><text x="38.9" y="277.2" fill="#F2F5FA" class="b">minimal-dark    </text><text x="173.7" y="277.2" fill="#F2F5FA"> </text><text x="182.1" y="277.2" fill="#F2F5FA" class="d">#000000 / #ffffff</text>
-<text x="22.0" y="297.9" fill="#F2F5FA">  </text><text x="38.9" y="297.9" fill="#F2F5FA" class="b">minimal-light   </text><text x="173.7" y="297.9" fill="#F2F5FA"> </text><text x="182.1" y="297.9" fill="#F2F5FA" class="d">#ffffff / #101216</text>
-<text x="22.0" y="318.6" fill="#F2F5FA">  </text><text x="38.9" y="318.6" fill="#F2F5FA" class="b">nord            </text><text x="173.7" y="318.6" fill="#F2F5FA"> </text><text x="182.1" y="318.6" fill="#F2F5FA" class="d">#2e3440 / #d8dee9</text>
-<text x="22.0" y="339.4" fill="#F2F5FA">  </text><text x="38.9" y="339.4" fill="#F2F5FA" class="b">dracula         </text><text x="173.7" y="339.4" fill="#F2F5FA"> </text><text x="182.1" y="339.4" fill="#F2F5FA" class="d">#282a36 / #f8f8f2</text>
-<text x="22.0" y="360.1" fill="#F2F5FA">  </text><text x="38.9" y="360.1" fill="#F2F5FA" class="b">tokyo-night     </text><text x="173.7" y="360.1" fill="#F2F5FA"> </text><text x="182.1" y="360.1" fill="#F2F5FA" class="d">#1a1b26 / #c0caf5</text>
-<text x="22.0" y="380.8" fill="#F2F5FA">$</text>
-<rect x="38.9" y="368.8" width="8.4" height="16.7" fill="#6EB8FF" opacity="0.78"/>
+<text x="22.0" y="70.0" fill="#ffffff">  </text><text x="38.9" y="70.0" fill="#ffffff" class="d">font   </text><text x="97.9" y="70.0" fill="#ffffff">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
+<text x="22.0" y="90.7" fill="#ffffff">ospace 14px</text>
+<text x="22.0" y="111.4" fill="#ffffff">  </text><text x="38.9" y="111.4" fill="#ffffff" class="d">size   </text><text x="97.9" y="111.4" fill="#ffffff">  74x16</text>
+<text x="22.0" y="132.2" fill="#ffffff">$ termrec themes</text>
+<text x="22.0" y="152.9" fill="#ffffff" class="b">termrec themes</text>
+<text x="22.0" y="173.6" fill="#52525b">────────────────────────────────────────────────────</text>
+<text x="22.0" y="194.3" fill="#ffffff">  </text><text x="38.9" y="194.3" fill="#ffffff" class="b">uplight-dark    </text><text x="173.7" y="194.3" fill="#ffffff"> </text><text x="182.1" y="194.3" fill="#ffffff" class="d">#0A0C10 / #F2F5FA</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#ffffff" class="b">uplight-light   </text><text x="173.7" y="215.0" fill="#ffffff"> </text><text x="182.1" y="215.0" fill="#ffffff" class="d">#FFFFFF / #0E131B</text>
+<text x="22.0" y="235.8" fill="#ffffff">  </text><text x="38.9" y="235.8" fill="#ffffff" class="b">uplight-dusk    </text><text x="173.7" y="235.8" fill="#ffffff"> </text><text x="182.1" y="235.8" fill="#ffffff" class="d">#11141B / #F3F6FC</text>
+<text x="22.0" y="256.5" fill="#ffffff">  </text><text x="38.9" y="256.5" fill="#ffffff" class="b">uplight-paper   </text><text x="173.7" y="256.5" fill="#ffffff"> </text><text x="182.1" y="256.5" fill="#ffffff" class="d">#FAF8F5 / #131820</text>
+<text x="22.0" y="277.2" fill="#ffffff">  </text><text x="38.9" y="277.2" fill="#ffffff" class="b">minimal-dark    </text><text x="173.7" y="277.2" fill="#ffffff"> </text><text x="182.1" y="277.2" fill="#ffffff" class="d">#000000 / #ffffff</text>
+<text x="22.0" y="297.9" fill="#ffffff">  </text><text x="38.9" y="297.9" fill="#ffffff" class="b">minimal-light   </text><text x="173.7" y="297.9" fill="#ffffff"> </text><text x="182.1" y="297.9" fill="#ffffff" class="d">#ffffff / #101216</text>
+<text x="22.0" y="318.6" fill="#ffffff">  </text><text x="38.9" y="318.6" fill="#ffffff" class="b">nord            </text><text x="173.7" y="318.6" fill="#ffffff"> </text><text x="182.1" y="318.6" fill="#ffffff" class="d">#2e3440 / #d8dee9</text>
+<text x="22.0" y="339.4" fill="#ffffff">  </text><text x="38.9" y="339.4" fill="#ffffff" class="b">dracula         </text><text x="173.7" y="339.4" fill="#ffffff"> </text><text x="182.1" y="339.4" fill="#ffffff" class="d">#282a36 / #f8f8f2</text>
+<text x="22.0" y="360.1" fill="#ffffff">  </text><text x="38.9" y="360.1" fill="#ffffff" class="b">tokyo-night     </text><text x="173.7" y="360.1" fill="#ffffff"> </text><text x="182.1" y="360.1" fill="#ffffff" class="d">#1a1b26 / #c0caf5</text>
+<text x="22.0" y="380.8" fill="#ffffff">$</text>
+<rect x="38.9" y="368.8" width="8.4" height="16.7" fill="#a1a1aa" opacity="0.78"/>
 </g>
 </svg>

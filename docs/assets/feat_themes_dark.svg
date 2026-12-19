@@ -225,443 +225,443 @@ text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, 
 </g>
 <g id="f17" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <rect x="22.0" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f18" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$</text>
 <rect x="38.9" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f19" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">term</text>
 <rect x="72.6" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f20" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec</text>
 <rect x="106.3" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f21" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec rend</text>
 <rect x="140.0" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f22" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render s</text>
 <rect x="173.7" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f23" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render sessi</text>
 <rect x="207.4" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f24" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.c</text>
 <rect x="241.1" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f25" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast</text>
 <rect x="274.8" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f26" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast ligh</text>
 <rect x="308.6" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f27" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.sv</text>
 <rect x="342.3" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f28" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --</text>
 <rect x="376.0" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f29" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --them</text>
 <rect x="409.7" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f30" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme mi</text>
 <rect x="443.4" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f31" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minima</text>
 <rect x="477.1" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f32" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-li</text>
 <rect x="510.8" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f33" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
 <rect x="536.1" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f34" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
 <rect x="22.0" y="120.2" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f35" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <rect x="22.0" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f36" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$</text>
 <rect x="38.9" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f37" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">term</text>
 <rect x="72.6" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f38" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec</text>
 <rect x="106.3" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f39" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec rend</text>
 <rect x="140.0" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f40" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render s</text>
 <rect x="173.7" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f41" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render sessi</text>
 <rect x="207.4" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f42" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.c</text>
 <rect x="241.1" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f43" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast</text>
 <rect x="274.8" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f44" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast toky</text>
 <rect x="308.6" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f45" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.sv</text>
 <rect x="342.3" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f46" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --</text>
 <rect x="376.0" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f47" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --them</text>
 <rect x="409.7" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f48" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme to</text>
 <rect x="443.4" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f49" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-</text>
 <rect x="477.1" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f50" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-nigh</text>
 <rect x="510.8" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f51" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
 <rect x="519.3" y="140.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f52" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
 <rect x="22.0" y="161.6" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f53" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <rect x="22.0" y="182.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f54" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$</text>
 <rect x="38.9" y="182.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f55" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$ </text><text x="38.9" y="194.3" fill="#ffffff">term</text>
 <rect x="72.6" y="182.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f56" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$ </text><text x="38.9" y="194.3" fill="#ffffff">termrec</text>
 <rect x="106.3" y="182.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f57" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$ </text><text x="38.9" y="194.3" fill="#ffffff">termrec rend</text>
 <rect x="140.0" y="182.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f58" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$ </text><text x="38.9" y="194.3" fill="#ffffff">termrec render s</text>
 <rect x="173.7" y="182.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f59" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$ </text><text x="38.9" y="194.3" fill="#ffffff">termrec render sessi</text>
 <rect x="207.4" y="182.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f60" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$ </text><text x="38.9" y="194.3" fill="#ffffff">termrec render session.c</text>
 <rect x="241.1" y="182.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f61" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$ </text><text x="38.9" y="194.3" fill="#ffffff">termrec render session.cast</text>
 <rect x="274.8" y="182.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f62" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$ </text><text x="38.9" y="194.3" fill="#ffffff">termrec render session.cast drac</text>
 <rect x="308.6" y="182.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f63" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$ </text><text x="38.9" y="194.3" fill="#ffffff">termrec render session.cast dracula.</text>
 <rect x="342.3" y="182.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f64" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$ </text><text x="38.9" y="194.3" fill="#ffffff">termrec render session.cast dracula.svg</text>
 <rect x="376.0" y="182.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f65" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$ </text><text x="38.9" y="194.3" fill="#ffffff">termrec render session.cast dracula.svg --th</text>
 <rect x="409.7" y="182.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f66" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$ </text><text x="38.9" y="194.3" fill="#ffffff">termrec render session.cast dracula.svg --theme</text>
 <rect x="443.4" y="182.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f67" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$ </text><text x="38.9" y="194.3" fill="#ffffff">termrec render session.cast dracula.svg --theme drac</text>
 <rect x="477.1" y="182.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f68" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$ </text><text x="38.9" y="194.3" fill="#ffffff">termrec render session.cast dracula.svg --theme dracula</text>
 <rect x="502.4" y="182.3" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f69" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$ </text><text x="38.9" y="194.3" fill="#ffffff">termrec render session.cast dracula.svg --theme dracula</text>
 <rect x="22.0" y="203.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f70" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$ </text><text x="38.9" y="194.3" fill="#ffffff">termrec render session.cast dracula.svg --theme dracula</text>
-<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#22c55e">[ok]</text><text x="72.6" y="215.0" fill="#ffffff"> dracula.svg      </text><text x="224.3" y="215.0" fill="#ffffff" class="d">#282a36 / #f8f8f2   9.3 ms</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="215.0" fill="#ffffff"> dracula.svg      </text><text x="224.3" y="215.0" fill="#ffffff" class="d">#282a36 / #f8f8f2   9.3 ms</text>
 <rect x="22.0" y="223.8" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>
 <g id="f71" class="fr">
 <text x="22.0" y="70.0" fill="#ffffff" class="b">$ </text><text x="38.9" y="70.0" fill="#ffffff">termrec render session.cast dark.svg --theme minimal-dark</text>
-<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#22c55e">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
+<text x="22.0" y="90.7" fill="#ffffff">  </text><text x="38.9" y="90.7" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="90.7" fill="#ffffff"> dark.svg         </text><text x="224.3" y="90.7" fill="#ffffff" class="d">#000000 / #ffffff   9.4 ms</text>
 <text x="22.0" y="111.4" fill="#ffffff" class="b">$ </text><text x="38.9" y="111.4" fill="#ffffff">termrec render session.cast light.svg --theme minimal-light</text>
-<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#22c55e">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
+<text x="22.0" y="132.2" fill="#ffffff">  </text><text x="38.9" y="132.2" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="132.2" fill="#ffffff"> light.svg        </text><text x="224.3" y="132.2" fill="#ffffff" class="d">#ffffff / #101216   9.1 ms</text>
 <text x="22.0" y="152.9" fill="#ffffff" class="b">$ </text><text x="38.9" y="152.9" fill="#ffffff">termrec render session.cast tokyo.svg --theme tokyo-night</text>
-<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#22c55e">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
+<text x="22.0" y="173.6" fill="#ffffff">  </text><text x="38.9" y="173.6" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="173.6" fill="#ffffff"> tokyo.svg        </text><text x="224.3" y="173.6" fill="#ffffff" class="d">#1a1b26 / #c0caf5   9.8 ms</text>
 <text x="22.0" y="194.3" fill="#ffffff" class="b">$ </text><text x="38.9" y="194.3" fill="#ffffff">termrec render session.cast dracula.svg --theme dracula</text>
-<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#22c55e">[ok]</text><text x="72.6" y="215.0" fill="#ffffff"> dracula.svg      </text><text x="224.3" y="215.0" fill="#ffffff" class="d">#282a36 / #f8f8f2   9.3 ms</text>
+<text x="22.0" y="215.0" fill="#ffffff">  </text><text x="38.9" y="215.0" fill="#ffffff" class="b">[ok]</text><text x="72.6" y="215.0" fill="#ffffff"> dracula.svg      </text><text x="224.3" y="215.0" fill="#ffffff" class="d">#282a36 / #f8f8f2   9.3 ms</text>
 <text x="22.0" y="235.8" fill="#ffffff" class="b">$</text>
 <rect x="38.9" y="223.8" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
 </g>

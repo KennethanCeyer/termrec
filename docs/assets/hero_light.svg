@@ -143,146 +143,146 @@ text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, 
 <g id="f7" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <rect x="22.0" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f8" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$</text>
 <rect x="38.9" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f9" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">term</text>
 <rect x="72.6" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f10" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec</text>
 <rect x="106.3" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f11" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec reco</text>
 <rect x="140.0" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f12" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record d</text>
 <rect x="173.7" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f13" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.</text>
 <rect x="207.4" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f14" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg</text>
 <rect x="241.1" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f15" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --th</text>
 <rect x="274.8" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f16" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme</text>
 <rect x="308.6" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f17" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme mini</text>
 <rect x="342.3" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f18" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-</text>
 <rect x="376.0" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f19" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark</text>
 <rect x="409.7" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f20" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --s</text>
 <rect x="443.4" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f21" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-</text>
 <rect x="477.1" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f22" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast</text>
 <rect x="510.8" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f23" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast dem</text>
 <rect x="544.5" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f24" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.ca</text>
 <rect x="578.2" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f25" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <rect x="595.1" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f26" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <rect x="22.0" y="140.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f27" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
 <rect x="22.0" y="161.6" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
@@ -290,242 +290,242 @@ text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, 
 <g id="f28" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
 <rect x="22.0" y="182.3" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f29" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <rect x="22.0" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f30" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$</text>
 <rect x="38.9" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f31" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">term</text>
 <rect x="72.6" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f32" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec</text>
 <rect x="106.3" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f33" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec rend</text>
 <rect x="140.0" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f34" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec render d</text>
 <rect x="173.7" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f35" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec render demo.</text>
 <rect x="207.4" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f36" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec render demo.cast</text>
 <rect x="241.1" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f37" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec render demo.cast dem</text>
 <rect x="274.8" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f38" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec render demo.cast demo_li</text>
 <rect x="308.6" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f39" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec render demo.cast demo_light.</text>
 <rect x="342.3" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f40" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec render demo.cast demo_light.svg</text>
 <rect x="376.0" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f41" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec render demo.cast demo_light.svg --th</text>
 <rect x="409.7" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f42" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec render demo.cast demo_light.svg --theme</text>
 <rect x="443.4" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f43" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec render demo.cast demo_light.svg --theme mini</text>
 <rect x="477.1" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f44" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec render demo.cast demo_light.svg --theme minimal-</text>
 <rect x="510.8" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f45" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec render demo.cast demo_light.svg --theme minimal-ligh</text>
 <rect x="544.5" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f46" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec render demo.cast demo_light.svg --theme minimal-light</text>
 <rect x="553.0" y="203.0" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f47" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec render demo.cast demo_light.svg --theme minimal-light</text>
 <rect x="22.0" y="223.8" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f48" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec render demo.cast demo_light.svg --theme minimal-light</text>
-<text x="22.0" y="235.8" fill="#101216">  </text><text x="38.9" y="235.8" fill="#16a34a">[ok]</text><text x="72.6" y="235.8" fill="#101216">  demo_light.svg  18.1 KB  </text><text x="300.1" y="235.8" fill="#101216" class="d">(re-rendered in 11 ms)</text>
+<text x="22.0" y="235.8" fill="#101216">  </text><text x="38.9" y="235.8" fill="#101216" class="b">[ok]</text><text x="72.6" y="235.8" fill="#101216">  demo_light.svg  18.1 KB  </text><text x="300.1" y="235.8" fill="#101216" class="d">(re-rendered in 11 ms)</text>
 <rect x="22.0" y="244.5" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f49" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec detect</text>
 <text x="22.0" y="90.7" fill="#101216">  </text><text x="38.9" y="90.7" fill="#101216" class="d">source:</text><text x="97.9" y="90.7" fill="#101216"> upterm (~/.config/upterm/config.json)</text>
-<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#0891b2">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
+<text x="22.0" y="111.4" fill="#101216">  </text><text x="38.9" y="111.4" fill="#101216" class="d">theme:</text><text x="89.4" y="111.4" fill="#101216">  </text><text x="106.3" y="111.4" fill="#52525b">minimal-dark</text><text x="207.4" y="111.4" fill="#101216"> (#000000 / #ffffff)  Roboto Mono 14px</text>
 <text x="22.0" y="132.2" fill="#101216" class="b">$ </text><text x="38.9" y="132.2" fill="#101216">termrec record demo.svg --theme minimal-dark --save-cast demo.cast</text>
 <text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="d">[rec]</text><text x="81.0" y="152.9" fill="#101216"> pty 80x16 attached (Ctrl+C to stop)</text>
-<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#16a34a">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
-<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#16a34a">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
+<text x="22.0" y="173.6" fill="#101216">  </text><text x="38.9" y="173.6" fill="#101216" class="b">[ok]</text><text x="72.6" y="173.6" fill="#101216">  demo.svg   18.4 KB  </text><text x="258.0" y="173.6" fill="#101216" class="d">(42 keyframes, pure CSS, 0 JS)</text>
+<text x="22.0" y="194.3" fill="#101216">  </text><text x="38.9" y="194.3" fill="#101216" class="b">[ok]</text><text x="72.6" y="194.3" fill="#101216">  demo.cast   2.1 KB  </text><text x="258.0" y="194.3" fill="#101216" class="d">(68 events, RFC 8259 v2)</text>
 <text x="22.0" y="215.0" fill="#101216" class="b">$ </text><text x="38.9" y="215.0" fill="#101216">termrec render demo.cast demo_light.svg --theme minimal-light</text>
-<text x="22.0" y="235.8" fill="#101216">  </text><text x="38.9" y="235.8" fill="#16a34a">[ok]</text><text x="72.6" y="235.8" fill="#101216">  demo_light.svg  18.1 KB  </text><text x="300.1" y="235.8" fill="#101216" class="d">(re-rendered in 11 ms)</text>
+<text x="22.0" y="235.8" fill="#101216">  </text><text x="38.9" y="235.8" fill="#101216" class="b">[ok]</text><text x="72.6" y="235.8" fill="#101216">  demo_light.svg  18.1 KB  </text><text x="300.1" y="235.8" fill="#101216" class="d">(re-rendered in 11 ms)</text>
 <text x="22.0" y="256.5" fill="#101216" class="b">$</text>
 <rect x="38.9" y="244.5" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>

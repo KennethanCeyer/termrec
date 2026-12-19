@@ -137,30 +137,30 @@ text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, 
 <g id="f19" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor.sh&#39; --save-cast tui.cast</text>
 <text x="22.0" y="90.7" fill="#101216" class="b"> SYSTEM MONITOR</text><text x="148.4" y="90.7" fill="#101216">  </text><text x="165.3" y="90.7" fill="#101216" class="d">uptime 14d 06h   load 0.18 0.21 0.19</text>
-<text x="22.0" y="111.4" fill="#101216">  CPU  </text><text x="81.0" y="111.4" fill="#16a34a">[||||||||||||........]</text><text x="266.4" y="111.4" fill="#101216">  61%   MEM  </text><text x="376.0" y="111.4" fill="#0891b2">[|||||||.............]</text><text x="561.4" y="111.4" fill="#101216">  34%</text>
+<text x="22.0" y="111.4" fill="#101216">  CPU  </text><text x="81.0" y="111.4" fill="#101216" class="b">[||||||||||||........]</text><text x="266.4" y="111.4" fill="#101216">  61%   MEM  </text><text x="376.0" y="111.4" fill="#52525b">[|||||||.............]</text><text x="561.4" y="111.4" fill="#101216">  34%</text>
 <rect x="22.0" y="120.2" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f20" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor.sh&#39; --save-cast tui.cast</text>
 <text x="22.0" y="90.7" fill="#101216" class="b"> SYSTEM MONITOR</text><text x="148.4" y="90.7" fill="#101216">  </text><text x="165.3" y="90.7" fill="#101216" class="d">uptime 14d 06h   load 0.18 0.21 0.19</text>
-<text x="22.0" y="111.4" fill="#101216">  CPU  </text><text x="81.0" y="111.4" fill="#16a34a">[||||||||||||........]</text><text x="266.4" y="111.4" fill="#101216">  61%   MEM  </text><text x="376.0" y="111.4" fill="#0891b2">[|||||||.............]</text><text x="561.4" y="111.4" fill="#101216">  34%</text>
+<text x="22.0" y="111.4" fill="#101216">  CPU  </text><text x="81.0" y="111.4" fill="#101216" class="b">[||||||||||||........]</text><text x="266.4" y="111.4" fill="#101216">  61%   MEM  </text><text x="376.0" y="111.4" fill="#52525b">[|||||||.............]</text><text x="561.4" y="111.4" fill="#101216">  34%</text>
 <text x="22.0" y="132.2" fill="#101216">  NET  rx 14.2 MB/s  tx 4.8 MB/s     QUEUE  active=2  pending=0</text>
 <rect x="22.0" y="140.9" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f21" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor.sh&#39; --save-cast tui.cast</text>
 <text x="22.0" y="90.7" fill="#101216" class="b"> SYSTEM MONITOR</text><text x="148.4" y="90.7" fill="#101216">  </text><text x="165.3" y="90.7" fill="#101216" class="d">uptime 14d 06h   load 0.18 0.21 0.19</text>
-<text x="22.0" y="111.4" fill="#101216">  CPU  </text><text x="81.0" y="111.4" fill="#16a34a">[||||||||||||........]</text><text x="266.4" y="111.4" fill="#101216">  61%   MEM  </text><text x="376.0" y="111.4" fill="#0891b2">[|||||||.............]</text><text x="561.4" y="111.4" fill="#101216">  34%</text>
+<text x="22.0" y="111.4" fill="#101216">  CPU  </text><text x="81.0" y="111.4" fill="#101216" class="b">[||||||||||||........]</text><text x="266.4" y="111.4" fill="#101216">  61%   MEM  </text><text x="376.0" y="111.4" fill="#52525b">[|||||||.............]</text><text x="561.4" y="111.4" fill="#101216">  34%</text>
 <text x="22.0" y="132.2" fill="#101216">  NET  rx 14.2 MB/s  tx 4.8 MB/s     QUEUE  active=2  pending=0</text>
-<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#16a34a">[ok]</text><text x="72.6" y="152.9" fill="#101216"> tui.svg  16.9 KB  </text><text x="232.7" y="152.9" fill="#101216" class="d">(deduplicated alt-screen keyframes)</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="b">[ok]</text><text x="72.6" y="152.9" fill="#101216"> tui.svg  16.9 KB  </text><text x="232.7" y="152.9" fill="#101216" class="d">(deduplicated alt-screen keyframes)</text>
 <rect x="22.0" y="161.6" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>
 <g id="f22" class="fr">
 <text x="22.0" y="70.0" fill="#101216" class="b">$ </text><text x="38.9" y="70.0" fill="#101216">termrec record tui.svg -c &#39;./monitor.sh&#39; --save-cast tui.cast</text>
 <text x="22.0" y="90.7" fill="#101216" class="b"> SYSTEM MONITOR</text><text x="148.4" y="90.7" fill="#101216">  </text><text x="165.3" y="90.7" fill="#101216" class="d">uptime 14d 06h   load 0.18 0.21 0.19</text>
-<text x="22.0" y="111.4" fill="#101216">  CPU  </text><text x="81.0" y="111.4" fill="#16a34a">[||||||||||||........]</text><text x="266.4" y="111.4" fill="#101216">  61%   MEM  </text><text x="376.0" y="111.4" fill="#0891b2">[|||||||.............]</text><text x="561.4" y="111.4" fill="#101216">  34%</text>
+<text x="22.0" y="111.4" fill="#101216">  CPU  </text><text x="81.0" y="111.4" fill="#101216" class="b">[||||||||||||........]</text><text x="266.4" y="111.4" fill="#101216">  61%   MEM  </text><text x="376.0" y="111.4" fill="#52525b">[|||||||.............]</text><text x="561.4" y="111.4" fill="#101216">  34%</text>
 <text x="22.0" y="132.2" fill="#101216">  NET  rx 14.2 MB/s  tx 4.8 MB/s     QUEUE  active=2  pending=0</text>
-<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#16a34a">[ok]</text><text x="72.6" y="152.9" fill="#101216"> tui.svg  16.9 KB  </text><text x="232.7" y="152.9" fill="#101216" class="d">(deduplicated alt-screen keyframes)</text>
+<text x="22.0" y="152.9" fill="#101216">  </text><text x="38.9" y="152.9" fill="#101216" class="b">[ok]</text><text x="72.6" y="152.9" fill="#101216"> tui.svg  16.9 KB  </text><text x="232.7" y="152.9" fill="#101216" class="d">(deduplicated alt-screen keyframes)</text>
 <text x="22.0" y="173.6" fill="#101216" class="b">$</text>
 <rect x="38.9" y="161.6" width="8.4" height="16.7" fill="#101216" opacity="0.78"/>
 </g>

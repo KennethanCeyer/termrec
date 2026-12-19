@@ -39,6 +39,7 @@ function walkFiles(dir, extFilter) {
 function findUpBinary() {
   const candidates = [
     process.env.UP_BIN,
+    path.join(os.homedir(), ".local/share/up/versions/0.4.2/bin/up"),
     path.join(os.homedir(), ".local/bin/up"),
   ].filter(Boolean);
   for (const c of candidates) {
@@ -162,16 +163,28 @@ async function auditCastFixtures() {
   pass(`Cast fixtures audit passed (${keys.length} fixture(s) verified via termrec-player)`);
 }
 
-// 4. Validate all Native up snippets in HomePage.upx and docs.upx (static + live `up` execution)
+// 4. Validate all Native up snippets in HomePage.upx and docs.upx (static + browser VM + live `up` execution)
 async function auditUpSnippets() {
+  const runnerMod = await import(pathToFileURL(path.join(ssrDir, "lib", "upRunner.js")).href);
+  const { runUpInBrowser, DEMO_CAST_FIXTURE } = runnerMod;
   const snippets = [];
 
   const homeSrc = fs.readFileSync(path.join(websiteDir, "src/pages/HomePage.upx"), "utf8");
-  const homeMatch = homeSrc.match(/lang:\s*"up",\s*code:\s*`([\s\S]*?)`/);
-  if (homeMatch) {
-    snippets.push({ name: "HomePage Native up", code: homeMatch[1] });
+  const embedTabsMatch = homeSrc.match(/const\s+EMBED_TABS\s*=\s*(\[[\s\S]*?\n\])/);
+  if (embedTabsMatch) {
+    const embedTabs = Function(`"use strict"; return ${embedTabsMatch[1]};`)();
+    for (const tab of embedTabs) {
+      if (tab.lang === "up") {
+        snippets.push({
+          name: `HomePage Native up (${tab.id})`,
+          code: tab.code,
+          output: typeof tab.output === "string" ? tab.output.trim() : "",
+          runnable: !!tab.runnable,
+        });
+      }
+    }
   } else {
-    fail("Could not locate Native up snippet in HomePage.upx");
+    fail("Could not locate EMBED_TABS Native up snippet in HomePage.upx");
   }
 
   const docsJs = path.join(ssrDir, "data", "docs.js");
@@ -180,7 +193,12 @@ async function auditUpSnippets() {
     for (const ch of docsMod.DOC_CHAPTERS || []) {
       for (const sec of ch.sections || []) {
         if (sec.codeLang === "up" && sec.code) {
-          snippets.push({ name: `docs/${ch.slug}#${sec.id}`, code: sec.code });
+          snippets.push({
+            name: `docs/${ch.slug}#${sec.id}`,
+            code: sec.code,
+            output: typeof sec.output === "string" ? sec.output.trim() : "",
+            runnable: sec.runnable !== false,
+          });
         }
       }
     }
@@ -193,27 +211,40 @@ async function auditUpSnippets() {
     if (/parseCast\([^)]*,/.test(s.code)) {
       fail(`Snippet "${s.name}" calls parseCast() with >1 argument (expected parseCast(text: str))`);
     }
+    if (!s.runnable) {
+      fail(`Snippet "${s.name}" must be runnable in CodeBlock`);
+    }
+    if (!s.output) {
+      fail(`Snippet "${s.name}" missing verified compiler output`);
+    }
+    const webRes = runUpInBrowser(s.code);
+    if (!webRes.ok) {
+      fail(`Snippet "${s.name}" failed browser upx VM execution: ${webRes.error}`);
+    } else if (s.output && webRes.output.trim() !== s.output) {
+      fail(
+        `Snippet "${s.name}" browser output mismatch: got ${JSON.stringify(webRes.output.trim())}, documented ${JSON.stringify(s.output)}`
+      );
+    }
   }
 
   const upBin = findUpBinary();
   if (!upBin) {
-    pass(`Native up snippets static audit passed (${snippets.length} snippet(s); 'up' compiler not in PATH so runtime exec skipped)`);
+    if (process.env.UP_REQUIRED === "1") {
+      fail("UP_REQUIRED=1 is set but 'up' compiler binary was not found");
+      return;
+    }
+    pass(`Native up snippets verified via browser upx VM (${snippets.length} snippet(s); 'up' compiler not in PATH)`);
     return;
   }
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "termrec-snippet-audit-"));
   try {
-    // Copy src/ modules into tmpDir so `import player` resolves cleanly
     for (const f of fs.readdirSync(path.join(repoDir, "src"))) {
       if (f.endsWith(".up") && f !== "main.up") {
         fs.copyFileSync(path.join(repoDir, "src", f), path.join(tmpDir, f));
       }
     }
-    fs.writeFileSync(
-      path.join(tmpDir, "demo.cast"),
-      '{"version":2,"width":80,"height":24,"idle_time_limit":1.5}\n[0.1,"o","$ echo hello\\r\\nhello\\r\\n"]\n',
-      "utf8"
-    );
+    fs.writeFileSync(path.join(tmpDir, "demo.cast"), DEMO_CAST_FIXTURE, "utf8");
 
     for (let i = 0; i < snippets.length; i++) {
       const s = snippets[i];
@@ -224,18 +255,39 @@ async function auditUpSnippets() {
           cwd: tmpDir,
           encoding: "utf8",
           timeout: 30000,
-        });
-        if (!out.includes("hello")) {
-          fail(`Snippet "${s.name}" ran but did not render expected cast output: ${JSON.stringify(out)}`);
+        }).trim();
+        if (s.output && out !== s.output) {
+          fail(
+            `Snippet "${s.name}" native 'up run' output mismatch: got ${JSON.stringify(out)}, documented ${JSON.stringify(s.output)}`
+          );
         }
       } catch (err) {
         fail(`Snippet "${s.name}" failed 'up run': ${err.stderr || err.message}`);
       }
     }
-    pass(`Native up snippets compiled & executed cleanly (${snippets.length} snippet(s) via ${upBin})`);
+    pass(`Native up snippets verified across browser VM + native compiler (${snippets.length} snippet(s) via ${upBin})`);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+}
+
+// 4b. Verify monochrome SVG feature/docs diagrams (zero neon cyan/green)
+function auditMonochromeSvgs() {
+  const forbidden = /#(22d3ee|0891b2|22c55e|16a34a)/i;
+  const svgFiles = [
+    ...walkFiles(path.join(repoDir, "docs", "assets"), (n) => n.endsWith(".svg")),
+    ...walkFiles(path.join(websiteDir, "public"), (n) => n.endsWith(".svg")),
+  ];
+  let checked = 0;
+  for (const file of svgFiles) {
+    checked++;
+    const raw = fs.readFileSync(file, "utf8");
+    const m = raw.match(forbidden);
+    if (m) {
+      fail(`${path.relative(repoDir, file)} contains forbidden neon color ${m[0]}`);
+    }
+  }
+  pass(`Monochrome SVG palette audit passed (${checked} SVG asset(s), 0 neon cyan/green)`);
 }
 
 // 5. Verify all termrec CLI flags referenced in docs.upx & PlaygroundPage.upx exist in src/cli.up
@@ -368,6 +420,7 @@ async function main() {
     }
     await auditCastFixtures();
     await auditUpSnippets();
+    auditMonochromeSvgs();
     await auditCliFlags();
     await auditDocsAssetsAndGraph();
   }

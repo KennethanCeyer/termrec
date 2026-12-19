@@ -1,11 +1,23 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { runUpRemote } from '../lib/upRunner.upx'
 import { highlightLine, highlightCode } from 'wrapup'
 
 export { highlightLine, highlightCode }
 
-export func CodeBlock({ code, title, lang }) {
+export func CodeBlock({ code, title, lang, runnable, output, onRun }) {
     const [copied, setCopied] = useState(false)
-    const lines = code.split("\n")
+    const [running, setRunning] = useState(false)
+    const [runResult, setRunResult] = useState(null)
+    const runSeqRef = useRef(0)
+
+    const effectiveLang = lang || "bash"
+    const isRunnable = runnable === true || (effectiveLang === "up" && runnable !== false)
+
+    useEffect(() => {
+        runSeqRef.current = runSeqRef.current + 1
+        setRunning(false)
+        setRunResult(null)
+    }, [code])
 
     const handleCopy = () => {
         if typeof navigator !== "undefined" && navigator.clipboard {
@@ -15,9 +27,22 @@ export func CodeBlock({ code, title, lang }) {
         setTimeout(() => setCopied(false), 1600)
     }
 
-    const iconClass = lang === "bash" || lang === "sh"
+    const handleRun = async () => {
+        if running { return }
+        const seq = runSeqRef.current + 1
+        runSeqRef.current = seq
+        setRunning(true)
+        const res = await runUpRemote(code, null)
+        if runSeqRef.current !== seq { return }
+        setRunResult(res)
+        setRunning(false)
+    }
+
+    const hasVerifiedOutput = typeof output === "string" && output.length > 0
+
+    const iconClass = effectiveLang === "bash" || effectiveLang === "sh"
         ? "ri-terminal-line"
-        : lang === "markdown"
+        : effectiveLang === "markdown"
             ? "ri-markdown-line"
             : "ri-file-code-line"
 
@@ -25,15 +50,90 @@ export func CodeBlock({ code, title, lang }) {
         <div className="code-header">
             <span className="code-title">
                 <i className={iconClass} aria-hidden="true" />
-                <span>{title || lang || "bash"}</span>
+                <span>{title || effectiveLang}</span>
             </span>
             <div className="code-actions">
-                <button type="button" className="code-action-btn" onClick={handleCopy} aria-label="Copy code">
+                {isRunnable && <button
+                    type="button"
+                    className="code-action-btn code-run-btn"
+                    onClick={handleRun}
+                    disabled={running}
+                    aria-label={running ? "Running code snippet" : "Run code snippet"}
+                    data-ga-event="code_run"
+                    data-ga-site="termrec"
+                    data-ga-surface="code_block"
+                >
+                    <i className={running ? "ri-loader-4-line" : "ri-play-fill"} aria-hidden="true" />
+                    <span>{running ? "Running..." : "Run"}</span>
+                </button>}
+                {isRunnable && onRun && <button
+                    type="button"
+                    className="code-action-btn code-pg-btn"
+                    onClick={() => onRun(code)}
+                    aria-label="Open snippet in Playground"
+                >
+                    <i className="ri-external-link-line" aria-hidden="true" />
+                    <span className="code-action-label-pg">Playground</span>
+                </button>}
+                <button type="button" className="code-action-btn" onClick={handleCopy} aria-label={copied ? "Code copied" : "Copy code"}>
                     <i className={copied ? "ri-check-line" : "ri-file-copy-line"} aria-hidden="true" />
                     <span>{copied ? "Copied" : "Copy"}</span>
                 </button>
             </div>
         </div>
-        <pre className="code-pre"><code>{lines.map((ln, idx) => <span key={idx}>{highlightLine(ln, lang || "bash", idx)}{idx < lines.length - 1 ? "\n" : ""}</span>)}</code></pre>
+        <pre className="code-pre"><code>{highlightCode(code, effectiveLang)}</code></pre>
+        {runResult != null && <div className="code-output code-output-live" role="region" aria-label="Execution output" aria-live="polite">
+            <div className="code-output-bar">
+                <div className="code-output-meta">
+                    <i className={runResult.ok ? "ri-terminal-line" : "ri-error-warning-line"} aria-hidden="true" />
+                    <span>{runResult.ok ? "Output" : "Error"}</span>
+                    <span className="code-output-time tnum">{(runResult.engine || "upx VM") + " | " + runResult.elapsedMs + " ms"}</span>
+                </div>
+                <div className="code-actions">
+                    {onRun && <button type="button" className="code-action-btn" onClick={() => onRun(code)} aria-label="Open snippet in Playground">
+                        <i className="ri-external-link-line" aria-hidden="true" />
+                        <span>Playground</span>
+                    </button>}
+                    <button
+                        type="button"
+                        className="code-action-btn"
+                        onClick={() => setRunResult(null)}
+                        aria-label={hasVerifiedOutput ? "Reset to verified output" : "Clear output"}
+                    >
+                        <i className="ri-close-line" aria-hidden="true" />
+                        <span>{hasVerifiedOutput ? "Reset" : "Clear"}</span>
+                    </button>
+                </div>
+            </div>
+            <pre className="code-output-pre">
+                {runResult.output}
+                {!runResult.ok && <div className="pg-error">{runResult.output ? "\n" : ""}Error: {runResult.error}</div>}
+            </pre>
+        </div>}
+        {runResult == null && hasVerifiedOutput && <div className="code-output code-output-verified" role="region" aria-label="Verified compiler output">
+            <div className="code-output-bar">
+                <div className="code-output-meta">
+                    <i className="ri-check-double-line" aria-hidden="true" />
+                    <span>Output</span>
+                    <span className="code-output-time tnum">verified with up 0.4.2</span>
+                </div>
+                {isRunnable && <div className="code-actions">
+                    <button
+                        type="button"
+                        className="code-action-btn"
+                        onClick={handleRun}
+                        disabled={running}
+                        aria-label="Run code snippet"
+                        data-ga-event="code_run"
+                        data-ga-site="termrec"
+                        data-ga-surface="code_block"
+                    >
+                        <i className="ri-play-line" aria-hidden="true" />
+                        <span>Run</span>
+                    </button>
+                </div>}
+            </div>
+            <pre className="code-output-pre">{output}</pre>
+        </div>}
     </div>
 }

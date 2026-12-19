@@ -246,7 +246,9 @@ export const DOCS_FORMATS_CHAPTERS = [
                 body: "For CLI tools, snapshot tests, or TUI hosts written in up, import parseCast, castFrameAt, and CastPlayer directly from src/player.up. It shares the exact same VtScreen emulator, theme presets, and O(delta) incremental forward seek engine.",
                 codeTitle: "src/player_example.up",
                 codeLang: "up",
-                code: "import file\nimport parseCast, castFrameAt, CastPlayer from player\n\nfunc main() {\n  rec = parseCast(file.readAll(\"demo.cast\"))\n  snapshot = castFrameAt(rec, 2.0)\n  print(snapshot)\n\n  p = CastPlayer(rec)\n  p.setTheme(\"minimal-light\")\n  p.play()\n  print(p.step(0.5))\n}"
+                runnable: true,
+                code: "import file\nimport parseCast, castFrameAt, CastPlayer from player\n\nfunc main() {\n  rec = parseCast(file.readAll(\"demo.cast\"))\n  snapshot = castFrameAt(rec, 2.0)\n  print(snapshot)\n\n  p = CastPlayer(rec)\n  p.setTheme(\"minimal-light\")\n  p.play()\n  print(p.step(0.5))\n}",
+                output: "$ termrec detect\n  theme   minimal-dark (#000000 / #ffffff)\n$ termrec record demo.svg --save-cast demo.cast\nok   recorded demo.svg (svg, 74x16, 1.75s, 10.6 KB)\n$ termrec detect\n  theme   minimal-dark (#000000 / #ffffff)"
             }
         ]
     }
