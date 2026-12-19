@@ -22,10 +22,26 @@ function freezeTermrecTheme(spec) {
 }
 
 export const BUILTIN_THEMES = Object.freeze({
-  "uplight-dark": freezeTermrecTheme(toTermrecTheme(UPLIGHT_DARK, { fontFamily: DEFAULT_FONT_FAMILY })),
-  "uplight-light": freezeTermrecTheme(toTermrecTheme(UPLIGHT_LIGHT, { fontFamily: DEFAULT_FONT_FAMILY })),
-  "uplight-dusk": freezeTermrecTheme(toTermrecTheme(UPLIGHT_DUSK, { fontFamily: DEFAULT_FONT_FAMILY })),
-  "uplight-paper": freezeTermrecTheme(toTermrecTheme(UPLIGHT_PAPER, { fontFamily: DEFAULT_FONT_FAMILY })),
+  "uplight-dark": freezeTermrecTheme(toTermrecTheme(UPLIGHT_DARK, {
+    surfaceHover: UPLIGHT_DARK.ui.bgElevated,
+    selectionBg: UPLIGHT_DARK.ui.bgSelection,
+    fontFamily: DEFAULT_FONT_FAMILY,
+  })),
+  "uplight-light": freezeTermrecTheme(toTermrecTheme(UPLIGHT_LIGHT, {
+    surfaceHover: UPLIGHT_LIGHT.ui.bgElevated,
+    selectionBg: UPLIGHT_LIGHT.ui.bgSelection,
+    fontFamily: DEFAULT_FONT_FAMILY,
+  })),
+  "uplight-dusk": freezeTermrecTheme(toTermrecTheme(UPLIGHT_DUSK, {
+    surfaceHover: UPLIGHT_DUSK.ui.bgElevated,
+    selectionBg: UPLIGHT_DUSK.ui.bgSelection,
+    fontFamily: DEFAULT_FONT_FAMILY,
+  })),
+  "uplight-paper": freezeTermrecTheme(toTermrecTheme(UPLIGHT_PAPER, {
+    surfaceHover: UPLIGHT_PAPER.ui.bgElevated,
+    selectionBg: UPLIGHT_PAPER.ui.bgSelection,
+    fontFamily: DEFAULT_FONT_FAMILY,
+  })),
   "minimal-dark": freezeTermrecTheme(toTermrecTheme(UPLIGHT_DARK, {
     name: "minimal-dark",
     bg: "#000000",
@@ -33,6 +49,8 @@ export const BUILTIN_THEMES = Object.freeze({
     cursor: "#ffffff",
     border: "#262626",
     chromeBg: "#111111",
+    surfaceHover: "#1a1a1a",
+    selectionBg: "rgba(255, 255, 255, 0.24)",
     muted: "#a1a1aa",
     fontFamily: DEFAULT_FONT_FAMILY,
   })),
@@ -43,6 +61,8 @@ export const BUILTIN_THEMES = Object.freeze({
     cursor: "#101216",
     border: "#eaeaea",
     chromeBg: "#fafafa",
+    surfaceHover: "#f0f0f2",
+    selectionBg: "rgba(16, 18, 22, 0.16)",
     muted: "#52525b",
     fontFamily: DEFAULT_FONT_FAMILY,
   })),
@@ -54,6 +74,8 @@ export const BUILTIN_THEMES = Object.freeze({
     cursor: "#d8dee9",
     border: "#434c5e",
     chromeBg: "#242933",
+    surfaceHover: "#3b4252",
+    selectionBg: "rgba(136, 192, 208, 0.28)",
     muted: "#8892a8",
     fontFamily: DEFAULT_FONT_FAMILY,
     fontSize: 14,
@@ -72,6 +94,8 @@ export const BUILTIN_THEMES = Object.freeze({
     cursor: "#f8f8f2",
     border: "#44475a",
     chromeBg: "#1e1f29",
+    surfaceHover: "#343746",
+    selectionBg: "rgba(189, 147, 249, 0.28)",
     muted: "#9aa0b8",
     fontFamily: DEFAULT_FONT_FAMILY,
     fontSize: 14,
@@ -90,6 +114,8 @@ export const BUILTIN_THEMES = Object.freeze({
     cursor: "#c0caf5",
     border: "#292e42",
     chromeBg: "#16161e",
+    surfaceHover: "#24283b",
+    selectionBg: "rgba(122, 162, 247, 0.28)",
     muted: "#7982a9",
     fontFamily: DEFAULT_FONT_FAMILY,
     fontSize: 14,
@@ -153,13 +179,13 @@ export function resolveTheme(themeInput) {
     if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
       try {
         if (window.matchMedia("(prefers-color-scheme: light)").matches) {
-          return cloneTheme(BUILTIN_THEMES["minimal-light"]);
+          return cloneTheme(BUILTIN_THEMES["uplight-light"]);
         }
       } catch {
         // Ignore matchMedia errors
       }
     }
-    return cloneTheme(BUILTIN_THEMES["minimal-dark"]);
+    return cloneTheme(BUILTIN_THEMES["uplight-dark"]);
   }
 
   if (typeof themeInput === "string") {
@@ -180,14 +206,14 @@ export function resolveTheme(themeInput) {
       "tokyo-night": BUILTIN_THEMES["tokyo-night"],
       tokyonight: BUILTIN_THEMES["tokyo-night"],
     };
-    return cloneTheme(map[key] || BUILTIN_THEMES["minimal-dark"]);
+    return cloneTheme(map[key] || BUILTIN_THEMES["uplight-dark"]);
   }
 
   if (typeof themeInput === "object") {
     const namedBase =
       typeof themeInput.name === "string" && themeInput.name.trim() !== ""
         ? resolveTheme(themeInput.name)
-        : resolveTheme(inferLightMode(themeInput.bg) ? "minimal-light" : "minimal-dark");
+        : resolveTheme(inferLightMode(themeInput.bg) ? "uplight-light" : "uplight-dark");
     const bg = isHexColor(themeInput.bg) ? themeInput.bg.trim() : namedBase.bg;
     const fg = isHexColor(themeInput.fg) ? themeInput.fg.trim() : namedBase.fg;
     const mode =
@@ -196,16 +222,24 @@ export function resolveTheme(themeInput) {
         : inferLightMode(bg)
           ? "light"
           : "dark";
-    const defSurf = mode === "light" ? BUILTIN_THEMES["minimal-light"] : BUILTIN_THEMES["minimal-dark"];
+    const defSurf = mode === "light" ? BUILTIN_THEMES["uplight-light"] : BUILTIN_THEMES["uplight-dark"];
     return {
       name: typeof themeInput.name === "string" && themeInput.name.trim() !== "" ? themeInput.name.trim() : namedBase.name,
       mode,
       bg,
       fg,
       cursor: isHexColor(themeInput.cursor) ? themeInput.cursor.trim() : fg,
-      border: isHexColor(themeInput.border) ? themeInput.border.trim() : defSurf.border,
-      chromeBg: isHexColor(themeInput.chromeBg) ? themeInput.chromeBg.trim() : defSurf.chromeBg,
-      muted: isHexColor(themeInput.muted) ? themeInput.muted.trim() : defSurf.muted,
+      border: isHexColor(themeInput.border) ? themeInput.border.trim() : (namedBase.border || defSurf.border),
+      chromeBg: isHexColor(themeInput.chromeBg) ? themeInput.chromeBg.trim() : (namedBase.chromeBg || defSurf.chromeBg),
+      surfaceHover:
+        typeof themeInput.surfaceHover === "string" && themeInput.surfaceHover.trim() !== ""
+          ? themeInput.surfaceHover.trim()
+          : (namedBase.surfaceHover || defSurf.surfaceHover),
+      selectionBg:
+        typeof themeInput.selectionBg === "string" && themeInput.selectionBg.trim() !== ""
+          ? themeInput.selectionBg.trim()
+          : (namedBase.selectionBg || defSurf.selectionBg),
+      muted: isHexColor(themeInput.muted) ? themeInput.muted.trim() : (namedBase.muted || defSurf.muted),
       fontFamily:
         typeof themeInput.fontFamily === "string" && themeInput.fontFamily.trim() !== ""
           ? themeInput.fontFamily.trim()
@@ -218,7 +252,7 @@ export function resolveTheme(themeInput) {
     };
   }
 
-  return cloneTheme(BUILTIN_THEMES["minimal-dark"]);
+  return cloneTheme(BUILTIN_THEMES["uplight-dark"]);
 }
 
 export function resolveColor256(code, theme) {

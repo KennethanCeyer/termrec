@@ -200,10 +200,12 @@ export function mountTermrecPlayer(container, cast, options = {}) {
     root.style.setProperty("--trp-bg", th.bg);
     root.style.setProperty("--trp-fg", th.fg);
     root.style.setProperty("--trp-surface", th.chromeBg);
+    if (th.surfaceHover) root.style.setProperty("--trp-surface-hover", th.surfaceHover);
     root.style.setProperty("--trp-border", th.border);
     root.style.setProperty("--trp-muted", th.muted);
     root.style.setProperty("--trp-cursor-bg", th.cursor);
     root.style.setProperty("--trp-cursor-fg", th.bg);
+    if (th.selectionBg) root.style.setProperty("--trp-selection-bg", th.selectionBg);
 
     activeFontFamily =
       typeof options.fontFamily === "string" && options.fontFamily.trim() !== ""

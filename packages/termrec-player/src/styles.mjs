@@ -4,15 +4,15 @@ import { DEFAULT_FONT_FAMILY, STYLE_ELEMENT_ATTR } from "./themes.mjs";
 export function createTermrecStyles() {
   return `
 .trp-root {
-  --trp-bg: #000000;
-  --trp-surface: #111111;
-  --trp-surface-hover: #1a1a1a;
-  --trp-border: #262626;
-  --trp-fg: #ffffff;
-  --trp-muted: #a1a1aa;
-  --trp-cursor-bg: #ffffff;
-  --trp-cursor-fg: #000000;
-  --trp-selection-bg: rgba(255, 255, 255, 0.24);
+  --trp-bg: #0A0C10;
+  --trp-surface: #101217;
+  --trp-surface-hover: #161920;
+  --trp-border: #1C2028;
+  --trp-fg: #F2F5FA;
+  --trp-muted: #7A8496;
+  --trp-cursor-bg: #6EB8FF;
+  --trp-cursor-fg: #0A0C10;
+  --trp-selection-bg: #1A3252;
   --trp-font-mono: ${DEFAULT_FONT_FAMILY};
   --trp-font-size: 14px;
 
@@ -31,15 +31,15 @@ export function createTermrecStyles() {
 }
 
 .trp-root[data-theme="light"] {
-  --trp-bg: #ffffff;
-  --trp-surface: #fafafa;
-  --trp-surface-hover: #f0f0f2;
-  --trp-border: #eaeaea;
-  --trp-fg: #101216;
-  --trp-muted: #52525b;
-  --trp-cursor-bg: #101216;
-  --trp-cursor-fg: #ffffff;
-  --trp-selection-bg: rgba(16, 18, 22, 0.16);
+  --trp-bg: #FFFFFF;
+  --trp-surface: #F3F4F6;
+  --trp-surface-hover: #E8EAEE;
+  --trp-border: #DFE2E7;
+  --trp-fg: #0E131B;
+  --trp-muted: #596577;
+  --trp-cursor-bg: #1864CF;
+  --trp-cursor-fg: #FFFFFF;
+  --trp-selection-bg: #CCE2FF;
 }
 
 .trp-root.is-fullscreen,

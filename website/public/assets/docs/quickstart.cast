@@ -1,4 +1,4 @@
-{"version":2,"width":74,"height":16,"timestamp":1797664522,"title":"termrec — quickstart","theme":{"name":"minimal-dark","bg":"#000000","fg":"#ffffff","fontFamily":"Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace","fontSize":14}}
+{"version":2,"width":74,"height":16,"timestamp":1797664522,"title":"termrec \u2014 quickstart","theme":{"name":"uplight-dark","bg":"#0A0C10","fg":"#F2F5FA","fontFamily":"Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace","fontSize":14}}
 [0.000,"o","\u001b[2J\u001b[H$"]
 [0.270,"o","\u001b[2J\u001b[H$"]
 [0.290,"m","Detect"]

@@ -1,4 +1,4 @@
-{"version":2,"width":74,"height":12,"timestamp":1797664527,"title":"ci-demo.tape","theme":{"name":"minimal-dark","bg":"#000000","fg":"#ffffff","fontFamily":"Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace","fontSize":14}}
+{"version":2,"width":74,"height":12,"timestamp":1797664527,"title":"ci-demo.tape","theme":{"name":"uplight-dark","bg":"#0A0C10","fg":"#F2F5FA","fontFamily":"Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace","fontSize":14}}
 [0.000,"o","\u001b[2J\u001b[H$"]
 [0.170,"o","\u001b[2J\u001b[H$"]
 [0.190,"m","Version"]

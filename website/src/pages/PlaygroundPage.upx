@@ -10,6 +10,10 @@ const FORMAT_OPTIONS = [
 
 const THEME_OPTIONS = [
     { id: "auto", label: "auto" },
+    { id: "uplight-dark", label: "uplight-dark" },
+    { id: "uplight-light", label: "uplight-light" },
+    { id: "uplight-dusk", label: "uplight-dusk" },
+    { id: "uplight-paper", label: "uplight-paper" },
     { id: "minimal-dark", label: "minimal-dark" },
     { id: "minimal-light", label: "minimal-light" },
     { id: "dracula", label: "dracula" },
@@ -84,7 +88,7 @@ const QUICK_PRESETS = [
         id: "readme-dual",
         label: "GitHub README Dual SVG",
         format: "svg",
-        theme: "minimal-dark",
+        theme: "uplight-dark",
         dims: "80x24",
         fps: 24,
         font: "Roboto Mono",
@@ -98,7 +102,7 @@ const QUICK_PRESETS = [
         id: "tui-webp",
         label: "HiDPI TUI WebP",
         format: "webp",
-        theme: "minimal-dark",
+        theme: "uplight-dark",
         dims: "100x30",
         fps: 30,
         font: "auto",
@@ -146,7 +150,7 @@ func sanitizeBaseName(raw) {
 export func PlaygroundPage() {
     const [activePreset, setActivePreset] = useState("readme-dual")
     const [format, setFormat] = useState("svg")
-    const [termTheme, setTermTheme] = useState("minimal-dark")
+    const [termTheme, setTermTheme] = useState("uplight-dark")
     const [dims, setDims] = useState("80x24")
     const [fps, setFps] = useState(24)
     const [font, setFont] = useState("Roboto Mono")
@@ -211,14 +215,14 @@ export func PlaygroundPage() {
         const darkFile = safeName + "_dark." + format
         const lightFile = safeName + "_light." + format
         const castFile = safeName + ".cast"
-        const darkThemeFlag = (termTheme === "auto" || termTheme === "minimal-light") ? "minimal-dark" : termTheme
+        const darkThemeFlag = (termTheme === "auto" || termTheme === "uplight-light" || termTheme === "uplight-paper" || termTheme === "minimal-light") ? "uplight-dark" : termTheme
 
         const recFlags = [
             "--theme " + darkThemeFlag,
             ...commonFlags,
             "--save-cast " + castFile
         ]
-        const renderFlags = ["--theme minimal-light"]
+        const renderFlags = ["--theme uplight-light"]
         if fps !== 30 { renderFlags.push("--fps " + fps) }
         if font !== "auto" { renderFlags.push("--font \"" + font + "\"") }
         if isRaster && scale !== 2 { renderFlags.push("--scale " + scale) }
@@ -243,8 +247,8 @@ export func PlaygroundPage() {
     let embedSnippet = ""
     if isCast {
         embedSnippet = "# Re-render your archived .cast into GitHub-ready dual themes later\n" +
-            "termrec render " + safeName + ".cast docs/assets/" + safeName + "_dark.svg --theme minimal-dark\n" +
-            "termrec render " + safeName + ".cast docs/assets/" + safeName + "_light.svg --theme minimal-light"
+            "termrec render " + safeName + ".cast docs/assets/" + safeName + "_dark.svg --theme uplight-dark\n" +
+            "termrec render " + safeName + ".cast docs/assets/" + safeName + "_light.svg --theme uplight-light"
     } else if dualActive {
         embedSnippet = "<p align=\"center\">\n" +
             "  <img src=\"./docs/assets/" + safeName + "_dark." + format + "#gh-dark-mode-only\" width=\"720\" alt=\"" + safeName + " terminal demo\" />\n" +
@@ -401,7 +405,7 @@ export func PlaygroundPage() {
                             <span className="studio-toggle-desc">
                                 {isCast
                                     ? "Switch to .svg, .webp, or .gif to emit dual-theme README embeds."
-                                    : "Save .cast and render matched dark + minimal-light assets."}
+                                    : "Save .cast and render matched dark + uplight-light assets."}
                             </span>
                         </div>
                         <button

@@ -301,7 +301,16 @@ test("mountTermrecPlayer and TermrecPlayer.bindRef mount and control interactive
   assert.equal(container.innerHTML, "");
 });
 
-test("resolveTheme handles presets, aliases, and custom asciinema colon palettes", () => {
+test("resolveTheme handles presets, aliases, UpLight defaults, and custom asciinema colon palettes", () => {
+  const autoTheme = resolveTheme("auto");
+  assert.equal(autoTheme.name, "uplight-dark");
+  assert.equal(autoTheme.bg, "#0A0C10");
+  assert.equal(autoTheme.surfaceHover, "#161920");
+  assert.equal(autoTheme.selectionBg, "#1A3252");
+  const upLight = resolveTheme("uplight-light");
+  assert.equal(upLight.bg, "#FFFFFF");
+  assert.equal(upLight.surfaceHover, "#E8EAEE");
+  assert.equal(upLight.selectionBg, "#CCE2FF");
   assert.equal(resolveTheme("dark").bg, "#000000");
   assert.equal(resolveTheme("light").bg, "#ffffff");
   assert.equal(resolveTheme("nord").bg, "#2e3440");

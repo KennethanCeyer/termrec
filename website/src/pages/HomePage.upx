@@ -17,7 +17,7 @@ const EMBED_TABS = [
 
 const cast = await fetch("/demo.cast").then((r) => r.text())
 const player = mountTermrecPlayer(document.getElementById("player"), cast, {
-    theme: "minimal-dark",
+    theme: "uplight-dark",
     autoplay: true,
     loop: true
 })`
@@ -50,7 +50,7 @@ import parseCast, CastPlayer from player
 
 func main() {
     p = CastPlayer(parseCast(file.readAll("demo.cast")))
-    p.setTheme("minimal-dark")
+    p.setTheme("uplight-dark")
     print(p.step(1.2))
 }`
     }

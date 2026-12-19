@@ -1,2 +1,2 @@
-{"version":2,"width":84,"height":9,"timestamp":1797664458,"title":"termrec --redact","theme":{"name":"minimal-dark","bg":"#000000","fg":"#ffffff","fontFamily":"Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace","fontSize":14}}
+{"version":2,"width":84,"height":9,"timestamp":1797664458,"title":"termrec --redact","theme":{"name":"uplight-dark","bg":"#0A0C10","fg":"#F2F5FA","fontFamily":"Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace","fontSize":14}}
 [0.004,"o","$ export GITHUB_TOKEN=[REDACTED]\r\n$ export AWS_ACCESS_KEY_ID=[REDACTED]\r\n$ curl -H \"Authorization: Bearer [REDACTED]\" https://api.example.com\r\n\u001b[32m200 OK\u001b[0m  workspace=acme-prod  token=[REDACTED]\r\ninternal-id=[REDACTED]  status=ready\r\n"]

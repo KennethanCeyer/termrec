@@ -21,7 +21,7 @@ const SHOWCASE_CHAPTERS = [
         title: "Record Once, Export Any Theme",
         icon: "ri-palette-line",
         summary: "Re-render a saved .cast file into crisp .svg, 2x .webp, or .gif in matching dark and light themes without re-recording.",
-        cmd: "termrec render demo.cast demo.svg --theme minimal-dark",
+        cmd: "termrec render demo.cast demo.svg --theme uplight-dark",
         fileLabel: "demo.svg",
         badges: ["SVG / WebP / GIF", "Dark & Light Pair", "No Re-Recording"]
     },
@@ -68,28 +68,28 @@ const EXPORT_FORMATS = [
 
 const EXPORT_THEMES = [
     {
-        id: "minimal-dark",
-        label: "minimal-dark",
-        bg: "#000000",
-        chrome: "#111111",
-        border: "#262626",
-        fg: "#ffffff",
-        dim: "#8b949e",
-        green: "#7ee787",
-        cyan: "#56d4dd",
-        yellow: "#f2cc60"
+        id: "uplight-dark",
+        label: "uplight-dark",
+        bg: "#0A0C10",
+        chrome: "#101217",
+        border: "#1C2028",
+        fg: "#F2F5FA",
+        dim: "#7A8496",
+        green: "#A6E89F",
+        cyan: "#7FE5F2",
+        yellow: "#F7DA8C"
     },
     {
-        id: "minimal-light",
-        label: "minimal-light",
-        bg: "#ffffff",
-        chrome: "#fafafa",
-        border: "#e5e7eb",
-        fg: "#101216",
-        dim: "#6b7280",
-        green: "#15803d",
-        cyan: "#0e7490",
-        yellow: "#a16207"
+        id: "uplight-light",
+        label: "uplight-light",
+        bg: "#FFFFFF",
+        chrome: "#F3F4F6",
+        border: "#DFE2E7",
+        fg: "#0E131B",
+        dim: "#596577",
+        green: "#1E753E",
+        cyan: "#07718A",
+        yellow: "#9A5D06"
     },
     {
         id: "tokyo-night",
@@ -124,8 +124,8 @@ const IME_TABLE_ROWS = [
     { lang: "ASCII", sample: "termrec record ime.cast", width: "1 col", status: "aligned" }
 ]
 
-const DETECT_SWATCHES_DARK = ["#000000", "#ffffff", "#7ee787", "#56d4dd", "#d2a8ff", "#f2cc60"]
-const DETECT_SWATCHES_LIGHT = ["#ffffff", "#101216", "#15803d", "#0e7490", "#8250df", "#a16207"]
+const DETECT_SWATCHES_DARK = ["#0A0C10", "#F2F5FA", "#A6E89F", "#7FE5F2", "#6EB8FF", "#F7DA8C"]
+const DETECT_SWATCHES_LIGHT = ["#FFFFFF", "#0E131B", "#1E753E", "#07718A", "#1864CF", "#9A5D06"]
 
 const SCRIPT_LINES = [
     { num: "01", kind: "cmt", step: 0, text: "# release.script" },
@@ -162,7 +162,7 @@ export func TermrecScrollShowcase({ theme }) {
 
     // Interactive state scoped directly to termrec's actual CLI flags
     const [exportFmt, setExportFmt] = useState("svg")
-    const [exportThemeId, setExportThemeId] = useState(theme === "light" ? "minimal-light" : "minimal-dark")
+    const [exportThemeId, setExportThemeId] = useState(theme === "light" ? "uplight-light" : "uplight-dark")
     const [splitMode, setSplitMode] = useState("nested")
     const [activeScriptStep, setActiveScriptStep] = useState(2)
 
@@ -170,10 +170,10 @@ export func TermrecScrollShowcase({ theme }) {
     const reducedMotionRef = useRef(false)
     activeIdxRef.current = activeIdx
 
-    // Sync default export preview theme when user toggles site-wide theme between minimal-dark / minimal-light
+    // Sync default export preview theme when user toggles site-wide theme between uplight-dark / uplight-light
     useEffect(() => {
-        if exportThemeId === "minimal-dark" || exportThemeId === "minimal-light" {
-            setExportThemeId(theme === "light" ? "minimal-light" : "minimal-dark")
+        if exportThemeId === "uplight-dark" || exportThemeId === "uplight-light" {
+            setExportThemeId(theme === "light" ? "uplight-light" : "uplight-dark")
         }
     }, [theme])
 
@@ -362,7 +362,7 @@ export func TermrecScrollShowcase({ theme }) {
         }
     }
 
-    const exportOutFile = (curTheme.id === "minimal-light" ? "demo_light" : "demo") + "." + curFormat.id
+    const exportOutFile = (curTheme.id === "uplight-light" ? "demo_light" : "demo") + "." + curFormat.id
 
     let activeCmd = active.cmd
     let activeFileLabel = active.fileLabel
@@ -511,7 +511,7 @@ export func TermrecScrollShowcase({ theme }) {
                                     {/* Contextual controls directly mapped to termrec options */}
                                     <div className="tr-win-controls">
                                         {activeIdx === 0 && <span className="tr-win-mode tnum">
-                                            {isDark ? "minimal-dark" : "minimal-light"}
+                                            {isDark ? "uplight-dark" : "uplight-light"}
                                         </span>}
 
                                         {activeIdx === 1 && <div className="tr-seg-group" role="group" aria-label="Output format">
@@ -751,11 +751,11 @@ export func TermrecScrollShowcase({ theme }) {
                                             <div className="tr-ime-kv-grid">
                                                 <div className="tr-ime-kv">
                                                     <span className="tr-t-dim">theme</span>
-                                                    <span>{isDark ? "minimal-dark" : "minimal-light"}</span>
+                                                    <span>{isDark ? "uplight-dark" : "uplight-light"}</span>
                                                 </div>
                                                 <div className="tr-ime-kv">
                                                     <span className="tr-t-dim">bg / fg</span>
-                                                    <span className="tr-t-accent">{isDark ? "#000000 / #ffffff" : "#ffffff / #101216"}</span>
+                                                    <span className="tr-t-accent">{isDark ? "#0A0C10 / #F2F5FA" : "#FFFFFF / #0E131B"}</span>
                                                 </div>
                                                 <div className="tr-ime-kv">
                                                     <span className="tr-t-dim">font</span>
