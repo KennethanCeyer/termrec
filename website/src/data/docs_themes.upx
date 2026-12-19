@@ -1,0 +1,294 @@
+export const DOCS_THEMES_CHAPTERS = [
+    {
+        slug: "theme-detection",
+        group: "Themes & Styling",
+        title: "Automatic Theme Detection",
+        subtitle: "upterm, iTerm2, Windows Terminal, Terminal.app, OSC",
+        description: "Match your active terminal colors and font automatically across upterm, iTerm2, macOS Terminal.app, PuTTY, Windows Terminal (native & WSL), and OSC-capable terminals.",
+        related: ["font-detection-cjk", "custom-themes-chrome", "github-readme", "quick-start"],
+        sections: [
+            {
+                id: "detection-priority",
+                heading: "Six-Tier Detection Priority Order",
+                body: "With --theme auto (the default), termrec inspects terminal configuration files and runtime escape probes in strict priority order so your recordings reflect the exact colors and typeface on screen. Run termrec detect anytime to audit which tier matched.",
+                table: {
+                    headers: ["Priority", "Terminal / Source", "Discovery Mechanism", "Extracted Fields"],
+                    rows: [
+                        ["1", "upterm", "TERMREC_UPTERM_CONFIG, ~/.config/upterm/config.json, ~/.upterm/theme.json", "bg, fg, cursor, 16-color palette, fontFamily, fontSize"],
+                        ["2a", "iTerm2 (macOS)", "TERMREC_ITERM_PROFILE, DynamicProfiles/*.json + ITERM_PROFILE", "Background/Foreground/Cursor RGB, ANSI 0..15, Normal Font"],
+                        ["2b", "Terminal.app (macOS)", "TERM_PROGRAM=Apple_Terminal, defaults read com.apple.Terminal", "Built-in profiles (Basic, Pro, Homebrew, Ocean, Novel, etc.) + SFMono"],
+                        ["3", "PuTTY", "TERMREC_PUTTY_SESSION, ~/.putty/sessions/Default%20Settings", "Colour0..Colour21 RGB triples, Font, FontHeight"],
+                        ["4", "Windows Terminal", "TERMREC_WT_SETTINGS, WT_PROFILE_ID, LocalState/settings.json (native & WSL)", "Active colorScheme, schemes[], profile overrides, font.face/size"],
+                        ["5", "Live TTY (OSC)", "OSC 10 (fg), OSC 11 (bg), OSC 12 (cursor) with 35ms timeout", "Exact runtime RGB in WezTerm, Alacritty, Kitty, Ghostty, xterm"],
+                        ["6", "Environment fallback", "COLORFGBG polarity heuristic -> minimal-dark / minimal-light", "Light/dark polarity selection"]
+                    ]
+                }
+            },
+            {
+                id: "cross-os-captures",
+                heading: "Real Detection Outputs Across macOS, Windows & Linux",
+                body: "Below are authentic termrec detect outputs captured directly from the termrec theme resolver across macOS Terminal.app, iTerm2 DynamicProfiles, Windows Terminal settings.json, and upterm.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "# Inspect your active terminal environment\ntermrec detect\n\n# Override detection explicitly for reproducible CI runs\nTERMREC_NO_OSC=1 termrec record demo.svg --theme minimal-dark",
+                outputTitle: "Real termrec detect captures (macOS / Windows / upterm)",
+                output: "# macOS Terminal.app (Pro)\n  source   apple-terminal:Pro\n  theme    apple-terminal-pro\n  bg / fg  #000000 / #f2f2f2  (cursor #4d4d4d)\n  font     SFMono-Regular, Menlo, ui-monospace, monospace 14px\n\n# macOS iTerm2 DynamicProfile\n  source   iterm2:~/Library/Application Support/iTerm2/DynamicProfiles/tokyo.json\n  theme    Tokyo Night\n  bg / fg  #1a1b25 / #c0c9f5  (cursor #c0c9f5)\n  font     JetBrainsMono-Regular, ui-monospace, Menlo, monospace 14px\n\n# Windows Terminal (native or WSL2 /mnt/c/Users/.../settings.json)\n  source   windows-terminal:LocalState/settings.json\n  theme    One Half Dark\n  bg / fg  #282c34 / #dcdfe4  (cursor #ffffff)\n  font     Cascadia Mono, ui-monospace, Consolas, monospace 13px\n\n# upterm (~/.config/upterm/config.json)\n  source   upterm:~/.config/upterm/config.json\n  theme    uplight-dark\n  bg / fg  #0a0c10 / #f2f5fa  (cursor #f2f5fa)\n  font     Roboto Mono, ui-monospace, monospace 14px"
+            },
+            {
+                id: "detection-env-vars",
+                heading: "Environment Controls & Troubleshooting",
+                body: "Control or isolate terminal probes in CI runners, tmux/screen multiplexers, and WSL2 environments using dedicated environment variables.",
+                table: {
+                    headers: ["Environment Variable", "Purpose"],
+                    rows: [
+                        ["TERMREC_NO_OSC=1", "Disable live TTY OSC 10/11/12 escape queries (recommended in restricted SSH or CI shells)"],
+                        ["TERMREC_UPTERM_CONFIG=<path>", "Point explicitly to a custom upterm config.json"],
+                        ["TERMREC_ITERM_PROFILE=<path>", "Point explicitly to an iTerm2 DynamicProfile JSON file"],
+                        ["TERMREC_TERMINAL_APP_PROFILE=<name>", "Override macOS Terminal.app profile lookup (e.g. Pro, Basic, Homebrew)"],
+                        ["TERMREC_WT_SETTINGS=<path|none>", "Point to Windows Terminal settings.json or set to none to skip WSL host scanning"],
+                        ["TERMREC_PUTTY_SESSION=<path>", "Point explicitly to a PuTTY session file"]
+                    ]
+                },
+                callout: {
+                    kind: "pitfall",
+                    title: "Multiplexers (tmux / screen) and non-standard terminals",
+                    items: [
+                        "Inside tmux without allow-passthrough enabled, OSC 10/11 replies are swallowed by the multiplexer and termrec falls back after 35 ms. Pass --theme <name> or enable passthrough for exact colors.",
+                        "When recording public documentation on a custom personal theme, pass an explicit built-in preset (--theme minimal-dark / minimal-light) so teammates and CI reproduce identical visuals."
+                    ]
+                }
+            }
+        ]
+    },
+    {
+        slug: "font-detection-cjk",
+        group: "Themes & Styling",
+        title: "Font Detection, Ligatures & CJK",
+        subtitle: "Wide Unicode, Hangul synthesis, IME & TrueColor",
+        description: "Keep Korean Hangul, Japanese, Chinese, combining marks, box-drawing borders, and 24-bit TrueColor aligned down to the pixel across SVG, WebP, GIF89a, and .cast.",
+        related: ["theme-detection", "svg-output", "webp-output", "gif-output"],
+        sections: [
+            {
+                id: "unicode-width-engine",
+                heading: "Wide Unicode, IME Composition & Grid Alignment",
+                body: "Mixed-width terminals break in naive recorders because double-column East Asian characters (wcwidth = 2), macOS NFD decomposed Hangul Jamo, Japanese combining dakuten marks, and UTF-8 sequences split across PTY read buffers drift off the monospace grid. termrec solves this at both the VT emulator and encoder layers: raw stdin passes atomically to the PTY without splitting IME pre-edit bursts, incomplete UTF-8 sequences buffer across chunk boundaries, combining marks attach to their base cell without advancing the column cursor, and every double-width glyph anchors to an exact grid coordinate (padX + col * charW).",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "# Override font family and size explicitly while recording CJK + TrueColor output\ntermrec record cjk-dark.svg \\\n  --cols 72 --rows 10 --fps 15 \\\n  --font \"JetBrains Mono\" --font-size 14 \\\n  --theme minimal-dark \\\n  --title \"cjk & 24-bit truecolor\" \\\n  --save-cast cjk.cast\n\n# Render the same archive to light SVG, 2x WebP, and pure-up Hangul GIF89a\ntermrec render cjk.cast cjk-light.svg --theme minimal-light\ntermrec render cjk.cast cjk-dark.webp --theme minimal-dark --scale 2\ntermrec render cjk.cast cjk-dark.gif --theme minimal-dark --scale 2",
+                outputTitle: "CLI output",
+                output: "ok   recorded cjk-dark.svg   (svg, 72x10, 0.00s, 1 frames, 3.6 KB, theme=minimal-dark)\nok   rendered cjk-light.svg  (svg, 72x10, 0.00s, 1 frames, 3.6 KB, theme=minimal-light)\nok   rendered cjk-dark.webp  (webp, 72x10, 0.00s, 1 frames, 2.3 KB, theme=minimal-dark)\nok   rendered cjk-dark.gif   (gif, 72x10, 0.00s, 1 frames, 12.2 KB, theme=minimal-dark)",
+                media: {
+                    kind: "dual-image",
+                    format: "SVG",
+                    darkSrc: "/assets/docs/cjk-dark.svg",
+                    lightSrc: "/assets/docs/cjk-light.svg",
+                    downloadSrc: "/assets/docs/cjk.cast",
+                    alt: "Real termrec CJK, Hangul, box-drawing, and 24-bit TrueColor alignment sample",
+                    caption: "Actual SVG output (3.6 KB) showing ASCII, Korean Hangul, Japanese, Chinese, bold/italic/underline/strikethrough, and 24-bit RGB blocks anchored on the exact character grid."
+                }
+            },
+            {
+                id: "font-fallback-chains",
+                heading: "Font Fallback Chains & Hangul Synthesis by Format",
+                body: "Each encoder resolves fonts differently depending on whether typography is rendered by the viewer's browser or rasterized at encode time.",
+                table: {
+                    headers: ["Format", "Font Resolution Strategy", "CJK / Hangul Handling", "Ligatures"],
+                    rows: [
+                        ["SVG (.svg)", "Detected font + fallback stack (Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)", "Each wide glyph anchored at exact X coordinate; browser renders native OS CJK font", "Supported when viewer has ligature font (JetBrains Mono / Fira Code)"],
+                        ["WebP / APNG (Pillow)", "Auto-discovers Menlo, Meslo, JetBrains Mono, Fira Code, Cascadia Mono, DejaVu Sans Mono", "Dedicated CJK/Hangul TrueType fallback chain (AppleSDGothicNeo, Noto Sans CJK, Malgun Gothic)", "Monospace cell rendering with 2× supersampled AA"],
+                        ["WebP / GIF (Pure-up)", "Embedded 8×16 crisp bitmap font + geometric Unicode box-drawing", "Built-in 2-cell synthesizer for all 11,172 modern Hangul syllables + Compatibility Jamo", "Zero external font files required (works in scratch containers)"]
+                    ]
+                },
+                media: {
+                    kind: "gallery",
+                    items: [
+                        {
+                            src: "/assets/docs/cjk-dark.webp",
+                            label: "2× Lossless WebP (2.3 KB)",
+                            meta: "Pure-up VP8L + Hangul 2-cell synthesis",
+                            alt: "Real termrec CJK and TrueColor output rendered as 2x lossless WebP"
+                        },
+                        {
+                            src: "/assets/docs/cjk-dark.gif",
+                            label: "2× GIF89a (12.2 KB)",
+                            meta: "Median-Cut 255-color + Hangul bitmap",
+                            alt: "Real termrec CJK and TrueColor output rendered as 2x GIF89a"
+                        }
+                    ]
+                }
+            },
+            {
+                id: "cjk-live-cast",
+                heading: "Live CJK & TrueColor .cast Replay",
+                body: "Inspect the same cjk.cast rendered live inside @kennethanceyer/termrec-player — drag across the Korean, Japanese, and Chinese rows to verify clean UTF-8 text copying.",
+                media: {
+                    kind: "cast-player",
+                    castKey: "DOC_CJK_CAST",
+                    title: "cjk.cast — Hangul / CJK / 24-bit TrueColor",
+                    downloadSrc: "/assets/docs/cjk.cast",
+                    caption: "Interactive replay of cjk.cast with 2-column Hangul/CJK grid alignment and full SGR attribute preservation."
+                },
+                callout: {
+                    kind: "pitfall",
+                    title: "Preventing mojibake or half-erased wide characters",
+                    items: [
+                        "Verify your shell runs under a UTF-8 locale (LANG=en_US.UTF-8, ko_KR.UTF-8, or C.UTF-8). Non-UTF-8 locales cause readline to emit single-column backspaces for double-width characters.",
+                        "For Nerd Font powerline prompts in raster WebP, install a Nerd Font (e.g. MesloLGS NF or JetBrainsMono NF) and pass --font \"JetBrainsMono Nerd Font\"."
+                    ]
+                }
+            }
+        ]
+    },
+    {
+        slug: "custom-themes-chrome",
+        group: "Themes & Styling",
+        title: "Custom Themes & Chrome Styling",
+        subtitle: "9 built-in themes, macOS/Windows/minimal chrome, padding",
+        description: "Choose from 9 curated built-in color palettes and customize window bars (minimal, macos, windows, none), titles, inner padding, and optional drop shadows across SVG, WebP, and APNG.",
+        related: ["theme-detection", "svg-output", "github-readme", "cli-reference"],
+        sections: [
+            {
+                id: "builtin-palettes",
+                heading: "All 9 Built-In Color Presets",
+                body: "Run termrec themes to inspect every built-in palette. Pass any preset name via --theme <name> (plus shorthand aliases dark, light, dusk, paper, tokyonight) during record, render, or edit.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "termrec themes",
+                outputTitle: "CLI output",
+                output: "termrec themes\n────────────────────────────────────────────────────\n  uplight-dark     #0A0C10 / #F2F5FA\n  uplight-light    #FFFFFF / #0E131B\n  uplight-dusk     #11141B / #F3F6FC\n  uplight-paper    #FAF8F5 / #131820\n  minimal-dark     #000000 / #ffffff\n  minimal-light    #ffffff / #101216\n  nord             #2e3440 / #d8dee9\n  dracula          #282a36 / #f8f8f2\n  tokyo-night      #1a1b26 / #c0caf5",
+                table: {
+                    headers: ["Preset Name", "Background / Foreground", "Recommended Surface"],
+                    rows: [
+                        ["minimal-dark (dark)", "#000000 / #ffffff", "Pure monochrome dark docs & GitHub dark mode"],
+                        ["minimal-light (light)", "#ffffff / #101216", "Pure monochrome light docs & GitHub light mode"],
+                        ["uplight-dark", "#0A0C10 / #F2F5FA", "High-contrast dark surface with calibrated ANSI palette"],
+                        ["uplight-light", "#FFFFFF / #0E131B", "Crisp daylight documentation surface"],
+                        ["uplight-dusk (dusk)", "#11141B / #F3F6FC", "Soft charcoal slate dark theme"],
+                        ["uplight-paper (paper)", "#FAF8F5 / #131820", "Warm editorial paper background"],
+                        ["nord", "#2e3440 / #d8dee9", "Cool arctic slate low-glare palette"],
+                        ["dracula", "#282a36 / #f8f8f2", "Vivid high-saturation syntax theme"],
+                        ["tokyo-night", "#1a1b26 / #c0caf5", "Deep indigo modern terminal palette"]
+                    ]
+                }
+            },
+            {
+                id: "window-chrome-gallery",
+                heading: "Window Bars, Titles, Padding & Shadow",
+                body: "Style the outer frame cleanly with --window-bar <minimal|macos|windows|none>, --title <text>, --padding <0..96>, --no-chrome, and optional --shadow. Below are four real SVGs rendered from the exact same .cast archive using four different theme + window-bar combinations.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "# macOS traffic-light bar + Tokyo Night\ntermrec render cjk.cast chrome-macos-tokyo.svg \\\n  --theme tokyo-night --window-bar macos --title \"deploy.sh — zsh\" --padding 20\n\n# Windows caption buttons + Nord\ntermrec render cjk.cast chrome-windows-nord.svg \\\n  --theme nord --window-bar windows --title \"termrec — PowerShell\" --padding 20\n\n# Minimal monochrome bar + Dracula\ntermrec render cjk.cast chrome-minimal-dracula.svg \\\n  --theme dracula --window-bar minimal --title \"dracula — minimal\" --padding 20\n\n# Frameless canvas (--window-bar none / --no-chrome) + Uplight Paper\ntermrec render cjk.cast chrome-none-paper.svg \\\n  --theme uplight-paper --window-bar none --padding 16",
+                outputTitle: "CLI output",
+                output: "ok   rendered chrome-macos-tokyo.svg      (svg, 72x10, 0.00s, 1 frames, 3.5 KB, theme=tokyo-night)\nok   rendered chrome-windows-nord.svg     (svg, 72x10, 0.00s, 1 frames, 3.8 KB, theme=nord)\nok   rendered chrome-minimal-dracula.svg  (svg, 72x10, 0.00s, 1 frames, 3.6 KB, theme=dracula)\nok   rendered chrome-none-paper.svg       (svg, 72x10, 0.00s, 1 frames, 3.1 KB, theme=uplight-paper)",
+                media: {
+                    kind: "gallery",
+                    items: [
+                        {
+                            src: "/assets/docs/chrome-macos-tokyo.svg",
+                            label: "tokyo-night · --window-bar macos",
+                            meta: "3.5 KB SVG · macOS traffic lights",
+                            alt: "termrec output with Tokyo Night theme and macOS window bar"
+                        },
+                        {
+                            src: "/assets/docs/chrome-windows-nord.svg",
+                            label: "nord · --window-bar windows",
+                            meta: "3.8 KB SVG · Windows caption controls",
+                            alt: "termrec output with Nord theme and Windows window bar"
+                        },
+                        {
+                            src: "/assets/docs/chrome-minimal-dracula.svg",
+                            label: "dracula · --window-bar minimal",
+                            meta: "3.6 KB SVG · Minimal monochrome dots",
+                            alt: "termrec output with Dracula theme and minimal window bar"
+                        },
+                        {
+                            src: "/assets/docs/chrome-none-paper.svg",
+                            label: "uplight-paper · --window-bar none",
+                            meta: "3.1 KB SVG · Frameless canvas (--no-chrome)",
+                            alt: "termrec output with Uplight Paper theme and no window bar"
+                        }
+                    ]
+                }
+            },
+            {
+                id: "chrome-pitfalls",
+                heading: "Styling Guidelines for Clean Embeds",
+                body: "Keep visual noise low when embedding terminal demos inside documentation sites.",
+                callout: {
+                    kind: "tip",
+                    title: "Matching your host surface",
+                    items: [
+                        "Use --window-bar minimal (default) or --window-bar none (--no-chrome) when embedding inside a card that already has its own border or header bar.",
+                        "Reserve --shadow for standalone social cards or slide decks; omit --shadow inside flat monochrome documentation layouts so edges stay razor-clean."
+                    ]
+                }
+            }
+        ]
+    },
+    {
+        slug: "github-readme",
+        group: "Themes & Styling",
+        title: "GitHub README Dual-Theme Embedding",
+        subtitle: "Automatic light & dark switching on GitHub",
+        description: "Record once to a lossless .cast archive and ship matched dark and light animations that switch seamlessly with GitHub's color scheme using <picture> or URL fragments.",
+        related: ["svg-output", "webp-output", "custom-themes-chrome", "ci-automated-demos"],
+        sections: [
+            {
+                id: "record-once-dual",
+                heading: "Step 1 — Record Once, Render Matched Dark & Light Pairs",
+                body: "Never record a demo twice just to support light and dark README themes. Save a single .cast source archive during capture and render both minimal-dark and minimal-light variants from it so both animations stay synchronized to the exact millisecond.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: "# Record once and keep the lossless .cast source\ntermrec record docs/assets/demo_dark.svg \\\n  --theme minimal-dark \\\n  --cols 74 --rows 16 --fps 12 \\\n  --save-cast docs/assets/demo.cast\n\n# Render the identical light theme variant from the same archive\ntermrec render docs/assets/demo.cast docs/assets/demo_light.svg \\\n  --theme minimal-light --fps 12",
+                outputTitle: "CLI output",
+                output: "ok   recorded docs/assets/demo_dark.svg   (svg, 74x16, 2.26s, 17 frames, 10.6 KB, theme=minimal-dark)\nok   rendered docs/assets/demo_light.svg  (svg, 74x16, 2.26s, 17 frames, 10.6 KB, theme=minimal-light)",
+                media: {
+                    kind: "dual-image",
+                    format: "SVG",
+                    darkSrc: "/assets/docs/quickstart-dark.svg",
+                    lightSrc: "/assets/docs/quickstart-light.svg",
+                    downloadSrc: "/assets/docs/quickstart.cast",
+                    alt: "Matched dark and light SVG pair rendered from the same quickstart.cast archive",
+                    caption: "Synchronized minimal-dark (10.6 KB) and minimal-light (10.6 KB) pair from the same .cast. Switch Auto / Dark / Light above to simulate GitHub theme switching."
+                }
+            },
+            {
+                id: "github-picture-embed",
+                heading: "Step 2 — Embed with <picture> or GitHub Hash Fragments",
+                body: "GitHub Markdown supports both the standard HTML <picture> prefers-color-scheme syntax (recommended because it also works on npmjs.com, GitHub Pages, and local Markdown previewers) and GitHub's #gh-dark-mode-only / #gh-light-mode-only fragments. Because termrec SVGs use pure CSS @keyframes with zero JavaScript, they animate natively inside standard <img> tags.",
+                codeTitle: "README.md (Recommended <picture> syntax)",
+                codeLang: "html",
+                code: "<p align=\"center\">\n  <picture>\n    <source media=\"(prefers-color-scheme: dark)\" srcset=\"./docs/assets/demo_dark.svg\" />\n    <source media=\"(prefers-color-scheme: light)\" srcset=\"./docs/assets/demo_light.svg\" />\n    <img alt=\"termrec CLI demo\" src=\"./docs/assets/demo_light.svg\" width=\"720\" />\n  </picture>\n</p>"
+            },
+            {
+                id: "github-fragment-syntax",
+                heading: "Alternative — GitHub URL Fragment Selectors",
+                body: "If your Markdown pipeline strips <picture> tags, GitHub's native URL fragments provide identical automatic switching on github.com.",
+                codeTitle: "README.md (GitHub fragments)",
+                codeLang: "markdown",
+                code: "<p align=\"center\">\n  <img src=\"./docs/assets/demo_dark.svg#gh-dark-mode-only\" width=\"720\" alt=\"CLI demo\" />\n  <img src=\"./docs/assets/demo_light.svg#gh-light-mode-only\" width=\"720\" alt=\"CLI demo\" />\n</p>"
+            },
+            {
+                id: "github-format-choice",
+                heading: "Choosing SVG vs WebP vs GIF for Repositories",
+                body: "Pick the asset format that best matches your repository size budget and demo complexity.",
+                table: {
+                    headers: ["Scenario", "Recommended Format", "Why"],
+                    rows: [
+                        ["Short CLI installs & command walkthroughs", "Pure-CSS SVG (.svg)", "Infinite vector clarity, ~10 KB size, crisp on 4K & mobile"],
+                        ["Dense full-screen TUIs, split panes, CJK tables", "2× Lossless WebP (.webp)", "Zero font-substitution surprises, 7–15 KB HiDPI, smooth GPU decode"],
+                        ["Cross-posting to legacy forums or email newsletters", "GIF89a (.gif)", "Plays everywhere including older clients without WebP animation support"]
+                    ]
+                },
+                callout: {
+                    kind: "pitfall",
+                    title: "GitHub Camo image proxy & repository bloat",
+                    items: [
+                        "GitHub proxies README images through Camo with a ~5 MB–10 MB limit and caches aggressively. Keep animated demos compact with --fps 12–15 and --max-idle 1.5.",
+                        "Commit the tiny .cast source (~2–5 KB) alongside your generated .svg/.webp so future contributors can re-render updated themes cleanly without leaving stale binary assets."
+                    ]
+                }
+            }
+        ]
+    }
+]

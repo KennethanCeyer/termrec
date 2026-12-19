@@ -246,7 +246,7 @@ export func HomePage({ navigate, theme }) {
                         <span>Player Guide</span>
                         <i className="ri-arrow-right-line" aria-hidden="true" />
                     </a>
-                    <a href="/docs/output-formats" className="btn-secondary" onClick={(e) => go(e, "/docs/output-formats")}>
+                    <a href="/docs/svg-output" className="btn-secondary" onClick={(e) => go(e, "/docs/svg-output")}>
                         <span>Output Formats</span>
                         <i className="ri-arrow-right-line" aria-hidden="true" />
                     </a>

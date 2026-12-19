@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 752 364" width="752" height="364" role="img" aria-label="split-view — h:0.48(0,v:0.5(1,2))">
+<style>
+text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; fill: #ffffff; white-space: pre; }
+.b { font-weight: 600; } .d { opacity: 0.58; } .i { font-style: italic; } .u { text-decoration: underline; } .s { text-decoration: line-through; }
+.fr { opacity: 0; }
+@keyframes k0 { 0%, 9.158% { opacity: 1; } 9.159%, 100% { opacity: 0; } }
+#f0 { animation: k0 2.413s linear infinite; }
+@keyframes k1 { 0%, 9.158% { opacity: 0; } 9.159%, 12.597% { opacity: 1; } 12.598%, 100% { opacity: 0; } }
+#f1 { animation: k1 2.413s linear infinite; }
+@keyframes k2 { 0%, 12.597% { opacity: 0; } 12.598%, 21.135% { opacity: 1; } 21.136%, 100% { opacity: 0; } }
+#f2 { animation: k2 2.413s linear infinite; }
+@keyframes k3 { 0%, 21.135% { opacity: 0; } 21.136%, 25.403% { opacity: 1; } 25.404%, 100% { opacity: 0; } }
+#f3 { animation: k3 2.413s linear infinite; }
+@keyframes k4 { 0%, 25.403% { opacity: 0; } 25.404%, 100% { opacity: 1; } }
+#f4 { animation: k4 2.413s linear infinite; }
+</style>
+<defs>
+<g id="r0"><text x="22.0" y="14.0" class="d">─</text><text x="30.4" y="14.0" class="b"> Server </text><text x="97.9" y="14.0" class="d">───────────────────────────────│─</text><text x="376.0" y="14.0" class="b"> Client </text><text x="443.4" y="14.0" class="d">──────────────────────────────────</text></g>
+<g id="r1"><text x="359.1" y="14.0" class="d">│</text></g>
+<g id="r2"><text x="359.1" y="14.0" class="d">├───────────────────────────────────────────</text></g>
+<g id="r3"><text x="359.1" y="14.0" class="d">│─</text><text x="376.0" y="14.0" class="b"> Monitor </text><text x="451.8" y="14.0" class="d">─────────────────────────────────</text></g>
+<g id="r4"><text x="359.1" y="14.0" class="d">│</text><text x="367.5" y="14.0">cpu 1.2%  rss 4.6 MB</text></g>
+<g id="r5"><text x="22.0" y="14.0" fill="#A6E89F" class="b">listening</text><text x="97.9" y="14.0"> 127.0.0.1:8080                </text><text x="359.1" y="14.0" class="d">│</text><text x="367.5" y="14.0">$ curl -s :8080/health</text></g>
+<g id="r6"><text x="359.1" y="14.0" class="d">│</text><text x="367.5" y="14.0">p50 0.4ms p99 1.1ms</text></g>
+<g id="r7"><text x="22.0" y="14.0">GET  /health  </text><text x="140.0" y="14.0" fill="#A6E89F">200</text><text x="165.3" y="14.0">  0.3ms                </text><text x="359.1" y="14.0" class="d">│</text><text x="367.5" y="14.0" fill="#7FE5F2">{&quot;ok&quot;:true,&quot;fps&quot;:30}</text></g>
+</defs>
+<rect x="0.5" y="0.5" width="751" height="363" rx="10" fill="#000000" stroke="#262626" stroke-width="1"/>
+<path d="M 1 10.5 Q 1 1 10.5 1 L 741 1 Q 751 1 751 10.5 L 751 38 L 1 38 Z" fill="#111111"/>
+<line x1="1" y1="38" x2="751" y2="38" stroke="#262626" stroke-width="1"/>
+<circle cx="20" cy="19" r="4.5" fill="#ffffff" opacity="0.22"/>
+<circle cx="35" cy="19" r="4.5" fill="#ffffff" opacity="0.22"/>
+<circle cx="50" cy="19" r="4.5" fill="#ffffff" opacity="0.22"/>
+<text x="376" y="23" text-anchor="middle" opacity="0.62" font-size="12">split-view — h:0.48(0,v:0.5(1,2))</text>
+<g id="f0" class="fr">
+<use href="#r0" y="56.0"/>
+<text x="22.0" y="90.7" fill="#A6E89F" class="b">listening</text><text x="97.9" y="90.7"> 127.0.0.1:8080                </text><text x="359.1" y="90.7" class="d">│</text>
+<use href="#r1" y="97.4"/>
+<use href="#r1" y="118.2"/>
+<use href="#r1" y="138.9"/>
+<use href="#r1" y="159.6"/>
+<use href="#r1" y="180.3"/>
+<use href="#r2" y="201.0"/>
+<use href="#r3" y="221.8"/>
+<use href="#r4" y="242.5"/>
+<use href="#r1" y="263.2"/>
+<use href="#r1" y="283.9"/>
+<use href="#r1" y="304.6"/>
+<use href="#r1" y="325.4"/>
+</g>
+<g id="f1" class="fr">
+<use href="#r0" y="56.0"/>
+<use href="#r5" y="76.7"/>
+<use href="#r1" y="97.4"/>
+<use href="#r1" y="118.2"/>
+<use href="#r1" y="138.9"/>
+<use href="#r1" y="159.6"/>
+<use href="#r1" y="180.3"/>
+<use href="#r2" y="201.0"/>
+<use href="#r3" y="221.8"/>
+<use href="#r4" y="242.5"/>
+<use href="#r1" y="263.2"/>
+<use href="#r1" y="283.9"/>
+<use href="#r1" y="304.6"/>
+<use href="#r1" y="325.4"/>
+</g>
+<g id="f2" class="fr">
+<use href="#r0" y="56.0"/>
+<use href="#r5" y="76.7"/>
+<text x="22.0" y="111.4">GET  /health  </text><text x="140.0" y="111.4" fill="#A6E89F">200</text><text x="165.3" y="111.4">  0.3ms                </text><text x="359.1" y="111.4" class="d">│</text>
+<use href="#r1" y="118.2"/>
+<use href="#r1" y="138.9"/>
+<use href="#r1" y="159.6"/>
+<use href="#r1" y="180.3"/>
+<use href="#r2" y="201.0"/>
+<use href="#r3" y="221.8"/>
+<use href="#r4" y="242.5"/>
+<use href="#r6" y="263.2"/>
+<use href="#r1" y="283.9"/>
+<use href="#r1" y="304.6"/>
+<use href="#r1" y="325.4"/>
+</g>
+<g id="f3" class="fr">
+<use href="#r0" y="56.0"/>
+<use href="#r5" y="76.7"/>
+<use href="#r7" y="97.4"/>
+<use href="#r1" y="118.2"/>
+<use href="#r1" y="138.9"/>
+<use href="#r1" y="159.6"/>
+<use href="#r1" y="180.3"/>
+<use href="#r2" y="201.0"/>
+<use href="#r3" y="221.8"/>
+<use href="#r4" y="242.5"/>
+<use href="#r6" y="263.2"/>
+<use href="#r1" y="283.9"/>
+<use href="#r1" y="304.6"/>
+<use href="#r1" y="325.4"/>
+</g>
+<g id="f4" class="fr">
+<use href="#r0" y="56.0"/>
+<use href="#r5" y="76.7"/>
+<use href="#r7" y="97.4"/>
+<text x="22.0" y="132.2">POST /render  </text><text x="140.0" y="132.2" fill="#A6E89F">201</text><text x="165.3" y="132.2">  4.2ms                </text><text x="359.1" y="132.2" class="d">│</text>
+<use href="#r1" y="138.9"/>
+<use href="#r1" y="159.6"/>
+<use href="#r1" y="180.3"/>
+<use href="#r2" y="201.0"/>
+<use href="#r3" y="221.8"/>
+<use href="#r4" y="242.5"/>
+<use href="#r6" y="263.2"/>
+<use href="#r1" y="283.9"/>
+<use href="#r1" y="304.6"/>
+<use href="#r1" y="325.4"/>
+</g>
+</svg>

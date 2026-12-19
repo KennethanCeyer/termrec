@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 647 277" width="647" height="277" role="img" aria-label="termrec — PowerShell">
+<style>
+text { font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace; font-size: 14px; fill: #d8dee9; white-space: pre; }
+.b { font-weight: 600; } .d { opacity: 0.58; } .i { font-style: italic; } .u { text-decoration: underline; } .s { text-decoration: line-through; }
+</style>
+<rect x="0.5" y="0.5" width="646" height="276" rx="10" fill="#2e3440" stroke="#434c5e" stroke-width="1"/>
+<path d="M 1 10.5 Q 1 1 10.5 1 L 636 1 Q 646 1 646 10.5 L 646 38 L 1 38 Z" fill="#242933"/>
+<line x1="1" y1="38" x2="646" y2="38" stroke="#434c5e" stroke-width="1"/>
+<line x1="579" y1="21" x2="587" y2="21" stroke="#d8dee9" stroke-width="1.2" opacity="0.55"/>
+<rect x="601" y="15" width="8" height="8" fill="none" stroke="#d8dee9" stroke-width="1.2" opacity="0.55"/>
+<line x1="623" y1="15" x2="631" y2="23" stroke="#d8dee9" stroke-width="1.2" opacity="0.55"/>
+<line x1="623" y1="23" x2="631" y2="15" stroke="#d8dee9" stroke-width="1.2" opacity="0.55"/>
+<text x="323" y="23" text-anchor="middle" opacity="0.62" font-size="12">termrec — PowerShell</text>
+<g id="f0">
+<text x="20.0" y="68.0" class="b">Locale      Sample Text            Width   Style</text>
+<text x="20.0" y="88.7">─────────────────────────────────────────────────────────────</text>
+<text x="20.0" y="109.4">English     termrec v0.2.0         1 col   </text><text x="382.4" y="109.4" class="b">bold</text><text x="416.1" y="109.4"> </text><text x="424.5" y="109.4" class="i">italic</text><text x="475.1" y="109.4"> </text><text x="483.5" y="109.4" class="u">underline</text>
+<text x="20.0" y="130.2">Korean      </text><text x="121.1" y="130.2">한</text><text x="138.0" y="130.2">글</text><text x="154.8" y="130.2"> </text><text x="163.3" y="130.2">터</text><text x="180.1" y="130.2">미</text><text x="197.0" y="130.2">널</text><text x="213.8" y="130.2"> </text><text x="222.3" y="130.2">녹</text><text x="239.1" y="130.2">화</text><text x="256.0" y="130.2">        2 col   </text><text x="390.8" y="130.2" fill="#a3be8c">exact grid anchor</text>
+<text x="20.0" y="150.9">Japanese    </text><text x="121.1" y="150.9">日</text><text x="138.0" y="150.9">本</text><text x="154.8" y="150.9">語</text><text x="171.7" y="150.9">タ</text><text x="188.6" y="150.9">ー</text><text x="205.4" y="150.9">ミ</text><text x="222.3" y="150.9">ナ</text><text x="239.1" y="150.9">ル</text><text x="256.0" y="150.9">録</text><text x="272.8" y="150.9">画</text><text x="289.7" y="150.9">     2 col   </text><text x="399.3" y="150.9" fill="#88c0d0">UTF-8 wide cluster</text>
+<text x="20.0" y="171.6">Chinese     </text><text x="121.1" y="171.6">终</text><text x="138.0" y="171.6">端</text><text x="154.8" y="171.6">会</text><text x="171.7" y="171.6">话</text><text x="188.6" y="171.6">矢</text><text x="205.4" y="171.6">量</text><text x="222.3" y="171.6">录</text><text x="239.1" y="171.6">制</text><text x="256.0" y="171.6">        2 col   </text><text x="390.8" y="171.6" fill="#ebcb8b">zero drift</text>
+<text x="20.0" y="192.3">TrueColor   </text><text x="121.1" y="192.3" fill="#ef4444">██</text><text x="138.0" y="192.3" fill="#f59e0b">██</text><text x="154.8" y="192.3" fill="#22c55e">██</text><text x="171.7" y="192.3" fill="#3b82f6">██</text><text x="188.6" y="192.3" fill="#a855f7">██</text><text x="205.4" y="192.3" fill="#ec4899">██</text><text x="222.3" y="192.3">  24-bit  </text><text x="306.6" y="192.3" class="s">strikethrough</text><text x="416.1" y="192.3"> </text><text x="424.5" y="192.3" class="d">dim</text>
+<rect x="20.0" y="201.0" width="8.4" height="16.7" fill="#d8dee9" opacity="0.78"/>
+</g>
+</svg>

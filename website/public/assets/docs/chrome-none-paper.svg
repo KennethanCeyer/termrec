@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 639 231" width="639" height="231" role="img" aria-label="cjk &amp; 24-bit truecolor">
+<style>
+text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; fill: #131820; white-space: pre; }
+.b { font-weight: 600; } .d { opacity: 0.58; } .i { font-style: italic; } .u { text-decoration: underline; } .s { text-decoration: line-through; }
+</style>
+<rect x="0.5" y="0.5" width="638" height="230" rx="10" fill="#FAF8F5" stroke="#DFDBD2" stroke-width="1"/>
+<g id="f0">
+<text x="16.0" y="26.0" class="b">Locale      Sample Text            Width   Style</text>
+<text x="16.0" y="46.7">─────────────────────────────────────────────────────────────</text>
+<text x="16.0" y="67.4">English     termrec v0.2.0         1 col   </text><text x="378.4" y="67.4" class="b">bold</text><text x="412.1" y="67.4"> </text><text x="420.5" y="67.4" class="i">italic</text><text x="471.1" y="67.4"> </text><text x="479.5" y="67.4" class="u">underline</text>
+<text x="16.0" y="88.2">Korean      </text><text x="117.1" y="88.2">한</text><text x="134.0" y="88.2">글</text><text x="150.8" y="88.2"> </text><text x="159.3" y="88.2">터</text><text x="176.1" y="88.2">미</text><text x="193.0" y="88.2">널</text><text x="209.8" y="88.2"> </text><text x="218.3" y="88.2">녹</text><text x="235.1" y="88.2">화</text><text x="252.0" y="88.2">        2 col   </text><text x="386.8" y="88.2" fill="#1C703B">exact grid anchor</text>
+<text x="16.0" y="108.9">Japanese    </text><text x="117.1" y="108.9">日</text><text x="134.0" y="108.9">本</text><text x="150.8" y="108.9">語</text><text x="167.7" y="108.9">タ</text><text x="184.6" y="108.9">ー</text><text x="201.4" y="108.9">ミ</text><text x="218.3" y="108.9">ナ</text><text x="235.1" y="108.9">ル</text><text x="252.0" y="108.9">録</text><text x="268.8" y="108.9">画</text><text x="285.7" y="108.9">     2 col   </text><text x="395.3" y="108.9" fill="#076C84">UTF-8 wide cluster</text>
+<text x="16.0" y="129.6">Chinese     </text><text x="117.1" y="129.6">终</text><text x="134.0" y="129.6">端</text><text x="150.8" y="129.6">会</text><text x="167.7" y="129.6">话</text><text x="184.6" y="129.6">矢</text><text x="201.4" y="129.6">量</text><text x="218.3" y="129.6">录</text><text x="235.1" y="129.6">制</text><text x="252.0" y="129.6">        2 col   </text><text x="386.8" y="129.6" fill="#945906">zero drift</text>
+<text x="16.0" y="150.3">TrueColor   </text><text x="117.1" y="150.3" fill="#ef4444">██</text><text x="134.0" y="150.3" fill="#f59e0b">██</text><text x="150.8" y="150.3" fill="#22c55e">██</text><text x="167.7" y="150.3" fill="#3b82f6">██</text><text x="184.6" y="150.3" fill="#a855f7">██</text><text x="201.4" y="150.3" fill="#ec4899">██</text><text x="218.3" y="150.3">  24-bit  </text><text x="302.6" y="150.3" class="s">strikethrough</text><text x="412.1" y="150.3"> </text><text x="420.5" y="150.3" class="d">dim</text>
+<rect x="16.0" y="159.0" width="8.4" height="16.7" fill="#1760C6" opacity="0.78"/>
+</g>
+</svg>

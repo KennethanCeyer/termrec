@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 668 323" width="668" height="323" role="img" aria-label="ci-demo.tape">
+<style>
+text { font-family: Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; fill: #ffffff; white-space: pre; }
+.b { font-weight: 600; } .d { opacity: 0.58; } .i { font-style: italic; } .u { text-decoration: underline; } .s { text-decoration: line-through; }
+.fr { opacity: 0; }
+@keyframes k0 { 0%, 4.404% { opacity: 1; } 4.405%, 100% { opacity: 0; } }
+#f0 { animation: k0 3.859s linear infinite; }
+@keyframes k1 { 0%, 4.404% { opacity: 0; } 4.405%, 7.358% { opacity: 1; } 7.359%, 100% { opacity: 0; } }
+#f1 { animation: k1 3.859s linear infinite; }
+@keyframes k2 { 0%, 7.358% { opacity: 0; } 7.359%, 9.794% { opacity: 1; } 9.795%, 100% { opacity: 0; } }
+#f2 { animation: k2 3.859s linear infinite; }
+@keyframes k3 { 0%, 9.794% { opacity: 0; } 9.795%, 12.230% { opacity: 1; } 12.231%, 100% { opacity: 0; } }
+#f3 { animation: k3 3.859s linear infinite; }
+@keyframes k4 { 0%, 12.230% { opacity: 0; } 12.231%, 14.666% { opacity: 1; } 14.667%, 100% { opacity: 0; } }
+#f4 { animation: k4 3.859s linear infinite; }
+@keyframes k5 { 0%, 14.666% { opacity: 0; } 14.667%, 17.102% { opacity: 1; } 17.103%, 100% { opacity: 0; } }
+#f5 { animation: k5 3.859s linear infinite; }
+@keyframes k6 { 0%, 17.102% { opacity: 0; } 17.103%, 19.538% { opacity: 1; } 19.539%, 100% { opacity: 0; } }
+#f6 { animation: k6 3.859s linear infinite; }
+@keyframes k7 { 0%, 19.538% { opacity: 0; } 19.539%, 21.974% { opacity: 1; } 21.975%, 100% { opacity: 0; } }
+#f7 { animation: k7 3.859s linear infinite; }
+@keyframes k8 { 0%, 21.974% { opacity: 0; } 21.975%, 36.304% { opacity: 1; } 36.305%, 100% { opacity: 0; } }
+#f8 { animation: k8 3.859s linear infinite; }
+@keyframes k9 { 0%, 36.304% { opacity: 0; } 36.305%, 38.740% { opacity: 1; } 38.741%, 100% { opacity: 0; } }
+#f9 { animation: k9 3.859s linear infinite; }
+@keyframes k10 { 0%, 38.740% { opacity: 0; } 38.741%, 41.175% { opacity: 1; } 41.176%, 100% { opacity: 0; } }
+#f10 { animation: k10 3.859s linear infinite; }
+@keyframes k11 { 0%, 41.175% { opacity: 0; } 41.176%, 43.611% { opacity: 1; } 43.612%, 100% { opacity: 0; } }
+#f11 { animation: k11 3.859s linear infinite; }
+@keyframes k12 { 0%, 43.611% { opacity: 0; } 43.612%, 46.047% { opacity: 1; } 46.048%, 100% { opacity: 0; } }
+#f12 { animation: k12 3.859s linear infinite; }
+@keyframes k13 { 0%, 46.047% { opacity: 0; } 46.048%, 48.483% { opacity: 1; } 48.484%, 100% { opacity: 0; } }
+#f13 { animation: k13 3.859s linear infinite; }
+@keyframes k14 { 0%, 48.483% { opacity: 0; } 48.484%, 50.919% { opacity: 1; } 50.920%, 100% { opacity: 0; } }
+#f14 { animation: k14 3.859s linear infinite; }
+@keyframes k15 { 0%, 50.919% { opacity: 0; } 50.920%, 53.355% { opacity: 1; } 53.356%, 100% { opacity: 0; } }
+#f15 { animation: k15 3.859s linear infinite; }
+@keyframes k16 { 0%, 53.355% { opacity: 0; } 53.356%, 100% { opacity: 1; } }
+#f16 { animation: k16 3.859s linear infinite; }
+</style>
+<defs>
+<g id="r0"><text x="22.0" y="14.0">$</text></g>
+<g id="r1"><text x="22.0" y="14.0">$termrec version</text></g>
+<g id="r2"><text x="22.0" y="14.0">termrec 0.2.0</text></g>
+<g id="r3"><text x="22.0" y="14.0">$ termrec detect</text></g>
+</defs>
+<rect x="0.5" y="0.5" width="667" height="322" rx="10" fill="#000000" stroke="#262626" stroke-width="1"/>
+<path d="M 1 10.5 Q 1 1 10.5 1 L 657 1 Q 667 1 667 10.5 L 667 38 L 1 38 Z" fill="#111111"/>
+<line x1="1" y1="38" x2="667" y2="38" stroke="#262626" stroke-width="1"/>
+<circle cx="20" cy="19" r="4.5" fill="#ffffff" opacity="0.22"/>
+<circle cx="35" cy="19" r="4.5" fill="#ffffff" opacity="0.22"/>
+<circle cx="50" cy="19" r="4.5" fill="#ffffff" opacity="0.22"/>
+<text x="334" y="23" text-anchor="middle" opacity="0.62" font-size="12">ci-demo.tape</text>
+<g id="f0" class="fr">
+<use href="#r0" y="56.0"/>
+<rect x="30.4" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f1" class="fr">
+<text x="22.0" y="70.0">$te</text>
+<rect x="47.3" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f2" class="fr">
+<text x="22.0" y="70.0">$term</text>
+<rect x="64.1" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f3" class="fr">
+<text x="22.0" y="70.0">$termre</text>
+<rect x="81.0" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f4" class="fr">
+<text x="22.0" y="70.0">$termrec</text>
+<rect x="97.9" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f5" class="fr">
+<text x="22.0" y="70.0">$termrec ve</text>
+<rect x="114.7" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f6" class="fr">
+<text x="22.0" y="70.0">$termrec vers</text>
+<rect x="131.6" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f7" class="fr">
+<text x="22.0" y="70.0">$termrec versio</text>
+<rect x="148.4" y="58.0" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f8" class="fr">
+<use href="#r1" y="56.0"/>
+<use href="#r2" y="76.7"/>
+<use href="#r0" y="97.4"/>
+<rect x="38.9" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f9" class="fr">
+<use href="#r1" y="56.0"/>
+<use href="#r2" y="76.7"/>
+<text x="22.0" y="111.4">$ te</text>
+<rect x="55.7" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f10" class="fr">
+<use href="#r1" y="56.0"/>
+<use href="#r2" y="76.7"/>
+<text x="22.0" y="111.4">$ term</text>
+<rect x="72.6" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f11" class="fr">
+<use href="#r1" y="56.0"/>
+<use href="#r2" y="76.7"/>
+<text x="22.0" y="111.4">$ termre</text>
+<rect x="89.4" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f12" class="fr">
+<use href="#r1" y="56.0"/>
+<use href="#r2" y="76.7"/>
+<text x="22.0" y="111.4">$ termrec</text>
+<rect x="106.3" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f13" class="fr">
+<use href="#r1" y="56.0"/>
+<use href="#r2" y="76.7"/>
+<text x="22.0" y="111.4">$ termrec de</text>
+<rect x="123.1" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f14" class="fr">
+<use href="#r1" y="56.0"/>
+<use href="#r2" y="76.7"/>
+<text x="22.0" y="111.4">$ termrec dete</text>
+<rect x="140.0" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f15" class="fr">
+<use href="#r1" y="56.0"/>
+<use href="#r2" y="76.7"/>
+<use href="#r3" y="97.4"/>
+<rect x="156.8" y="99.4" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+<g id="f16" class="fr">
+<use href="#r1" y="56.0"/>
+<use href="#r2" y="76.7"/>
+<use href="#r3" y="97.4"/>
+<text x="22.0" y="132.2" class="b">termrec detect</text>
+<text x="22.0" y="152.9" fill="#768092">────────────────────────────────────────────────────</text>
+<text x="38.9" y="173.6" class="d">source </text><text x="97.9" y="173.6">  builtin</text>
+<text x="38.9" y="194.3" class="d">theme  </text><text x="97.9" y="194.3">  minimal-dark</text>
+<text x="38.9" y="215.0" class="d">bg / fg</text><text x="97.9" y="215.0">  #000000 / #ffffff  (cursor #ffffff)</text>
+<text x="38.9" y="235.8" class="d">font   </text><text x="97.9" y="235.8">  Roboto Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, mon</text>
+<text x="22.0" y="256.5">ospace 14px</text>
+<text x="38.9" y="277.2" class="d">size   </text><text x="97.9" y="277.2">  74x12</text>
+<use href="#r0" y="283.9"/>
+<rect x="38.9" y="285.9" width="8.4" height="16.7" fill="#ffffff" opacity="0.78"/>
+</g>
+</svg>

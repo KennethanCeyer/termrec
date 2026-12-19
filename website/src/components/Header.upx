@@ -22,7 +22,7 @@ export func Header({ route, navigate, theme, toggleTheme }) {
         ]}
         docsChapters={DOC_CHAPTERS}
         docsGroups={DOC_GROUPS}
-        defaultDocSlug="interactive-recording"
+        defaultDocSlug="quick-start"
         route={route}
         navigate={navigate}
         theme={theme}

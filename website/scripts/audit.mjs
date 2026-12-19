@@ -264,12 +264,12 @@ async function auditCliFlags() {
       for (const line of joined.split("\n")) {
         const trimmed = line.trim();
         if (!trimmed || trimmed.startsWith("#")) continue;
-        const cmdMatch = trimmed.match(/\btermrec\s+(?:record|rec|render|detect|themes|inspect|upgrade|help|version)\b(.*)$/);
+        const cmdMatch = trimmed.match(/\btermrec\s+(?:record|rec|render|edit|mark|detect|themes|inspect|completion|upgrade|help|version)\b(.*)$/);
         if (!cmdMatch) continue;
         checkedCmds++;
         const rest = cmdMatch[1];
-        // Strip quoted strings before scanning flags
-        const unquoted = rest.replace(/"[^"]*"|'[^']*'/g, " ");
+        // Strip quoted strings and stop at shell pipeline/redirect/chain operators before scanning flags
+        const unquoted = rest.replace(/"[^"]*"|'[^']*'/g, " ").split(/\s*(?:\|\|?|&&|;|>>?)\s*/)[0];
         for (const fm of unquoted.matchAll(/(?:^|\s)(--?[a-z][a-z0-9-]*)/g)) {
           const flag = fm[1];
           if (!supportedFlags.has(flag)) {
@@ -280,6 +280,76 @@ async function auditCliFlags() {
     }
   }
   pass(`CLI flag parity audit passed (${checkedCmds} doc command(s) verified against src/cli.up)`);
+}
+
+// 6. Verify Docs v2 structure, related-doc graph, live cast keys, and zero 404 media assets
+async function auditDocsAssetsAndGraph() {
+  const docsJs = path.join(ssrDir, "data", "docs.js");
+  const castsJs = path.join(ssrDir, "data", "casts.js");
+  const docsMod = await import(pathToFileURL(docsJs).href);
+  const castsMod = await import(pathToFileURL(castsJs).href);
+  const chapters = docsMod.DOC_CHAPTERS || [];
+  if (chapters.length < 14) {
+    fail(`Expected >=14 doc chapters for Docs v2, found ${chapters.length}`);
+    return;
+  }
+  const slugSet = new Set(chapters.map((c) => c.slug));
+  let mediaAssetsChecked = 0;
+  let liveCastEmbeds = 0;
+  let cliOutputsCount = 0;
+
+  const checkDistAsset = (ctx, ref) => {
+    if (!ref || !ref.startsWith("/")) return;
+    mediaAssetsChecked++;
+    const full = path.join(distDir, ref.slice(1));
+    if (!fs.existsSync(full)) {
+      fail(`${ctx} references missing doc asset in dist/: ${ref}`);
+    } else if (fs.statSync(full).size === 0) {
+      fail(`${ctx} references empty 0-byte doc asset: ${ref}`);
+    }
+  };
+
+  for (const ch of chapters) {
+    if (!Array.isArray(ch.related) || ch.related.length < 2) {
+      fail(`docs/${ch.slug} must declare >=2 related docs`);
+    } else {
+      for (const rel of ch.related) {
+        if (!slugSet.has(rel)) {
+          fail(`docs/${ch.slug} related slug does not exist: ${rel}`);
+        }
+      }
+    }
+    for (const sec of ch.sections || []) {
+      const ctx = `docs/${ch.slug}#${sec.id}`;
+      if (sec.output) cliOutputsCount++;
+      if (!sec.media) continue;
+      const m = sec.media;
+      checkDistAsset(ctx, m.src);
+      checkDistAsset(ctx, m.darkSrc);
+      checkDistAsset(ctx, m.lightSrc);
+      checkDistAsset(ctx, m.downloadSrc);
+      if (Array.isArray(m.items)) {
+        for (const it of m.items) {
+          checkDistAsset(ctx, it.src);
+        }
+      }
+      if (m.kind === "cast-player") {
+        liveCastEmbeds++;
+        if (!castsMod[m.castKey]) {
+          fail(`${ctx} references unknown castKey: ${m.castKey}`);
+        }
+      }
+    }
+  }
+  if (mediaAssetsChecked === 0) {
+    fail("Zero real termrec media assets found in DOC_CHAPTERS");
+  }
+  if (liveCastEmbeds === 0) {
+    fail("Zero live inline TermrecCastPlayer embeds found in DOC_CHAPTERS");
+  }
+  pass(
+    `Docs v2 audit passed (${chapters.length} chapters, ${mediaAssetsChecked} media asset refs 0 404s, ${liveCastEmbeds} live cast embeds, ${cliOutputsCount} real CLI outputs)`
+  );
 }
 
 async function main() {
@@ -299,6 +369,7 @@ async function main() {
     await auditCastFixtures();
     await auditUpSnippets();
     await auditCliFlags();
+    await auditDocsAssetsAndGraph();
   }
 
   if (errors.length > 0) {
