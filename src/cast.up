@@ -157,15 +157,15 @@ func castHexChar(v: int) -> str {
 
 func castJsonEscapeStr(s: str) -> str {
     n = len(s)
-    needsEsc = false
+    hasCtrl = false
     for i in range(n) {
         b = s.byteAt(i)
-        if b == 34 || b == 92 || b < 32 {
-            needsEsc = true
+        if b < 32 && b != 9 && b != 10 && b != 13 {
+            hasCtrl = true
             break
         }
     }
-    if !needsEsc { return "\"" + s + "\"" }
+    if !hasCtrl { return json.quote(s) }
     sb = StrBuf()
     sb.append("\"")
     for i in range(n) {

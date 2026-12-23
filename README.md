@@ -42,10 +42,10 @@ Pin a version or pick another directory:
 curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/termrec/main/install.sh | TERMREC_REF=v0.2.0 TERMREC_INSTALL_DIR=~/.local/bin sh
 ```
 
-Build manually from a local clone with standalone [`up v0.4.2`](https://github.com/KennethanCeyer/up/releases/tag/v0.4.2) (bundles LLVM 18 and LLD 18, no separate C compiler required):
+Build manually from a local clone with standalone [`up v0.5.0`](https://github.com/KennethanCeyer/up/releases/tag/v0.5.0) (bundles LLVM 18 and LLD 18, no separate C compiler required):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.4.2/install.sh | UP_VERSION=0.4.2 sh
+curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.5.0/install.sh | UP_VERSION=0.5.0 sh
 git clone https://github.com/KennethanCeyer/termrec.git
 cd termrec
 up build -O2 -o ~/.local/bin/termrec src/main.up

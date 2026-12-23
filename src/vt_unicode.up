@@ -1,25 +1,17 @@
 # UTF-8 decoding and Unicode East Asian Width / combining / emoji width classification
 
+import strings
+
 func vtUniUtf8Len(b0: int) -> int {
-    if b0 < 128 { return 1 }
-    if b0 >= 194 && b0 < 224 { return 2 }
-    if b0 >= 224 && b0 < 240 { return 3 }
-    if b0 >= 240 && b0 < 245 { return 4 }
-    return -1
+    if (b0 >= 128 && b0 < 194) || b0 >= 245 { return -1 }
+    return strings.utf8ByteLen(b0)
 }
 
 func vtUniDecodeCodepoint(g: str) -> int {
-    n = len(g)
-    if n == 0 { return 0 }
-    b0 = g.byteAt(0)
-    if n == 1 || b0 < 128 { return b0 }
-    if n == 2 {
-        return ((b0 & 31) << 6) | (g.byteAt(1) & 63)
-    }
-    if n == 3 {
-        return ((b0 & 15) << 12) | ((g.byteAt(1) & 63) << 6) | (g.byteAt(2) & 63)
-    }
-    return ((b0 & 7) << 18) | ((g.byteAt(1) & 63) << 12) | ((g.byteAt(2) & 63) << 6) | (g.byteAt(3) & 63)
+    if len(g) == 0 { return 0 }
+    cp = g.codePointAt(0)
+    if cp < 0 { return 0 }
+    return cp
 }
 
 func vtUniIsZeroWidth(cp: int) -> bool {
@@ -53,37 +45,18 @@ func vtUniIsZeroWidth(cp: int) -> bool {
     return false
 }
 
-func vtUniIsWideCodepoint(cp: int) -> bool {
-    # Hangul Jamo leading consonants
-    if cp >= 0x1100 && cp <= 0x115F { return true }
-    if cp == 0x231A || cp == 0x231B || cp == 0x2329 || cp == 0x232A { return true }
+func vtUniIsExtraWide(cp: int) -> bool {
+    if cp == 0x231A || cp == 0x231B { return true }
     if cp >= 0x23E9 && cp <= 0x23F3 { return true }
     if cp >= 0x23F8 && cp <= 0x23FA { return true }
     if cp == 0x26A1 || cp == 0x2705 || cp == 0x2728 || cp == 0x274C || cp == 0x274E { return true }
-    # CJK radicals, punctuation, Hiragana, Katakana, Hangul Compatibility Jamo, CJK ideographs
-    if cp >= 0x2E80 && cp <= 0x303E { return true }
-    if cp >= 0x3040 && cp <= 0x3247 { return true }
-    if cp >= 0x3250 && cp <= 0x4DBF { return true }
-    if cp >= 0x4E00 && cp <= 0xA4CF { return true }
     if cp >= 0xA960 && cp <= 0xA97F { return true }
-    # Hangul Syllables (U+AC00..U+D7A3)
-    if cp >= 0xAC00 && cp <= 0xD7A3 { return true }
-    if cp >= 0xF900 && cp <= 0xFAFF { return true }
-    if cp >= 0xFE10 && cp <= 0xFE19 { return true }
-    if cp >= 0xFE30 && cp <= 0xFE6F { return true }
-    # Fullwidth ASCII and symbols (excluding halfwidth katakana U+FF61..U+FFDC)
-    if cp >= 0xFF01 && cp <= 0xFF60 { return true }
-    if cp >= 0xFFE0 && cp <= 0xFFE6 { return true }
-    # Regional indicator flags and modern emoji blocks
-    if cp >= 0x1F1E6 && cp <= 0x1F1FF { return true }
-    if cp >= 0x1F300 && cp <= 0x1FAFF { return true }
-    # CJK Extensions B..G
-    if cp >= 0x20000 && cp <= 0x3FFFD { return true }
+    if cp >= 0x30000 && cp <= 0x3FFFD { return true }
     return false
 }
 
 func vtUniCharWidth(cp: int) -> int {
     if vtUniIsZeroWidth(cp) { return 0 }
-    if vtUniIsWideCodepoint(cp) { return 2 }
+    if strings.charWidth(cp) == 2 || vtUniIsExtraWide(cp) { return 2 }
     return 1
 }

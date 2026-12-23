@@ -13,46 +13,17 @@ import RasterPalette, RasterFrame, rasterFrame, rasterFrameDiff, rasterBuildAdap
 import gifWriteFile from gif
 import apngWriteFile from apng
 
-func webpShellQuote(s: str) -> str {
-    if os.platform() == "windows" { return "\"" + s + "\"" }
-    sb = StrBuf()
-    sb.append("'")
-    for i in range(len(s)) {
-        b = s.byteAt(i)
-        if b == 39 { sb.append("'\\''") }
-        else { sb.appendByte(byte(b)) }
-    }
-    sb.append("'")
-    return sb.str()
-}
-
-func webpNullRedir() -> str {
-    if os.platform() == "windows" { return " >NUL 2>&1" }
-    return " >/dev/null 2>&1"
-}
-
-func webpExecBin(bin: str) -> str {
-    if os.platform() == "windows" { return "call " + webpShellQuote(bin) }
-    return webpShellQuote(bin)
-}
-
 func webpHasCmd(bin: str) -> bool {
     b = bin.trim()
     if b == "" { return false }
-    if b.startsWith("/") || b.startsWith("\\\\") || (len(b) >= 2 && b.byteAt(1) == 58) {
-        return file.exists(b)
-    }
     if file.exists(b) { return true }
-    if os.platform() == "windows" {
-        return process.exec("where " + webpShellQuote(b) + " >NUL 2>&1") == 0
-    }
-    return process.exec("command -v " + webpShellQuote(b) + " >/dev/null 2>&1") == 0
+    return os.lookPath(b) != ""
 }
 
 func webpPythonBin() -> str {
     if os.platform() == "windows" {
-        if process.exec("where python >NUL 2>&1") == 0 { return "python" }
-        if process.exec("where python3 >NUL 2>&1") == 0 { return "python3" }
+        if os.lookPath("python") != "" { return "python" }
+        if os.lookPath("python3") != "" { return "python3" }
         return ""
     }
     return "python3"
@@ -488,7 +459,7 @@ func webpTryTrueTypeRenderStyled(frames: List<VtFrame>, theme: TermTheme, title:
     if pyBin == "" { return false }
     featChk = "webp_anim"
     if outFmt == "png" || outFmt == "apng" { featChk = "freetype2" }
-    if process.exec(webpExecBin(pyBin) + " -c \"from PIL import Image, ImageDraw, ImageFont, ImageFilter, features; assert features.check('" + featChk + "') and features.check('freetype2')\"" + webpNullRedir()) != 0 {
+    if !process.run([pyBin, "-c", "from PIL import Image, ImageDraw, ImageFont, ImageFilter, features; assert features.check('" + featChk + "') and features.check('freetype2')"]).ok() {
         return false
     }
 
@@ -800,11 +771,10 @@ else:
         return false
     }
 
-    cmd = webpExecBin(pyBin) + " " + webpShellQuote(pyPath) + " " + webpShellQuote(specPath) + " " + webpShellQuote(outPath) + " " + webpShellQuote(outFmt) + webpNullRedir()
-    rc = process.exec(cmd)
+    ok = process.run([pyBin, pyPath, specPath, outPath, outFmt]).ok()
     file.remove(specPath)
     file.remove(pyPath)
-    return rc == 0 && file.exists(outPath)
+    return ok && file.exists(outPath)
 }
 
 func webpWriteFileStyled(frames: List<VtFrame>, theme: TermTheme, title: str, scale: int, windowBar: str, padding: int, shadow: bool, outPath: str) -> bool {
@@ -821,20 +791,18 @@ func webpWriteFileStyled(frames: List<VtFrame>, theme: TermTheme, title: str, sc
     if hasFf {
         tmpGif = path.join(file.tempDir(), "termrec_tmp_" + str(os.pid()) + ".gif")
         if gifWriteFile(frames, theme, scale, showChrome, tmpGif) {
-            cmd = webpExecBin(ffmpeg) + " -y -loglevel error -i " + webpShellQuote(tmpGif) + " -vcodec libwebp_anim -lossless 1 -compression_level 1 -q:v 50 -loop 0 " + webpShellQuote(outPath) + webpNullRedir()
-            rc = process.exec(cmd)
+            okFf = process.run([ffmpeg, "-y", "-loglevel", "error", "-i", tmpGif, "-vcodec", "libwebp_anim", "-lossless", "1", "-compression_level", "1", "-q:v", "50", "-loop", "0", outPath]).ok()
             file.remove(tmpGif)
-            if rc == 0 && file.exists(outPath) { return true }
+            if okFf && file.exists(outPath) { return true }
         }
         if ffmpegOv != "" { return false }
     }
     if ffmpegOv == "" && webpHasCmd("gif2webp") {
         tmpGif2 = path.join(file.tempDir(), "termrec_tmp2_" + str(os.pid()) + ".gif")
         if gifWriteFile(frames, theme, scale, showChrome, tmpGif2) {
-            gcmd = webpExecBin("gif2webp") + " -quiet -m 4 " + webpShellQuote(tmpGif2) + " -o " + webpShellQuote(outPath) + webpNullRedir()
-            grc = process.exec(gcmd)
+            okG = process.run(["gif2webp", "-quiet", "-m", "4", tmpGif2, "-o", outPath]).ok()
             file.remove(tmpGif2)
-            if grc == 0 && file.exists(outPath) { return true }
+            if okG && file.exists(outPath) { return true }
         }
     }
     # Pure-up lossless VP8L / Animated WebP rasterizer (full resolution, exact frame pixels, zero blank stubs)

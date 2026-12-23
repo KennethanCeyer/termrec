@@ -1,7 +1,8 @@
 # CLI utilities: format inference, styling export helpers, typo suggestions, help text, and shell completions
 
 import file
-import time
+import date
+import strings
 import term
 import TermTheme, themeDetect, themeByName from theme
 import CastRecording, castSaveVersion from cast
@@ -32,28 +33,10 @@ func cliUtilPad2(n: int) -> str {
 }
 
 func cliUtilDefaultOutputPath(fmt: str) -> str {
-    sec = time.nowSec()
-    if sec < 0 { sec = 0 }
-    daySec = sec % 86400
-    hh = daySec // 3600
-    mm = (daySec % 3600) // 60
-    ss = daySec % 60
-
-    z = (sec // 86400) + 719468
-    era = z // 146097
-    doe = z - era * 146097
-    yoe = (doe - doe // 1460 + doe // 36524 - doe // 146096) // 365
-    y = yoe + era * 400
-    doy = doe - (365 * yoe + yoe // 4 - yoe // 100)
-    mp = (5 * doy + 2) // 153
-    d = doy - (153 * mp + 2) // 5 + 1
-    m = mp + 3
-    if mp >= 10 { m = mp - 9 }
-    if m <= 2 { y += 1 }
-
+    d = date.utc()
     ext = fmt
     if !cliUtilIsValidFormat(ext) { ext = "svg" }
-    return "termrec-" + str(y) + cliUtilPad2(m) + cliUtilPad2(d) + "-" + cliUtilPad2(hh) + cliUtilPad2(mm) + cliUtilPad2(ss) + "." + ext
+    return "termrec-" + str(d.year()) + cliUtilPad2(d.month()) + cliUtilPad2(d.day()) + "-" + cliUtilPad2(d.hour()) + cliUtilPad2(d.minute()) + cliUtilPad2(d.second()) + "." + ext
 }
 
 func cliUtilShellQuote(s: str) -> str {
@@ -79,29 +62,7 @@ func cliUtilFormatBytes(nBytes: int) -> str {
 }
 
 func cliUtilEditDistance(a: str, b: str) -> int {
-    la = a.toLower()
-    lb = b.toLower()
-    na = len(la)
-    nb = len(lb)
-    if na == 0 { return nb }
-    if nb == 0 { return na }
-    prev = listFill(nb + 1, 0)
-    curr = listFill(nb + 1, 0)
-    for j in range(nb + 1) { prev[j] = j }
-    for i in range(1, na + 1) {
-        curr[0] = i
-        ca = la.byteAt(i - 1)
-        for j in range(1, nb + 1) {
-            cost = 1
-            if ca == lb.byteAt(j - 1) { cost = 0 }
-            best = prev[j] + 1
-            if curr[j - 1] + 1 < best { best = curr[j - 1] + 1 }
-            if prev[j - 1] + cost < best { best = prev[j - 1] + cost }
-            curr[j] = best
-        }
-        for j in range(nb + 1) { prev[j] = curr[j] }
-    }
-    return prev[nb]
+    return strings.levenshtein(a.toLower(), b.toLower())
 }
 
 func cliUtilSuggestClosest(token: str, candidates: List<str>) -> str {

@@ -144,7 +144,7 @@ test "VT100 reassembles split UTF-8 chunks and handles IME composition, combinin
     assertEq(vt.plainLines()[0], "RESET")
 }
 
-test "RFC 8259 asciicast v2 save/load preserves ANSI escapes, UTF-8, input events, resize events, and external \\uXXXX" {
+test "RFC 8259 asciicast v2 save/load preserves ANSI escapes, UTF-8, input events, resize events, and external unicode escapes" {
     root = path.join(file.tempDir(), "termrec_rfc8259_" + str(os.pid()))
     uniRmDir(root)
     file.mkdirAll(root)
