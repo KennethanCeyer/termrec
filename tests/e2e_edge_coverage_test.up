@@ -22,11 +22,7 @@ func trShellQuote(s: str) -> str {
 }
 
 func trRmDir(p: str) {
-    if os.platform() == "windows" {
-        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
-    } else {
-        process.exec("rm -rf " + trShellQuote(p))
-    }
+    _ = file.removeAll(p)
 }
 
 func trNullOut() -> str {
@@ -44,12 +40,14 @@ func trExecBin(bin: str) -> str {
     return trShellQuote(bin)
 }
 
-func trPythonBin() -> str {
-    if os.platform() == "windows" {
-        if process.exec("where python >NUL 2>&1") == 0 { return "python" }
-        return "python3"
+func trBytesHasFourCC(buf: Bytes, a: int, b: int, c: int, d: int) -> bool {
+    n = buf.len()
+    i = 0
+    while i + 3 < n {
+        if buf[i] == a && buf[i + 1] == b && buf[i + 2] == c && buf[i + 3] == d { return true }
+        i += 1
     }
-    return "python3"
+    return false
 }
 
 func clearTrEnv(iso: str) {
@@ -136,17 +134,20 @@ test "compiled binary E2E: full TUI alt-screen + 24-bit recording to cast, svg, 
     assertTrue(file.exists(gifPath))
     assertEq(process.exec("ffmpeg -v error -i " + trShellQuote(gifPath) + " -f null -"), 0)
 
-    # Render to animated WebP and check binary RIFF/WEBP/ANIM/ANMF chunks
-    assertEq(process.exec(binExec + " render " + trShellQuote(castPath) + " " + trShellQuote(webpPath) + " --theme minimal-light --scale 1" + trNullOut()), 0)
+    # Render to animated WebP and check binary RIFF/WEBP/ANIM/ANMF chunks natively
+    assertEq(process.run([bin, "render", castPath, webpPath, "--theme", "minimal-light", "--scale", "1"]).code(), 0)
     assertTrue(file.exists(webpPath))
-    pyWebp = webpPath.replace("\\", "/")
-    chkWebp = process.capture(trPythonBin() + " -c \"d=open('" + pyWebp + "','rb').read(); print(d[:4]==b'RIFF' and d[8:12]==b'WEBP' and b'ANIM' in d and b'ANMF' in d)\"").trim()
-    assertEq(chkWebp, "True")
+    webpRaw = file.readBytes(webpPath)
+    assertTrue(webpRaw.len() >= 12)
+    assertTrue(webpRaw[0] == b'R' && webpRaw[1] == b'I' && webpRaw[2] == b'F' && webpRaw[3] == b'F')
+    assertTrue(webpRaw[8] == b'W' && webpRaw[9] == b'E' && webpRaw[10] == b'B' && webpRaw[11] == b'P')
+    assertTrue(trBytesHasFourCC(webpRaw, b'A', b'N', b'I', b'M'))
+    assertTrue(trBytesHasFourCC(webpRaw, b'A', b'N', b'M', b'F'))
 
     # Error exit codes on invalid args / missing input
-    assertEq(process.exec(binExec + " rec" + trNullAll()), 1)
-    assertEq(process.exec(binExec + " inspect /nonexistent.cast" + trNullAll()), 1)
-    assertEq(process.exec(binExec + " render /nonexistent.cast " + trShellQuote(svgPath) + trNullAll()), 1)
+    assertEq(process.run([bin, "rec"]).code(), 1)
+    assertEq(process.run([bin, "inspect", "/nonexistent.cast"]).code(), 1)
+    assertEq(process.run([bin, "render", "/nonexistent.cast", svgPath]).code(), 1)
 
     trRmDir(iso)
 }
