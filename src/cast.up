@@ -150,40 +150,6 @@ func castHexDigit(b: int) -> int {
     return -1
 }
 
-func castHexChar(v: int) -> str {
-    digits = "0123456789abcdef"
-    return digits.readN(v & 15, 1).toStr()
-}
-
-func castJsonEscapeStr(s: str) -> str {
-    n = len(s)
-    hasCtrl = false
-    for i in range(n) {
-        b = s.byteAt(i)
-        if b < 32 && b != 9 && b != 10 && b != 13 {
-            hasCtrl = true
-            break
-        }
-    }
-    if !hasCtrl { return json.quote(s) }
-    sb = StrBuf()
-    sb.append("\"")
-    for i in range(n) {
-        b = s.byteAt(i)
-        if b == 34 { sb.append("\\\"") }
-        else if b == 92 { sb.append("\\\\") }
-        else if b == 8 { sb.append("\\b") }
-        else if b == 12 { sb.append("\\f") }
-        else if b == 10 { sb.append("\\n") }
-        else if b == 13 { sb.append("\\r") }
-        else if b == 9 { sb.append("\\t") }
-        else if b < 32 { sb.append("\\u00" + castHexChar(b >> 4) + castHexChar(b & 15)) }
-        else { sb.appendByte(byte(b)) }
-    }
-    sb.append("\"")
-    return sb.str()
-}
-
 func castParseHex4(s: str, off: int) -> int {
     if off + 4 > len(s) { return -1 }
     d0 = castHexDigit(s.byteAt(off))
@@ -286,7 +252,7 @@ func castParseEventLine(line: str) -> List<str> {
 
 func castFormatEventRow(timeMs: int, kind: str, data: str) -> str {
     sec = float(timeMs) / 1000.0
-    return "[" + sec.toFloat(3) + "," + castJsonEscapeStr(kind) + "," + castJsonEscapeStr(data) + "]\n"
+    return "[" + sec.toFloat(3) + "," + json.quote(kind) + "," + json.quote(data) + "]\n"
 }
 
 func castSerialize(rec: CastRecording, version: int) -> str {
@@ -294,16 +260,16 @@ func castSerialize(rec: CastRecording, version: int) -> str {
     if version == 3 { ver = 3 }
     sb = StrBuf()
     if ver == 3 {
-        sb.append("{\"version\":3,\"term\":{\"cols\":" + str(rec.cols) + ",\"rows\":" + str(rec.rows) + ",\"type\":\"xterm-256color\",\"theme\":{\"name\":" + castJsonEscapeStr(rec.themeName) + ",\"bg\":" + castJsonEscapeStr(rec.themeBg) + ",\"fg\":" + castJsonEscapeStr(rec.themeFg) + ",\"fontFamily\":" + castJsonEscapeStr(rec.fontFamily) + ",\"fontSize\":" + str(rec.fontSize) + "}},\"timestamp\":" + str(time.nowSec()))
-        if rec.title != "" { sb.append(",\"title\":" + castJsonEscapeStr(rec.title)) }
+        sb.append("{\"version\":3,\"term\":{\"cols\":" + str(rec.cols) + ",\"rows\":" + str(rec.rows) + ",\"type\":\"xterm-256color\",\"theme\":{\"name\":" + json.quote(rec.themeName) + ",\"bg\":" + json.quote(rec.themeBg) + ",\"fg\":" + json.quote(rec.themeFg) + ",\"fontFamily\":" + json.quote(rec.fontFamily) + ",\"fontSize\":" + str(rec.fontSize) + "}},\"timestamp\":" + str(time.nowSec()))
+        if rec.title != "" { sb.append(",\"title\":" + json.quote(rec.title)) }
         sb.append("}\n")
     } else {
         sb.append("{\"version\":2,\"width\":" + str(rec.cols) + ",\"height\":" + str(rec.rows) + ",\"timestamp\":" + str(time.nowSec()))
-        if rec.title != "" { sb.append(",\"title\":" + castJsonEscapeStr(rec.title)) }
-        sb.append(",\"theme\":{\"name\":" + castJsonEscapeStr(rec.themeName) +
-            ",\"bg\":" + castJsonEscapeStr(rec.themeBg) +
-            ",\"fg\":" + castJsonEscapeStr(rec.themeFg) +
-            ",\"fontFamily\":" + castJsonEscapeStr(rec.fontFamily) +
+        if rec.title != "" { sb.append(",\"title\":" + json.quote(rec.title)) }
+        sb.append(",\"theme\":{\"name\":" + json.quote(rec.themeName) +
+            ",\"bg\":" + json.quote(rec.themeBg) +
+            ",\"fg\":" + json.quote(rec.themeFg) +
+            ",\"fontFamily\":" + json.quote(rec.fontFamily) +
             ",\"fontSize\":" + str(rec.fontSize) + "}}\n")
     }
 

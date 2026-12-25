@@ -4,7 +4,7 @@
 import os
 import file
 import path
-import process
+import json
 import signal
 import term
 import themeMinimalDark from theme
@@ -14,20 +14,11 @@ import castDrainPty, castRunInteractiveLoop from cast_stream
 import castExtractHeredocDelim, castRunScripted from cast_script
 import RasterPalette, rasterFrame, rasterComposeNfdHangul from raster
 import svgEncodeFrames from svg
-import webpHasCmd, webpJsonStr, webpSerializeFramesJson, webpWriteFile from webp
+import webpHasCmd, webpSerializeFramesJson, webpWriteFile from webp
 import cliDispatch from cli
 
-func reQuote(s: str) -> str {
-    if os.platform() == "windows" { return "\"" + s + "\"" }
-    return "'" + s.replace("'", "'\"'\"'") + "'"
-}
-
 func reRmDir(p: str) {
-    if os.platform() == "windows" {
-        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
-    } else {
-        process.exec("rm -rf " + reQuote(p))
-    }
+    _ = file.removeAll(p)
 }
 
 test "rasterComposeNfdHangul and rasterFrame handle macOS NFD Hangul Jamo clusters and non-Hangul fallbacks" {
@@ -68,8 +59,8 @@ test "WebP helpers, JSON control escaping, inverse-bg serialization, non-TrueTyp
     file.mkdirAll(iso)
     th = themeMinimalDark()
 
-    # webpJsonStr control-char \u00xx hex escaping
-    esc = webpJsonStr("a\x01\x1b\x07z")
+    # json.quote control-char \u00xx hex escaping
+    esc = json.quote("a\x01\x1b\x07z")
     assertTrue(esc.contains("\\u0001"))
     assertTrue(esc.contains("\\u001b"))
     assertTrue(esc.contains("\\u0007"))
@@ -145,7 +136,7 @@ test "CLI validation errors, split defaults, inline JSON layout, repeated -c pan
         # Export failure when WebP encoder fails (bad TERMREC_FFMPEG_BIN)
         badFf = path.join(iso, "bad_ff.sh")
         file.writeAll(badFf, "#!/bin/sh\nexit 1\n")
-        process.exec("chmod +x " + reQuote(badFf))
+        _ = file.chmod(badFf, 0o755)
         os.setEnv("TERMREC_FFMPEG_BIN", badFf)
         assertEq(cliDispatch(["rec", path.join(iso, "fail.webp"), "-c", "echo hi", "--format", "webp", "-q"]), 1)
         os.setEnv("TERMREC_FFMPEG_BIN", "")

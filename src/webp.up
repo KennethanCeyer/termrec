@@ -6,6 +6,7 @@
 import os
 import file
 import path
+import json
 import process
 import TermTheme from theme
 import VtFrame from vt
@@ -27,37 +28,6 @@ func webpPythonBin() -> str {
         return ""
     }
     return "python3"
-}
-
-func webpHexChar(v: int) -> str {
-    digits = "0123456789abcdef"
-    return digits.readN(v & 15, 1).toStr()
-}
-
-func webpJsonStr(s: str) -> str {
-    n = len(s)
-    needsEsc = false
-    for i in range(n) {
-        b = s.byteAt(i)
-        if b == 34 || b == 92 || b < 32 { needsEsc = true; break }
-    }
-    if !needsEsc { return "\"" + s + "\"" }
-    sb = StrBuf()
-    sb.append("\"")
-    for i in range(n) {
-        b = s.byteAt(i)
-        if b == 34 { sb.append("\\\"") }
-        else if b == 92 { sb.append("\\\\") }
-        else if b == 8 { sb.append("\\b") }
-        else if b == 12 { sb.append("\\f") }
-        else if b == 10 { sb.append("\\n") }
-        else if b == 13 { sb.append("\\r") }
-        else if b == 9 { sb.append("\\t") }
-        else if b < 32 { sb.append("\\u00" + webpHexChar(b >> 4) + webpHexChar(b & 15)) }
-        else { sb.appendByte(byte(b)) }
-    }
-    sb.append("\"")
-    return sb.str()
 }
 
 func webpPushU24Le(out: List<int>, v: int) {
@@ -335,15 +305,15 @@ func webpSerializeFramesJsonStyled(frames: List<VtFrame>, theme: TermTheme, titl
     sb.append("{\"cols\":" + str(cols) + ",\"rows\":" + str(rows) + ",\"scale\":" + str(sc))
     sb.append(",\"showChrome\":")
     if showChrome { sb.append("true") } else { sb.append("false") }
-    sb.append(",\"windowBar\":" + webpJsonStr(wb) + ",\"padding\":" + str(pad) + ",\"shadow\":")
+    sb.append(",\"windowBar\":" + json.quote(wb) + ",\"padding\":" + str(pad) + ",\"shadow\":")
     if shadow { sb.append("true") } else { sb.append("false") }
-    sb.append(",\"title\":" + webpJsonStr(title))
-    sb.append(",\"theme\":{\"bg\":" + webpJsonStr(theme.bg) +
-        ",\"fg\":" + webpJsonStr(theme.fg) +
-        ",\"cursor\":" + webpJsonStr(theme.cursor) +
-        ",\"border\":" + webpJsonStr(theme.border) +
-        ",\"chromeBg\":" + webpJsonStr(theme.chromeBg) +
-        ",\"dim\":" + webpJsonStr(dimHex) +
+    sb.append(",\"title\":" + json.quote(title))
+    sb.append(",\"theme\":{\"bg\":" + json.quote(theme.bg) +
+        ",\"fg\":" + json.quote(theme.fg) +
+        ",\"cursor\":" + json.quote(theme.cursor) +
+        ",\"border\":" + json.quote(theme.border) +
+        ",\"chromeBg\":" + json.quote(theme.chromeBg) +
+        ",\"dim\":" + json.quote(dimHex) +
         ",\"fontSize\":" + str(fontSize) + "},\"frames\":[")
 
     for fi in range(len(frames)) {
@@ -380,7 +350,7 @@ func webpSerializeFramesJsonStyled(frames: List<VtFrame>, theme: TermTheme, titl
                 }
                 if !bgFirst { sb.append(",") }
                 bgFirst = false
-                sb.append("[" + str(r) + "," + str(c) + "," + str(cEnd - c) + "," + webpJsonStr(cellBg) + "]")
+                sb.append("[" + str(r) + "," + str(c) + "," + str(cEnd - c) + "," + json.quote(cellBg) + "]")
                 c = cEnd
             }
         }
@@ -436,7 +406,7 @@ func webpSerializeFramesJsonStyled(frames: List<VtFrame>, theme: TermTheme, titl
                 spFirst = false
                 wideFlag = 0
                 if isWide0 { wideFlag = 1 }
-                sb.append("[" + str(r) + "," + str(cStart) + "," + str(at0 & 47) + "," + str(wideFlag) + "," + webpJsonStr(fg0) + "," + webpJsonStr(run.str()) + "]")
+                sb.append("[" + str(r) + "," + str(cStart) + "," + str(at0 & 47) + "," + str(wideFlag) + "," + json.quote(fg0) + "," + json.quote(run.str()) + "]")
             }
         }
         sb.append("]}")

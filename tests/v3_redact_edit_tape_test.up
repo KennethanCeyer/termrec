@@ -4,7 +4,6 @@
 import os
 import file
 import path
-import process
 import term
 import themeMinimalDark from theme
 import CastRecording, castSave, castSaveVersion, castLoad, castSerialize from cast
@@ -13,17 +12,8 @@ import castRedactText, castRedactRecording, castCountRedactions, castBuiltinToke
 import TapeOptions, castIsTapeText, castParseTapeDurationMs, castTapeUnquote, castRunTape from cast_script
 import cliDispatch from cli
 
-func vtQuote(s: str) -> str {
-    if os.platform() == "windows" { return "\"" + s + "\"" }
-    return "'" + s.replace("'", "'\"'\"'") + "'"
-}
-
 func vtRmDir(p: str) {
-    if os.platform() == "windows" {
-        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
-    } else {
-        process.exec("rm -rf " + vtQuote(p))
-    }
+    _ = file.removeAll(p)
 }
 
 func assertMonotonicCast(rec: CastRecording) {

@@ -3,7 +3,6 @@
 import os
 import file
 import path
-import process
 import time
 import signal
 import themeMinimalDark from theme
@@ -116,11 +115,7 @@ test "split layout geometry computes exact borders and T/cross junctions for hor
 }
 
 func splitTestRmDir(p: str) {
-    if os.platform() == "windows" {
-        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
-    } else {
-        process.exec("rm -rf '" + p + "'")
-    }
+    _ = file.removeAll(p)
 }
 
 test "live concurrent multi-PTY split recording exports theme-adaptive cast and SVG across h, v, and compound layouts" {

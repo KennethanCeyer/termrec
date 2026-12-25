@@ -3,10 +3,11 @@
 import os
 import file
 import path
+import json
 import process
 import themeMinimalDark, themeMinimalLight from theme
 import VtScreen, vtDecodeCodepoint, vtCharWidth from vt
-import CastRecording, castSave, castLoad, castJsonEscapeStr, castParseEventLine from cast
+import CastRecording, castSave, castLoad, castParseEventLine from cast
 import castBuildFrames from cast_edit
 import castRunScripted from cast_script
 import svgEncodeFrames, svgWriteFile from svg
@@ -20,11 +21,7 @@ func shQuote(s: str) -> str {
 }
 
 func uniRmDir(p: str) {
-    if os.platform() == "windows" {
-        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
-    } else {
-        process.exec("rm -rf " + shQuote(p))
-    }
+    _ = file.removeAll(p)
 }
 
 func uniNullRedir() -> str {
@@ -155,9 +152,9 @@ test "RFC 8259 asciicast v2 save/load preserves ANSI escapes, UTF-8, input event
     emoji = chr(0x1F680)
 
     # Control characters must be escaped to \u00xx for strict RFC 8259 JSON compliance
-    esc = castJsonEscapeStr("\x1b[32m" + hangul + "\x08\x07\r\n")
+    esc = json.quote("\x1b[32m" + hangul + "\x08\x07\r\n")
     assertTrue(esc.contains("\\u001b"))
-    assertTrue(esc.contains("\\b"))
+    assertTrue(esc.contains("\\u0008"))
     assertTrue(esc.contains("\\u0007"))
     assertTrue(esc.contains(hangul))
 

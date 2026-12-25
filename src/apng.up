@@ -5,6 +5,8 @@ import os
 import file
 import path
 import process
+import bytes
+import compress
 import TermTheme from theme
 import VtFrame from vt
 import RasterPalette, RasterFrame, rasterFrame, rasterFrameDiff, rasterBuildAdaptivePalette from raster
@@ -21,40 +23,21 @@ func apngPushU32Be(out: List<int>, v: int) {
     out.push(v & 255)
 }
 
-func apngMakeCrcTable() -> List<int> {
-    tbl = listFill(256, 0)
-    for n in range(256) {
-        c = n
-        for k in range(8) {
-            if (c & 1) != 0 {
-                c = 3988292384 ^ ((c >> 1) & 2147483647)
-            } else {
-                c = (c >> 1) & 2147483647
-            }
-        }
-        tbl[n] = c
-    }
-    return tbl
-}
-
-func apngCrc32(tbl: List<int>, tag: str, data: List<int>) -> int {
-    c = 4294967295
+func apngPushChunk(out: List<int>, tag: str, data: List<int>) {
+    n = len(data)
+    apngPushU32Be(out, n)
+    buf = bytes.alloc(4 + n)
     for i in range(4) {
         b = tag.byteAt(i) & 255
-        c = tbl[(c ^ b) & 255] ^ ((c >> 8) & 16777215)
+        out.push(b)
+        buf.set(i, b)
     }
-    for i in range(len(data)) {
+    for i in range(n) {
         b = data[i] & 255
-        c = tbl[(c ^ b) & 255] ^ ((c >> 8) & 16777215)
+        out.push(b)
+        buf.set(4 + i, b)
     }
-    return (c ^ 4294967295) & 4294967295
-}
-
-func apngPushChunk(out: List<int>, crcTbl: List<int>, tag: str, data: List<int>) {
-    apngPushU32Be(out, len(data))
-    for i in range(4) { out.push(tag.byteAt(i) & 255) }
-    for i in range(len(data)) { out.push(data[i] & 255) }
-    apngPushU32Be(out, apngCrc32(crcTbl, tag, data))
+    apngPushU32Be(out, compress.crc32Bytes(buf) & 4294967295)
 }
 
 func apngRevBits(val: int, nbits: int) -> int {
@@ -223,7 +206,6 @@ func apngEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showC
     rf = rasterFrame(frames[0], theme, pal, sc, showChrome)
     w = rf.width
     h = rf.height
-    crcTbl = apngMakeCrcTable()
 
     # PNG magic signature
     sig = [137, 80, 78, 71, 13, 10, 26, 10]
@@ -238,18 +220,18 @@ func apngEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showC
     ihdr.push(0)
     ihdr.push(0)
     ihdr.push(0)
-    apngPushChunk(out, crcTbl, "IHDR", ihdr)
+    apngPushChunk(out, "IHDR", ihdr)
 
     # PLTE: 256 RGB entries (768 bytes)
     plte = List<int>()
     for i in range(768) { plte.push(pal.rgb[i] & 255) }
-    apngPushChunk(out, crcTbl, "PLTE", plte)
+    apngPushChunk(out, "PLTE", plte)
 
     nFrames = len(frames)
     if nFrames == 1 {
         idat = apngZlibCompressRect(rf.pixels, w, 0, 0, w, h)
-        apngPushChunk(out, crcTbl, "IDAT", idat)
-        apngPushChunk(out, crcTbl, "IEND", List<int>())
+        apngPushChunk(out, "IDAT", idat)
+        apngPushChunk(out, "IEND", List<int>())
         return out
     }
 
@@ -257,14 +239,14 @@ func apngEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showC
     actl = List<int>()
     apngPushU32Be(actl, nFrames)
     apngPushU32Be(actl, 0)
-    apngPushChunk(out, crcTbl, "acTL", actl)
+    apngPushChunk(out, "acTL", actl)
 
     seq = 0
     # Frame 0: fcTL + IDAT
-    apngPushChunk(out, crcTbl, "fcTL", apngBuildFctl(seq, w, h, 0, 0, frames[0].durationMs))
+    apngPushChunk(out, "fcTL", apngBuildFctl(seq, w, h, 0, 0, frames[0].durationMs))
     seq += 1
     idat0 = apngZlibCompressRect(rf.pixels, w, 0, 0, w, h)
-    apngPushChunk(out, crcTbl, "IDAT", idat0)
+    apngPushChunk(out, "IDAT", idat0)
 
     # Subsequent frames: dirty-rect fcTL + fdAT
     for fi in range(1, nFrames) {
@@ -276,17 +258,17 @@ func apngEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showC
         if dw <= 0 || dh <= 0 {
             dx = 0; dy = 0; dw = 1; dh = 1
         }
-        apngPushChunk(out, crcTbl, "fcTL", apngBuildFctl(seq, dw, dh, dx, dy, frames[fi].durationMs))
+        apngPushChunk(out, "fcTL", apngBuildFctl(seq, dw, dh, dx, dy, frames[fi].durationMs))
         seq += 1
         zdata = apngZlibCompressRect(rf.pixels, w, dx, dy, dw, dh)
         fdat = List<int>()
         apngPushU32Be(fdat, seq)
         seq += 1
         for k in range(len(zdata)) { fdat.push(zdata[k]) }
-        apngPushChunk(out, crcTbl, "fdAT", fdat)
+        apngPushChunk(out, "fdAT", fdat)
     }
 
-    apngPushChunk(out, crcTbl, "IEND", List<int>())
+    apngPushChunk(out, "IEND", List<int>())
     return out
 }
 

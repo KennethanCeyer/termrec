@@ -3,7 +3,6 @@
 import os
 import file
 import path
-import process
 import term
 import themeMinimalDark from theme
 import VtScreen from vt
@@ -12,17 +11,8 @@ import castExtractNonZeroChunk, castFindByte, castCountByte, castRunInteractiveL
 import RasterPalette, rasterFrame, rasterDrawHangul, rasterJongToChoseong from raster
 import cliDispatch, cliShellQuote, cliDefaultOutputPath from cli
 
-func v2Quote(s: str) -> str {
-    if os.platform() == "windows" { return "\"" + s + "\"" }
-    return "'" + s.replace("'", "'\"'\"'") + "'"
-}
-
 func v2RmDir(p: str) {
-    if os.platform() == "windows" {
-        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
-    } else {
-        process.exec("rm -rf " + v2Quote(p))
-    }
+    _ = file.removeAll(p)
 }
 
 test "Hangul algorithmic rasterizer covers all 19 choseong, 21 jungseong, 27 jongseong, and compatibility Jamo" {

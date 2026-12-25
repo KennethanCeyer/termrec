@@ -4,6 +4,7 @@ import os
 import file
 import path
 import io
+import strings
 import term
 import TermTheme, themeDetect, themeByName, themeBuiltinNames from theme
 import CastRecording, castSave, castSaveVersion, castLoad from cast
@@ -12,7 +13,7 @@ import TapeOptions, castParseScriptSteps, castRunScripted, castIsTapeText, castR
 import castParseMarkerSpec from cast_edit
 import castValidateRedactPatterns, castRedactRecording, castCountRedactions from cast_redact
 import SplitPaneSpec, SplitNode, splitParsePaneArg, splitNormDir, splitBuildSimple, splitParseDsl, splitParseJson, splitRecordSession from split
-import cliUtilInferFormat, cliUtilIsValidFormat, cliUtilDefaultOutputPath, cliUtilShellQuote, cliUtilResolveTheme, cliUtilFormatBytes, cliUtilEditDistance, cliUtilSuggestClosest, cliUtilUnknownFlagError, cliUtilRecordFlags, cliUtilRenderFlags, cliUtilExportStyled, cliUtilPrintExportSummary, cliUtilPrintHelp, cliUtilCompletionScript, cliUtilCmdCompletion from cli_util
+import cliUtilInferFormat, cliUtilIsValidFormat, cliUtilDefaultOutputPath, cliUtilShellQuote, cliUtilResolveTheme, cliUtilFormatBytes, cliUtilSuggestClosest, cliUtilUnknownFlagError, cliUtilRecordFlags, cliUtilRenderFlags, cliUtilExportStyled, cliUtilPrintExportSummary, cliUtilPrintHelp, cliUtilCompletionScript, cliUtilCmdCompletion from cli_util
 import cliCmdInspect, cliCmdMark, cliCmdEdit from cli_edit
 import updCmdUpgrade, updMaybeNotify from updater
 
@@ -21,7 +22,7 @@ func cliInferFormat(outPath: str, explicitFmt: str) -> str { return cliUtilInfer
 func cliDefaultOutputPath(fmt: str) -> str { return cliUtilDefaultOutputPath(fmt) }
 func cliShellQuote(s: str) -> str { return cliUtilShellQuote(s) }
 func cliFormatBytes(nBytes: int) -> str { return cliUtilFormatBytes(nBytes) }
-func cliEditDistance(a: str, b: str) -> int { return cliUtilEditDistance(a, b) }
+func cliEditDistance(a: str, b: str) -> int { return strings.levenshtein(a.toLower(), b.toLower()) }
 func cliSuggestClosest(token: str, candidates: List<str>) -> str { return cliUtilSuggestClosest(token, candidates) }
 func cliCompletionScript(shell: str) -> str { return cliUtilCompletionScript(shell) }
 

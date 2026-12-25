@@ -61,18 +61,15 @@ func cliUtilFormatBytes(nBytes: int) -> str {
     return (float(nBytes) / 1048576.0).toFloat(2) + " MB"
 }
 
-func cliUtilEditDistance(a: str, b: str) -> int {
-    return strings.levenshtein(a.toLower(), b.toLower())
-}
-
 func cliUtilSuggestClosest(token: str, candidates: List<str>) -> str {
     best = ""
     bestDist = 999
     maxDist = 3
     if len(token) <= 4 { maxDist = 2 }
+    loTok = token.toLower()
     for i in range(len(candidates)) {
         c = candidates[i]
-        d = cliUtilEditDistance(token, c)
+        d = strings.levenshtein(loTok, c.toLower())
         if d < bestDist { bestDist = d; best = c }
     }
     if bestDist <= maxDist { return best }

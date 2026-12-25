@@ -18,7 +18,7 @@ func irShellQuote(s: str) -> str {
 test "real PTY E2E: default `termrec record` auto-generates filename, captures shell, stops cleanly on Ctrl+C, and restores TTY" {
     if os.platform() == "windows" { return }
     iso = path.join(file.tempDir(), "termrec_pty_def_" + str(os.pid()))
-    process.exec("rm -rf " + irShellQuote(iso))
+    _ = file.removeAll(iso)
     file.mkdirAll(iso)
     binPath = path.join(os.cwd(), "termrec")
     assertTrue(file.exists(binPath))
@@ -119,13 +119,13 @@ print("DEFAULT_PTY_OK")
     out = process.capture("python3 " + irShellQuote(driver) + " " + irShellQuote(iso) + " " + irShellQuote(binPath) + " 2>&1").trim()
     if out != "DEFAULT_PTY_OK" { io.eprintln("drive_default output: " + out) }
     assertEq(out, "DEFAULT_PTY_OK")
-    process.exec("rm -rf " + irShellQuote(iso))
+    _ = file.removeAll(iso)
 }
 
 test "real PTY E2E: Korean/Japanese/Chinese IME composition, arrow edits, 1:1 live vs recorded comparison, and SVG/GIF/WebP export" {
     if os.platform() == "windows" { return }
     iso = path.join(file.tempDir(), "termrec_pty_ime_" + str(os.pid()))
-    process.exec("rm -rf " + irShellQuote(iso))
+    _ = file.removeAll(iso)
     file.mkdirAll(iso)
     binPath = path.join(os.cwd(), "termrec")
     assertTrue(file.exists(binPath))
@@ -333,13 +333,13 @@ print("IME_PTY_E2E_OK")
     assertTrue(insp.contains("72x16"))
     assertTrue(insp.contains("inputs"))
 
-    process.exec("rm -rf " + irShellQuote(iso))
+    _ = file.removeAll(iso)
 }
 
 test "real PTY E2E: --ctrl-c forward mode (single interrupts child, double stops) and live SIGWINCH resize" {
     if os.platform() == "windows" { return }
     iso = path.join(file.tempDir(), "termrec_pty_ctrlc_" + str(os.pid()))
-    process.exec("rm -rf " + irShellQuote(iso))
+    _ = file.removeAll(iso)
     file.mkdirAll(iso)
     binPath = path.join(os.cwd(), "termrec")
     assertTrue(file.exists(binPath))
@@ -473,13 +473,13 @@ print("CTRLC_RESIZE_OK")
     assertEq(cliDispatch(["record", path.join(iso, "non_tty.svg"), "-q"]), 1)
     term.resetColor()
 
-    process.exec("rm -rf " + irShellQuote(iso))
+    _ = file.removeAll(iso)
 }
 
 test "real PTY comparison: 100% live outer PTY vs recorded cast byte parity, SVG grid geometry, and lossless GIF/WebP parity" {
     if os.platform() == "windows" { return }
     iso = path.join(file.tempDir(), "termrec_pty_cmp_" + str(os.pid()))
-    process.exec("rm -rf " + irShellQuote(iso))
+    _ = file.removeAll(iso)
     file.mkdirAll(iso)
     binPath = path.join(os.cwd(), "termrec")
     assertTrue(file.exists(binPath))
@@ -658,5 +658,5 @@ print("COMPARE_100_PCT_OK")
     if out != "COMPARE_100_PCT_OK" { io.eprintln("drive_compare output: " + out) }
     assertEq(out, "COMPARE_100_PCT_OK")
 
-    process.exec("rm -rf " + irShellQuote(iso))
+    _ = file.removeAll(iso)
 }

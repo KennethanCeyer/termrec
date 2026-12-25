@@ -21,11 +21,7 @@ func encQuote(s: str) -> str {
 }
 
 func encRmDir(p: str) {
-    if os.platform() == "windows" {
-        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
-    } else {
-        process.exec("rm -rf " + encQuote(p))
-    }
+    _ = file.removeAll(p)
 }
 
 func encNullRedir() -> str {

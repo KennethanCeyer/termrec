@@ -3,7 +3,6 @@
 import os
 import file
 import path
-import process
 import themeMinimalDark from theme
 import VtScreen from vt
 import CastRecording, castSave, castLoad from cast
@@ -12,11 +11,7 @@ import castBuildFrames from cast_edit
 import castParseScriptSteps, castRunScripted from cast_script
 
 func vtRmDir(p: str) {
-    if os.platform() == "windows" {
-        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
-    } else {
-        process.exec("rm -rf '" + p + "'")
-    }
+    _ = file.removeAll(p)
 }
 
 test "VT100 emulator handles SGR 16/256/RGB, cursor motion, erase, scroll, UTF-8, and alt screen" {

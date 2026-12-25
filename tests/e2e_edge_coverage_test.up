@@ -110,7 +110,7 @@ test "compiled binary E2E: full TUI alt-screen + 24-bit recording to cast, svg, 
             "printf '\\033[?1049l'\n" +
             "printf '\\033[32mDone\\033[0m\\n'\n"
         file.writeAll(tuiScript, scriptBody)
-        process.exec("chmod +x " + trShellQuote(tuiScript))
+        _ = file.chmod(tuiScript, 0o755)
         recCmd = binExec + " rec " + trShellQuote(castPath) + " -c " + trShellQuote(tuiScript) + " --cols 56 --rows 10 --title " + trShellQuote("TUI E2E") + " -q" + trNullOut()
         assertEq(process.exec(recCmd), 0)
     }
@@ -268,7 +268,7 @@ test "vt, svg, raster, gif, webp, cast, and cli edge branches" {
         file.writeAll(badFf, "@exit /b 1\r\n")
     } else {
         file.writeAll(badFf, "#!/bin/sh\nexit 1\n")
-        process.exec("chmod +x " + trShellQuote(badFf))
+        _ = file.chmod(badFf, 0o755)
     }
     os.setEnv("TERMREC_FFMPEG_BIN", badFf)
     assertFalse(webpWriteFile(frames, th, 1, false, path.join(iso, "fail.webp")))

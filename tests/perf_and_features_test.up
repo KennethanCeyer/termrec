@@ -4,7 +4,6 @@
 import os
 import file
 import path
-import process
 import term
 import themeMinimalDark from theme
 import VtScreen, VtFrame from vt
@@ -17,17 +16,8 @@ import gifEncodeFrames, gifLzwCompress from gif
 import webpSerializeFramesJson from webp
 import cliDispatch from cli
 
-func pfQuote(s: str) -> str {
-    if os.platform() == "windows" { return "\"" + s + "\"" }
-    return "'" + s.replace("'", "'\"'\"'") + "'"
-}
-
 func pfRmDir(p: str) {
-    if os.platform() == "windows" {
-        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
-    } else {
-        process.exec("rm -rf " + pfQuote(p))
-    }
+    _ = file.removeAll(p)
 }
 
 test "VT100 supports DECSTBM scroll regions, colon-separated SGR truecolor/256, and strikethrough" {

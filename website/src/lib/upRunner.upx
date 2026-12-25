@@ -318,7 +318,8 @@ export func runUpInBrowser(source) {
         "demo.cast": DEMO_CAST_FIXTURE
     }
 
-    const fileApi = {
+    let fileApi = null
+    fileApi = {
         readAll: (p) => {
             const key = String(p || "")
             if key in virtualFiles { return virtualFiles[key] }
@@ -393,7 +394,8 @@ export func runUpInBrowser(source) {
         return self
     }
 
-    const print = (...args) => {
+    const print = function() {
+        const args = Array.from(arguments)
         logs.push(args.map((v) => v === null || v === undefined ? "nil" : String(v)).join(" "))
     }
     const len = (x) => x == null ? 0 : (typeof x.length === "number" ? x.length : Object.keys(x).length)

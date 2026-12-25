@@ -20,11 +20,7 @@ func eqQuote(s: str) -> str {
 }
 
 func eqRmDir(p: str) {
-    if os.platform() == "windows" {
-        process.exec("rmdir /S /Q \"" + p.replace("/", "\\") + "\" >NUL 2>&1")
-    } else {
-        process.exec("rm -rf " + eqQuote(p))
-    }
+    _ = file.removeAll(p)
 }
 
 func eqHasCmd(c: str) -> bool {
