@@ -15,6 +15,7 @@ import term
 const TERMREC_CURRENT_VERSION = "0.2.0"
 const TERMREC_DEFAULT_REPO = "KennethanCeyer/termrec"
 const TERMREC_DEFAULT_TTL_SECS = 86400
+const TERMREC_MAX_ARCHIVE_BYTES = 268435456
 
 class UpdReleaseInfo {
     ok: bool
@@ -52,13 +53,6 @@ class UpdCacheState {
         this.tag = ""
         this.releaseUrl = ""
     }
-}
-
-func updShellQuote(s: str) -> str {
-    if os.platform() == "windows" {
-        return "\"" + s.replace("\"", "\\\"") + "\""
-    }
-    return "'" + s.replace("'", "'\\''") + "'"
 }
 
 func updIsDigits(s: str) -> bool {
@@ -504,7 +498,9 @@ func updSpawnBackgroundCheck() -> nil {
     if os.platform() == "windows" { return }
     argv = os.args()
     if len(argv) == 0 || !file.exists(argv[0]) { return }
-    _ = process.run(["sh", "-c", "TERMREC_NO_UPDATE_CHECK=1 \"$1\" upgrade --check >/dev/null 2>&1 &", "--", argv[0]])
+    envMap = Map<str, str>()
+    envMap["TERMREC_NO_UPDATE_CHECK"] = "1"
+    _ = process.spawnDetached([argv[0], "upgrade", "--check"], "", envMap)
 }
 
 func updMaybeNotify(args: List<str>) -> bool {
@@ -567,7 +563,7 @@ func updExtractArchive(archivePath: str, destDir: str) -> bool {
     entries = List<str>()
     try {
         if !isZip {
-            data = compress.gzipDecompress(raw)
+            data = compress.gzipDecompressBounded(raw, TERMREC_MAX_ARCHIVE_BYTES)
             if data.len() == 0 { return false }
             entries = compress.tarList(data)
         } else {

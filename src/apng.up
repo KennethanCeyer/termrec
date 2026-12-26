@@ -11,33 +11,14 @@ import TermTheme from theme
 import VtFrame from vt
 import RasterPalette, RasterFrame, rasterFrame, rasterFrameDiff, rasterBuildAdaptivePalette from raster
 
-func apngPushU16Be(out: List<int>, v: int) {
-    out.push((v >> 8) & 255)
-    out.push(v & 255)
-}
-
-func apngPushU32Be(out: List<int>, v: int) {
-    out.push((v >> 24) & 255)
-    out.push((v >> 16) & 255)
-    out.push((v >> 8) & 255)
-    out.push(v & 255)
-}
-
-func apngPushChunk(out: List<int>, tag: str, data: List<int>) {
-    n = len(data)
-    apngPushU32Be(out, n)
-    buf = bytes.alloc(4 + n)
-    for i in range(4) {
-        b = tag.byteAt(i) & 255
-        out.push(b)
-        buf.set(i, b)
-    }
-    for i in range(n) {
-        b = data[i] & 255
-        out.push(b)
-        buf.set(4 + i, b)
-    }
-    apngPushU32Be(out, compress.crc32Bytes(buf) & 4294967295)
+func apngPushChunk(out: ByteBuf, tag: str, data: Bytes) {
+    n = data.len()
+    out.pushU32Be(n)
+    crcBuf = bytes.buf(4 + n)
+    crcBuf.pushStr(tag).pushBytes(data)
+    tb = crcBuf.toBytes()
+    out.pushBytes(tb)
+    out.pushU32Be(compress.crc32Bytes(tb) & 4294967295)
 }
 
 func apngRevBits(val: int, nbits: int) -> int {
@@ -51,12 +32,12 @@ func apngRevBits(val: int, nbits: int) -> int {
 }
 
 class ApngBitWriter {
-    buf: List<int>
+    buf: ByteBuf
     acc: int
     bits: int
 
     func init() {
-        this.buf = List<int>()
+        this.buf = bytes.buf(1024)
         this.acc = 0
         this.bits = 0
     }
@@ -111,7 +92,7 @@ class ApngBitWriter {
     }
 }
 
-func apngZlibCompressRect(pixels: List<int>, stride: int, dx: int, dy: int, dw: int, dh: int) -> List<int> {
+func apngZlibCompressRect(pixels: List<int>, stride: int, dx: int, dy: int, dw: int, dh: int) -> Bytes {
     # RFC 1950 zlib wrapper + RFC 1951 fixed-Huffman DEFLATE with RLE (dist=1) compression over PNG filter-0 rows
     bw = ApngBitWriter()
     # Zlib header: CMF=0x78 (DEFLATE 32K), FLG=0x01 (check bits valid)
@@ -175,31 +156,24 @@ func apngZlibCompressRect(pixels: List<int>, stride: int, dx: int, dy: int, dw: 
 
     # Adler-32 trailer (big-endian)
     adler = ((s2 & 65535) << 16) | (s1 & 65535)
-    apngPushU32Be(bw.buf, adler)
-    return bw.buf
+    bw.buf.pushU32Be(adler)
+    return bw.buf.toBytes()
 }
 
-func apngBuildFctl(seqNum: int, w: int, h: int, xOff: int, yOff: int, delayMs: int) -> List<int> {
+func apngBuildFctl(seqNum: int, w: int, h: int, xOff: int, yOff: int, delayMs: int) -> Bytes {
     d = delayMs
     if d < 20 { d = 20 }
     if d > 65000 { d = 65000 }
-    fc = List<int>()
-    apngPushU32Be(fc, seqNum)
-    apngPushU32Be(fc, w)
-    apngPushU32Be(fc, h)
-    apngPushU32Be(fc, xOff)
-    apngPushU32Be(fc, yOff)
-    apngPushU16Be(fc, d)
-    apngPushU16Be(fc, 1000)
+    fc = bytes.buf(26)
+    fc.pushU32Be(seqNum).pushU32Be(w).pushU32Be(h).pushU32Be(xOff).pushU32Be(yOff).pushU16Be(d).pushU16Be(1000)
     # dispose_op = 0 (NONE), blend_op = 0 (SOURCE)
-    fc.push(0)
-    fc.push(0)
-    return fc
+    fc.push(0).push(0)
+    return fc.toBytes()
 }
 
-func apngEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool) -> List<int> {
-    out = List<int>()
-    if len(frames) == 0 { return out }
+func apngEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool) -> Bytes {
+    if len(frames) == 0 { return bytes.alloc(0) }
+    out = bytes.buf(4096)
 
     pal = rasterBuildAdaptivePalette(theme, frames)
     sc = clamp(scale, 1, 2)
@@ -208,38 +182,30 @@ func apngEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showC
     h = rf.height
 
     # PNG magic signature
-    sig = [137, 80, 78, 71, 13, 10, 26, 10]
-    for i in range(8) { out.push(sig[i]) }
+    out.push(137).push(80).push(78).push(71).push(13).push(10).push(26).push(10)
 
     # IHDR: indexed-color 8-bit PNG (colorType=3)
-    ihdr = List<int>()
-    apngPushU32Be(ihdr, w)
-    apngPushU32Be(ihdr, h)
-    ihdr.push(8)
-    ihdr.push(3)
-    ihdr.push(0)
-    ihdr.push(0)
-    ihdr.push(0)
-    apngPushChunk(out, "IHDR", ihdr)
+    ihdr = bytes.buf(16)
+    ihdr.pushU32Be(w).pushU32Be(h).push(8).push(3).push(0).push(0).push(0)
+    apngPushChunk(out, "IHDR", ihdr.toBytes())
 
     # PLTE: 256 RGB entries (768 bytes)
-    plte = List<int>()
+    plte = bytes.buf(768)
     for i in range(768) { plte.push(pal.rgb[i] & 255) }
-    apngPushChunk(out, "PLTE", plte)
+    apngPushChunk(out, "PLTE", plte.toBytes())
 
     nFrames = len(frames)
     if nFrames == 1 {
         idat = apngZlibCompressRect(rf.pixels, w, 0, 0, w, h)
         apngPushChunk(out, "IDAT", idat)
-        apngPushChunk(out, "IEND", List<int>())
-        return out
+        apngPushChunk(out, "IEND", bytes.alloc(0))
+        return out.toBytes()
     }
 
     # acTL: animation control chunk (infinite loop: num_plays=0)
-    actl = List<int>()
-    apngPushU32Be(actl, nFrames)
-    apngPushU32Be(actl, 0)
-    apngPushChunk(out, "acTL", actl)
+    actl = bytes.buf(8)
+    actl.pushU32Be(nFrames).pushU32Be(0)
+    apngPushChunk(out, "acTL", actl.toBytes())
 
     seq = 0
     # Frame 0: fcTL + IDAT
@@ -261,19 +227,18 @@ func apngEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showC
         apngPushChunk(out, "fcTL", apngBuildFctl(seq, dw, dh, dx, dy, frames[fi].durationMs))
         seq += 1
         zdata = apngZlibCompressRect(rf.pixels, w, dx, dy, dw, dh)
-        fdat = List<int>()
-        apngPushU32Be(fdat, seq)
+        fdat = bytes.buf(4 + zdata.len())
+        fdat.pushU32Be(seq).pushBytes(zdata)
         seq += 1
-        for k in range(len(zdata)) { fdat.push(zdata[k]) }
-        apngPushChunk(out, "fdAT", fdat)
+        apngPushChunk(out, "fdAT", fdat.toBytes())
     }
 
-    apngPushChunk(out, "IEND", List<int>())
-    return out
+    apngPushChunk(out, "IEND", bytes.alloc(0))
+    return out.toBytes()
 }
 
 func apngWriteFile(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool, outPath: str) -> bool {
-    bytes = apngEncodeFrames(frames, theme, scale, showChrome)
-    if len(bytes) == 0 { return false }
-    return file.writeByteList(outPath, bytes) == len(bytes)
+    data = apngEncodeFrames(frames, theme, scale, showChrome)
+    if data.len() == 0 { return false }
+    return file.writeBytes(outPath, data) == data.len()
 }

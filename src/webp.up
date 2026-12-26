@@ -7,6 +7,7 @@ import os
 import file
 import path
 import json
+import bytes
 import process
 import TermTheme from theme
 import VtFrame from vt
@@ -30,28 +31,13 @@ func webpPythonBin() -> str {
     return "python3"
 }
 
-func webpPushU24Le(out: List<int>, v: int) {
-    out.push(v & 255)
-    out.push((v >> 8) & 255)
-    out.push((v >> 16) & 255)
+func webpPushU24Le(out: ByteBuf, v: int) {
+    out.push(v & 255).push((v >> 8) & 255).push((v >> 16) & 255)
 }
 
-func webpPushU32Le(out: List<int>, v: int) {
-    out.push(v & 255)
-    out.push((v >> 8) & 255)
-    out.push((v >> 16) & 255)
-    out.push((v >> 24) & 255)
-}
-
-func webpPushAscii(out: List<int>, s: str) {
-    for i in range(len(s)) { out.push(s.byteAt(i)) }
-}
-
-func webpPushChunk(out: List<int>, tag: str, payload: List<int>) {
-    webpPushAscii(out, tag)
-    webpPushU32Le(out, len(payload))
-    for i in range(len(payload)) { out.push(payload[i] & 255) }
-    if (len(payload) & 1) == 1 { out.push(0) }
+func webpPushChunk(out: ByteBuf, tag: str, payload: Bytes) {
+    out.pushStr(tag).pushU32Le(payload.len()).pushBytes(payload)
+    if (payload.len() & 1) == 1 { out.push(0) }
 }
 
 func webpRev8(v: int) -> int {
@@ -65,12 +51,12 @@ func webpRev8(v: int) -> int {
 }
 
 class Vp8lBitWriter {
-    buf: List<int>
+    buf: ByteBuf
     acc: int
     bits: int
 
     func init() {
-        this.buf = List<int>()
+        this.buf = bytes.buf(1024)
         this.acc = 0
         this.bits = 0
     }
@@ -133,7 +119,7 @@ class Vp8lBitWriter {
     }
 }
 
-func webpEncodeVp8lIndexedRect(pixels: List<int>, stride: int, dx: int, dy: int, dw: int, dh: int, pal: RasterPalette, revTbl: List<int>) -> List<int> {
+func webpEncodeVp8lIndexedRect(pixels: List<int>, stride: int, dx: int, dy: int, dw: int, dh: int, pal: RasterPalette, revTbl: List<int>) -> Bytes {
     # RFC 9649 lossless VP8L bitstream using Color-Indexing Transform (256-entry palette)
     bw = Vp8lBitWriter()
     # Signature 0x2f
@@ -198,12 +184,11 @@ func webpEncodeVp8lIndexedRect(pixels: List<int>, stride: int, dx: int, dy: int,
         }
     }
     bw.flush()
-    return bw.buf
+    return bw.buf.toBytes()
 }
 
-func webpEncodePureFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool) -> List<int> {
-    out = List<int>()
-    if len(frames) == 0 { return out }
+func webpEncodePureFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool) -> Bytes {
+    if len(frames) == 0 { return bytes.alloc(0) }
     pal = rasterBuildAdaptivePalette(theme, frames)
     sc = clamp(scale, 1, 2)
     rf = rasterFrame(frames[0], theme, pal, sc, showChrome)
@@ -213,37 +198,32 @@ func webpEncodePureFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, s
     revTbl = listFill(256, 0)
     for i in range(256) { revTbl[i] = webpRev8(i) }
 
+    out = bytes.buf(4096)
     nFrames = len(frames)
     if nFrames == 1 {
         vp8l = webpEncodeVp8lIndexedRect(rf.pixels, w, 0, 0, w, h, pal, revTbl)
-        body = List<int>()
-        webpPushAscii(body, "WEBP")
+        body = bytes.buf(vp8l.len() + 32)
+        body.pushStr("WEBP")
         webpPushChunk(body, "VP8L", vp8l)
-        webpPushAscii(out, "RIFF")
-        webpPushU32Le(out, len(body))
-        for i in range(len(body)) { out.push(body[i]) }
-        return out
+        bodyBytes = body.toBytes()
+        out.pushStr("RIFF").pushU32Le(bodyBytes.len()).pushBytes(bodyBytes)
+        return out.toBytes()
     }
 
-    body = List<int>()
-    webpPushAscii(body, "WEBP")
+    body = bytes.buf(4096)
+    body.pushStr("WEBP")
 
     # VP8X chunk: flags = 0x02 (animation), canvas_w - 1 (24-bit), canvas_h - 1 (24-bit)
-    vp8x = List<int>()
-    vp8x.push(2)
-    vp8x.push(0); vp8x.push(0); vp8x.push(0)
+    vp8x = bytes.buf(16)
+    vp8x.push(2).push(0).push(0).push(0)
     webpPushU24Le(vp8x, w - 1)
     webpPushU24Le(vp8x, h - 1)
-    webpPushChunk(body, "VP8X", vp8x)
+    webpPushChunk(body, "VP8X", vp8x.toBytes())
 
     # ANIM chunk: bgra (4 bytes), loop_count=0 (2 bytes)
-    anim = List<int>()
-    anim.push(pal.rgb[2] & 255)
-    anim.push(pal.rgb[1] & 255)
-    anim.push(pal.rgb[0] & 255)
-    anim.push(255)
-    anim.push(0); anim.push(0)
-    webpPushChunk(body, "ANIM", anim)
+    anim = bytes.buf(8)
+    anim.push(pal.rgb[2] & 255).push(pal.rgb[1] & 255).push(pal.rgb[0] & 255).push(255).push(0).push(0)
+    webpPushChunk(body, "ANIM", anim.toBytes())
 
     # Frame 0..N-1 as ANMF chunks with even-aligned dirty rects
     for fi in range(nFrames) {
@@ -263,7 +243,7 @@ func webpEncodePureFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, s
         vp8l = webpEncodeVp8lIndexedRect(rf.pixels, w, dx, dy, dw, dh, pal, revTbl)
         dur = frames[fi].durationMs
         if dur < 20 { dur = 20 }
-        anmf = List<int>()
+        anmf = bytes.buf(vp8l.len() + 32)
         webpPushU24Le(anmf, dx // 2)
         webpPushU24Le(anmf, dy // 2)
         webpPushU24Le(anmf, dw - 1)
@@ -272,19 +252,18 @@ func webpEncodePureFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, s
         # flags: bit 1 (blend=1 -> no alpha blending / overwrite), bit 0 (dispose=0 -> do not dispose)
         anmf.push(2)
         webpPushChunk(anmf, "VP8L", vp8l)
-        webpPushChunk(body, "ANMF", anmf)
+        webpPushChunk(body, "ANMF", anmf.toBytes())
     }
 
-    webpPushAscii(out, "RIFF")
-    webpPushU32Le(out, len(body))
-    for i in range(len(body)) { out.push(body[i]) }
-    return out
+    bodyBytes = body.toBytes()
+    out.pushStr("RIFF").pushU32Le(bodyBytes.len()).pushBytes(bodyBytes)
+    return out.toBytes()
 }
 
 func webpWritePureRaster(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool, outPath: str) -> bool {
-    bytes = webpEncodePureFrames(frames, theme, scale, showChrome)
-    if len(bytes) == 0 { return false }
-    return file.writeByteList(outPath, bytes) == len(bytes)
+    data = webpEncodePureFrames(frames, theme, scale, showChrome)
+    if data.len() == 0 { return false }
+    return file.writeBytes(outPath, data) == data.len()
 }
 
 func webpSerializeFramesJsonStyled(frames: List<VtFrame>, theme: TermTheme, title: str, scale: int, windowBar: str, padding: int, shadow: bool) -> str {

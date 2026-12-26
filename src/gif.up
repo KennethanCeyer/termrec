@@ -1,6 +1,7 @@
 # Pure-up Animated GIF89a encoder with dirty-rect sub-frame cropping, transparent delta coding,
 # O(1)-reset generation-stamped LZW compression, and Netscape loop extension.
 
+import bytes
 import file
 import TermTheme from theme
 import VtFrame from vt
@@ -25,7 +26,7 @@ class GifLzwEncoder {
         this.accBits = 0
     }
 
-    func flushSubBlock(out: List<int>) {
+    func flushSubBlock(out: ByteBuf) {
         n = len(this.subBlock)
         if n == 0 { return }
         out.push(n)
@@ -35,14 +36,14 @@ class GifLzwEncoder {
         this.subBlock.clear()
     }
 
-    func pushByte(out: List<int>, b: int) {
+    func pushByte(out: ByteBuf, b: int) {
         this.subBlock.push(b & 255)
         if len(this.subBlock) == 255 {
             this.flushSubBlock(out)
         }
     }
 
-    func writeBits(out: List<int>, code: int, width: int) {
+    func writeBits(out: ByteBuf, code: int, width: int) {
         this.acc = this.acc | (code << this.accBits)
         this.accBits += width
         while this.accBits >= 8 {
@@ -52,7 +53,7 @@ class GifLzwEncoder {
         }
     }
 
-    func finishStream(out: List<int>) {
+    func finishStream(out: ByteBuf) {
         if this.accBits > 0 {
             this.pushByte(out, this.acc & 255)
             this.acc = 0
@@ -72,7 +73,7 @@ class GifLzwEncoder {
         }
     }
 
-    func encodeRectCore(pixels: List<int>, prevPixels: List<int>, useDelta: bool, stride: int, dx: int, dy: int, dw: int, dh: int, transIdx: int, out: List<int>) {
+    func encodeRectCore(pixels: List<int>, prevPixels: List<int>, useDelta: bool, stride: int, dx: int, dy: int, dw: int, dh: int, transIdx: int, out: ByteBuf) {
         # 8-bit LZW (minCodeSize=8, clearCode=256, eoiCode=257) with O(1) generation-stamped hash table
         clearCode = 256
         eoiCode = 257
@@ -163,19 +164,8 @@ class GifLzwEncoder {
     }
 }
 
-func gifPushU16Le(out: List<int>, v: int) {
-    out.push(v & 255)
-    out.push((v >> 8) & 255)
-}
-
-func gifPushAscii(out: List<int>, s: str) {
-    for i in range(len(s)) {
-        out.push(s.byteAt(i))
-    }
-}
-
-func gifLzwCompress(pixels: List<int>) -> List<int> {
-    out = List<int>()
+func gifLzwCompress(pixels: List<int>) -> Bytes {
+    out = bytes.buf(256)
     enc = GifLzwEncoder()
     emptyPrev = List<int>()
     n = len(pixels)
@@ -184,12 +174,12 @@ func gifLzwCompress(pixels: List<int>) -> List<int> {
     } else {
         enc.encodeRectCore(pixels, emptyPrev, false, n, 0, 0, n, 1, 255, out)
     }
-    return out
+    return out.toBytes()
 }
 
-func gifEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool) -> List<int> {
-    out = List<int>()
-    if len(frames) == 0 { return out }
+func gifEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool) -> Bytes {
+    if len(frames) == 0 { return bytes.alloc(0) }
+    out = bytes.buf(4096)
 
     pal = rasterBuildAdaptivePalette(theme, frames)
     sc = clamp(scale, 1, 2)
@@ -199,13 +189,9 @@ func gifEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showCh
     h = chromeH + 24 * sc + frames[0].rows * (16 * sc)
 
     # GIF89a Header
-    gifPushAscii(out, "GIF89a")
+    out.pushStr("GIF89a")
     # Logical Screen Descriptor: width, height, packed (GCT=1, colorRes=7, sort=0, size=7 -> 256 colors = 0xF7), bg=0, aspect=0
-    gifPushU16Le(out, w)
-    gifPushU16Le(out, h)
-    out.push(247)
-    out.push(0)
-    out.push(0)
+    out.pushU16Le(w).pushU16Le(h).push(247).push(0).push(0)
 
     # Global Color Table (256 * 3 = 768 bytes)
     for i in range(768) {
@@ -213,14 +199,7 @@ func gifEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showCh
     }
 
     # NETSCAPE2.0 Application Extension (infinite loop)
-    out.push(33)
-    out.push(255)
-    out.push(11)
-    gifPushAscii(out, "NETSCAPE2.0")
-    out.push(3)
-    out.push(1)
-    gifPushU16Le(out, 0)
-    out.push(0)
+    out.push(33).push(255).push(11).pushStr("NETSCAPE2.0").push(3).push(1).pushU16Le(0).push(0)
 
     enc = GifLzwEncoder()
     rf = rasterFrame(frames[0], theme, pal, sc, showChrome)
@@ -253,27 +232,16 @@ func gifEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showCh
         if delayCs < 2 { delayCs = 2 }
 
         # Graphic Control Extension (disposal=1 Do Not Dispose; enable transparent index 255 on delta frames)
-        out.push(33)
-        out.push(249)
-        out.push(4)
+        out.push(33).push(249).push(4)
         if useTrans {
-            out.push(5)
-            gifPushU16Le(out, delayCs)
-            out.push(255)
+            out.push(5).pushU16Le(delayCs).push(255)
         } else {
-            out.push(4)
-            gifPushU16Le(out, delayCs)
-            out.push(0)
+            out.push(4).pushU16Le(delayCs).push(0)
         }
         out.push(0)
 
         # Image Descriptor
-        out.push(44)
-        gifPushU16Le(out, dx)
-        gifPushU16Le(out, dy)
-        gifPushU16Le(out, dw)
-        gifPushU16Le(out, dh)
-        out.push(0)
+        out.push(44).pushU16Le(dx).pushU16Le(dy).pushU16Le(dw).pushU16Le(dh).push(0)
 
         # LZW Minimum Code Size = 8
         out.push(8)
@@ -282,11 +250,11 @@ func gifEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showCh
 
     # GIF Trailer
     out.push(59)
-    return out
+    return out.toBytes()
 }
 
 func gifWriteFile(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool, outPath: str) -> bool {
-    bytes = gifEncodeFrames(frames, theme, scale, showChrome)
-    if len(bytes) == 0 { return false }
-    return file.writeByteList(outPath, bytes) == len(bytes)
+    data = gifEncodeFrames(frames, theme, scale, showChrome)
+    if data.len() == 0 { return false }
+    return file.writeBytes(outPath, data) == data.len()
 }

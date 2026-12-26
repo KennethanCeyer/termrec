@@ -5,7 +5,7 @@ import time
 import bytes
 import compress
 import process
-import UpdReleaseInfo, UpdCacheState, updShellQuote, updIsDigits, updNormalizeVersion, updIsValidSemver, updParseSemverParts, updCompareSemver, updNormalizeOs, updNormalizeArch, updDetectOs, updDetectArch, updAssetName, updBinName, updHomeDir, updCacheFilePath, updInstallDir, updRepoSlug, updReleasesApiUrl, updTtlSecs, updIsTruthy, updIsCliTag, updParseReleasesJson, updParseSha256Sums, updComputeFileSha256, updLoadCache, updSaveCache, updShouldSkipAutoCheck, updFormatNotice, updFetchText, updDownloadFile, updRefreshCacheSync, updMaybeNotify, updRemoveTree, updExtractArchive, updLocateExtractedBin, updAtomicInstallBin, updPrintHelp, updFormatJsonReport, updCmdUpgrade from updater
+import UpdReleaseInfo, UpdCacheState, updIsDigits, updNormalizeVersion, updIsValidSemver, updParseSemverParts, updCompareSemver, updNormalizeOs, updNormalizeArch, updDetectOs, updDetectArch, updAssetName, updBinName, updHomeDir, updCacheFilePath, updInstallDir, updRepoSlug, updReleasesApiUrl, updTtlSecs, updIsTruthy, updIsCliTag, updParseReleasesJson, updParseSha256Sums, updComputeFileSha256, updLoadCache, updSaveCache, updShouldSkipAutoCheck, updFormatNotice, updFetchText, updDownloadFile, updRefreshCacheSync, updMaybeNotify, updRemoveTree, updExtractArchive, updLocateExtractedBin, updAtomicInstallBin, updPrintHelp, updFormatJsonReport, updCmdUpgrade from updater
 import cliDispatch from cli
 
 func testMakeTmpDir(tag: str) -> str {
@@ -82,7 +82,6 @@ test "updater: semver parsing, validation, comparison, and platform normalizatio
     assert(updIsTruthy("1"))
     assert(updIsTruthy("true"))
     assert(!updIsTruthy("0"))
-    assert(updShellQuote("a b'c").contains("a b"))
     assert(updHomeDir() != "")
 }
 
@@ -225,11 +224,9 @@ test "updater: end-to-end upgrade command check, dry-run, local tar.gz install, 
     fakeBin = path.join(pkgDir, binName)
     _ = file.writeAll(fakeBin, "#!/bin/sh\necho 'termrec 0.9.0'\n")
     archivePath = path.join(tmp, archiveName)
-    tarCmd = "tar -czf " + updShellQuote(archivePath) + " -C " + updShellQuote(pkgDir) + " " + updShellQuote(binName)
-    if os.platform() == "windows" {
-        tarCmd = "C:\\Windows\\System32\\tar.exe -czf \"" + archivePath.replace("/", "\\") + "\" -C \"" + pkgDir.replace("/", "\\") + "\" \"" + binName + "\""
-    }
-    assertEq(process.exec(tarCmd), 0)
+    tarBin = "tar"
+    if os.platform() == "windows" { tarBin = "C:\\Windows\\System32\\tar.exe" }
+    assert(process.run([tarBin, "-czf", archivePath, "-C", pkgDir, binName]).ok())
 
     digest = updComputeFileSha256(archivePath)
     assertEq(len(digest), 64)
@@ -345,11 +342,9 @@ test "updater: env overrides, nested archive layouts, missing binary, and source
     osName = updDetectOs()
     archName = updDetectArch(osName)
     emptyTar = path.join(tmp, "termrec-v0.9.5-" + osName + "-" + archName + ".tar.gz")
-    tarCmd = "tar -czf " + updShellQuote(emptyTar) + " -C " + updShellQuote(emptyPkg) + " README.txt"
-    if os.platform() == "windows" {
-        tarCmd = "C:\\Windows\\System32\\tar.exe -czf \"" + emptyTar.replace("/", "\\") + "\" -C \"" + emptyPkg.replace("/", "\\") + "\" README.txt"
-    }
-    assertEq(process.exec(tarCmd), 0)
+    tarBin = "tar"
+    if os.platform() == "windows" { tarBin = "C:\\Windows\\System32\\tar.exe" }
+    assert(process.run([tarBin, "-czf", emptyTar, "-C", emptyPkg, "README.txt"]).ok())
     _ = os.setEnv("TERMREC_INSTALL_DIR", path.join(tmp, "bin"))
     _ = os.setEnv("TERMREC_UPDATE_CACHE_FILE", path.join(tmp, "cache.json"))
     _ = os.setEnv("TERMREC_UPDATE_MOCK_JSON", "[{\"tag_name\":\"v0.9.5\",\"draft\":false,\"prerelease\":false,\"assets\":[{\"name\":\"termrec-v0.9.5-" + osName + "-" + archName + ".tar.gz\",\"browser_download_url\":\"" + emptyTar + "\"}]}]")
