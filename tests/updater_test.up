@@ -2,6 +2,8 @@ import os
 import file
 import path
 import time
+import bytes
+import compress
 import process
 import UpdReleaseInfo, UpdCacheState, updShellQuote, updIsDigits, updNormalizeVersion, updIsValidSemver, updParseSemverParts, updCompareSemver, updNormalizeOs, updNormalizeArch, updDetectOs, updDetectArch, updAssetName, updBinName, updHomeDir, updCacheFilePath, updInstallDir, updRepoSlug, updReleasesApiUrl, updTtlSecs, updIsTruthy, updIsCliTag, updParseReleasesJson, updParseSha256Sums, updComputeFileSha256, updLoadCache, updSaveCache, updShouldSkipAutoCheck, updFormatNotice, updFetchText, updDownloadFile, updRefreshCacheSync, updMaybeNotify, updRemoveTree, updExtractArchive, updLocateExtractedBin, updAtomicInstallBin, updPrintHelp, updFormatJsonReport, updCmdUpgrade from updater
 import cliDispatch from cli
@@ -378,6 +380,18 @@ test "updater: env overrides, nested archive layouts, missing binary, and source
     _ = os.setEnv("TERMREC_UPDATE_CACHE_FILE", path.join(tmp, "stale.json"))
     _ = os.setEnv("TERMREC_UPDATE_MOCK_JSON", "[]")
     assert(!updMaybeNotify(["themes"]))
+
+    # Native zip extraction & path traversal rejection
+    zipPath = path.join(tmp, "termrec-test.zip")
+    zipData = compress.zipPack(["bin/termrec"], [bytes.fromStr("#!/bin/sh\necho zip-ok\n")], 6)
+    _ = file.writeBytes(zipPath, zipData)
+    zipDest = path.join(tmp, "zip-out")
+    assert(updExtractArchive(zipPath, zipDest))
+    assert(file.readAll(path.join(path.join(zipDest, "bin"), "termrec")).contains("zip-ok"))
+    evilZip = path.join(tmp, "evil.zip")
+    _ = file.writeBytes(evilZip, compress.zipPack(["../escape.txt"], [bytes.fromStr("bad")], 6))
+    assert(!updExtractArchive(evilZip, path.join(tmp, "evil-out")))
+    assert(!updExtractArchive(path.join(tmp, "missing.zip"), path.join(tmp, "miss-out")))
 
     updRemoveTree(tmp)
     testClearUpdEnv()

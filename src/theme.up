@@ -565,7 +565,8 @@ func themeDetect() -> TermTheme {
     taProf = os.env("TERMREC_TERMINAL_APP_PROFILE").trim()
     if termProg == "apple_terminal" || taProf != "" {
         if taProf == "" && os.platform() == "macos" {
-            taProf = process.capture("defaults read com.apple.Terminal \"Default Window Settings\" 2>/dev/null").trim()
+            r = process.run(["defaults", "read", "com.apple.Terminal", "Default Window Settings"])
+            if r.ok() { taProf = r.stdout().trim() }
         }
         if taProf == "" { taProf = "Basic" }
         return themeFromAppleTerminalProfile(taProf)
