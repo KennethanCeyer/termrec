@@ -749,7 +749,7 @@ class VtScreen {
                     this.pState = 0
                     this.escBuf = ""
                 } else {
-                    this.escBuf = this.escBuf + chr(b)
+                    this.escBuf += chr(b)
                 }
                 i += 1
                 continue

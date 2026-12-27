@@ -16,6 +16,7 @@ import webpWriteFile from webp
 import RasterPalette, rasterFrame from raster
 
 func shQuote(s: str) -> str {
+    if os.platform() == "windows" { return "\"" + s + "\"" }
     return process.shellQuote(s)
 }
 

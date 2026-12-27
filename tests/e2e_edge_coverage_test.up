@@ -17,6 +17,7 @@ import webpWriteFile from webp
 import cliInferFormat, cliExportRecording, cliDispatch from cli
 
 func trShellQuote(s: str) -> str {
+    if os.platform() == "windows" { return "\"" + s + "\"" }
     return process.shellQuote(s)
 }
 

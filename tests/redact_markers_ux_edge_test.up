@@ -103,7 +103,7 @@ test "stream-aware cast redaction masks split-chunk secrets, ANSI-wrapped typing
 
     joined = ""
     for i in range(len(redacted.events)) {
-        joined = joined + redacted.events[i].data
+        joined += redacted.events[i].data
     }
     assertFalse(joined.contains("ghp_123456"))
     assertFalse(joined.contains("ijklmnop1234"))
@@ -113,7 +113,7 @@ test "stream-aware cast redaction masks split-chunk secrets, ANSI-wrapped typing
     # Password prompt input must be masked while subsequent normal input stays intact
     inJoined = ""
     for i in range(len(redacted.inputEvents)) {
-        inJoined = inJoined + redacted.inputEvents[i].data
+        inJoined += redacted.inputEvents[i].data
     }
     assertFalse(inJoined.contains("secr"))
     assertTrue(inJoined.contains("[REDACTED]"))
