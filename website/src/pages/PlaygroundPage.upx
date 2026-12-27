@@ -143,7 +143,7 @@ const QUICK_PRESETS = [
 ]
 
 func sanitizeBaseName(raw) {
-    const cleaned = raw.trim().replace(new RegExp("[^A-Za-z0-9_./-]", "g"), "")
+    const cleaned = raw.trim().replace(/[^A-Za-z0-9_.\/-]/g, "")
     return cleaned === "" ? "demo" : cleaned
 }
 

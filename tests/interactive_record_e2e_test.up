@@ -2,6 +2,7 @@
 
 import os
 import io
+import bytes
 import file
 import path
 import process
@@ -325,8 +326,12 @@ print("IME_PTY_E2E_OK")
     assertTrue(file.exists(gifPath))
     assertTrue(file.exists(webpPath))
     assertEq(process.exec("ffmpeg -v error -i " + irShellQuote(gifPath) + " -f null - >/dev/null 2>&1"), 0)
-    chkWebp = process.capture("python3 -c \"d=open(" + irShellQuote(webpPath) + ",'rb').read(); print(d[:4]==b'RIFF' and d[8:12]==b'WEBP' and b'ANIM' in d and b'ANMF' in d)\"").trim()
-    assertEq(chkWebp, "True")
+    webpBytes = file.readBytes(webpPath)
+    assertGe(webpBytes.len(), 20)
+    assertEq(webpBytes.slice(0, 4).toStr(), "RIFF")
+    assertEq(webpBytes.slice(8, 12).toStr(), "WEBP")
+    assertGe(webpBytes.indexOf(bytes.fromStr("ANIM")), 0)
+    assertGe(webpBytes.indexOf(bytes.fromStr("ANMF")), 0)
 
     # Inspect reports output + input counts cleanly
     insp = process.capture(irShellQuote(binPath) + " inspect " + irShellQuote(castPath) + " --no-color")

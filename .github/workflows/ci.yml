@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  UP_VERSION: "0.5.7"
+  UP_VERSION: "0.5.8"
 
 jobs:
   test-and-lint:
@@ -55,7 +55,7 @@ jobs:
           }
           ffmpeg -version
 
-      - name: Install standalone up v0.5.7 (Unix)
+      - name: Install standalone up v0.5.8 (Unix)
         if: runner.os != 'Windows'
         shell: bash
         run: |
@@ -66,7 +66,7 @@ jobs:
           "$HOME/.local/bin/up" version | grep -q "up ${UP_VERSION}"
           "$HOME/.local/bin/up" env
 
-      - name: Install standalone up v0.5.7 (Windows)
+      - name: Install standalone up v0.5.8 (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         env:
@@ -81,7 +81,7 @@ jobs:
           $UpExe = Join-Path $UpBinDir "up.exe"
           & $UpExe version --verbose
           $Ver = (& $UpExe version | Out-String).Trim()
-          if ($Ver -notmatch "up $([regex]::Escape($env:UP_VERSION))") {
+          if ($Ver -notmatch ("up " + [regex]::Escape($env:UP_VERSION -replace '^v',''))) {
             throw "Expected up $($env:UP_VERSION), got: $Ver"
           }
           & $UpExe env
@@ -184,7 +184,7 @@ jobs:
           cache: "npm"
           cache-dependency-path: "website/package-lock.json"
 
-      - name: Install standalone up v0.5.7
+      - name: Install standalone up v0.5.8
         shell: bash
         run: |
           set -euo pipefail
@@ -210,7 +210,7 @@ jobs:
           UP_BIN: ${{ runner.os == 'Linux' && '/home/runner/.local/bin/up' || '' }}
           UP_REQUIRED: "1"
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           npm run build
           UP_BIN="$HOME/.local/bin/up" UP_REQUIRED=1 npm test
 
