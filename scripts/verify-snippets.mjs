@@ -2,7 +2,7 @@
 // 100% per-snippet & monochrome diagram verification gate for `termrec`.
 // Zero skips: verifies EVERY code snippet across website/, docs/**/*.md, and README.md,
 // enforces strict flat monochrome SVG palettes on all feature/docs diagrams, and verifies
-// native `up 0.5.1` + browser `upx VM` output parity and live `termrec` CLI execution.
+// native `up 0.5.4` + browser `upx VM` output parity and live `termrec` CLI execution.
 
 import fs from "node:fs";
 import os from "node:os";
@@ -28,7 +28,7 @@ for (let i = 0; i < args.length; i++) {
 function resolveUpBinary() {
   const candidates = [
     upBin,
-    path.join(os.homedir(), ".local/share/up/versions/0.5.1/bin/up"),
+    path.join(os.homedir(), ".local/share/up/versions/0.5.4/bin/up"),
     path.join(os.homedir(), ".local/bin/up"),
   ].filter(Boolean);
   for (const c of candidates) {

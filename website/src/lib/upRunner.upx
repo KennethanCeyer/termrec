@@ -30,12 +30,12 @@ func splitTopLevel(str, sep) {
     let cur = ""
     let depth = 0
     let inQ = ""
-    for (let i = 0; i < str.length; i = i + 1) {
+    for (let i = 0; i < str.length; i += 1) {
         const ch = str[i]
         if inQ !== "" {
             cur = cur + ch
             if ch === "\\" && i + 1 < str.length {
-                i = i + 1
+                i += 1
                 cur = cur + str[i]
                 continue
             }
@@ -48,7 +48,7 @@ func splitTopLevel(str, sep) {
             continue
         }
         if ch === "<" || ch === "[" || ch === "(" || ch === "{" {
-            depth = depth + 1
+            depth += 1
             cur = cur + ch
             continue
         }
@@ -73,15 +73,15 @@ func splitTopLevel(str, sep) {
 func findTopLevelChar(str, target) {
     let depth = 0
     let inQ = ""
-    for (let i = 0; i < str.length; i = i + 1) {
+    for (let i = 0; i < str.length; i += 1) {
         const ch = str[i]
         if inQ !== "" {
-            if ch === "\\" { i = i + 1; continue }
+            if ch === "\\" { i += 1; continue }
             if ch === inQ { inQ = "" }
             continue
         }
         if ch === "\"" || ch === "'" || ch === "`" { inQ = ch; continue }
-        if ch === "<" || ch === "[" || ch === "(" || ch === "{" { depth = depth + 1; continue }
+        if ch === "<" || ch === "[" || ch === "(" || ch === "{" { depth += 1; continue }
         if ch === ">" || ch === "]" || ch === ")" || ch === "}" {
             if depth > 0 { depth = depth - 1 }
             continue
@@ -95,7 +95,7 @@ func stripTypeAnn(sig) {
     if !sig || sig.trim() === "" { return "" }
     const parts = splitTopLevel(sig, ",")
     const cleaned = []
-    for (let i = 0; i < parts.length; i = i + 1) {
+    for (let i = 0; i < parts.length; i += 1) {
         const raw = parts[i].trim()
         if raw === "" { continue }
         const eqIdx = findTopLevelChar(raw, "=")
@@ -116,7 +116,7 @@ func resetDeclaredVars(declaredVars, sig) {
     const cleaned = stripTypeAnn(sig)
     if cleaned === "" { return }
     const parts = splitTopLevel(cleaned, ",")
-    for (let i = 0; i < parts.length; i = i + 1) {
+    for (let i = 0; i < parts.length; i += 1) {
         let p = parts[i].trim()
         const eqIdx = findTopLevelChar(p, "=")
         if eqIdx >= 0 { p = p.slice(0, eqIdx).trim() }
@@ -126,10 +126,10 @@ func resetDeclaredVars(declaredVars, sig) {
 
 func stripLineComment(line) {
     let inQ = ""
-    for (let k = 0; k < line.length; k = k + 1) {
+    for (let k = 0; k < line.length; k += 1) {
         const ch = line[k]
         if inQ !== "" {
-            if ch === "\\" { k = k + 1; continue }
+            if ch === "\\" { k += 1; continue }
             if ch === inQ { inQ = "" }
         } else {
             if ch === "\"" || ch === "'" || ch === "`" { inQ = ch }
@@ -154,7 +154,7 @@ func convertBacktickTemplates(src) {
         if ch === "`" {
             inTpl = !inTpl
             out = out + ch
-            i = i + 1
+            i += 1
             continue
         }
         if inTpl && ch === "{" {
@@ -163,11 +163,11 @@ func convertBacktickTemplates(src) {
             } else {
                 out = out + "${"
             }
-            i = i + 1
+            i += 1
             continue
         }
         out = out + ch
-        i = i + 1
+        i += 1
     }
     return out
 }
@@ -177,7 +177,7 @@ func normalizeExpr(line, classNames) {
     s = s.replace(new RegExp("\\bnil\\b", "g"), "null")
     s = s.replace(new RegExp("\\?:", "g"), "??")
     s = s.replace(new RegExp("\\.len\\(\\)", "g"), ".length")
-    for (let c = 0; c < classNames.length; c = c + 1) {
+    for (let c = 0; c < classNames.length; c += 1) {
         const cn = classNames[c]
         s = s.replace(new RegExp("(?<!new\\s|class\\s|\\.)\\b" + cn + "\\(", "g"), "new " + cn + "(")
     }
@@ -188,14 +188,14 @@ export func transpileUpToJs(source) {
     const rawLines = convertBacktickTemplates(source).split("\n")
     const out = []
     const classNames = []
-    for (let i = 0; i < rawLines.length; i = i + 1) {
+    for (let i = 0; i < rawLines.length; i += 1) {
         const cm = new RegExp("^\\s*class\\s+([A-Za-z_][A-Za-z0-9_]*)").exec(rawLines[i])
         if cm { classNames.push(cm[1]) }
     }
 
     const declaredVars = new Set()
 
-    for (let i = 0; i < rawLines.length; i = i + 1) {
+    for (let i = 0; i < rawLines.length; i += 1) {
         const line = stripLineComment(rawLines[i])
         const trimmed = line.trim()
         if trimmed === "" {
@@ -294,7 +294,7 @@ export func runUpInBrowser(source) {
     const MAX_STEPS = 50000
 
     const __upTick = () => {
-        steps = steps + 1
+        steps += 1
         if steps > MAX_STEPS {
             throw new Error("Execution step limit exceeded")
         }

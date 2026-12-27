@@ -24,7 +24,7 @@ const INSTALL_TABS = [
         id: "source",
         label: "From Source",
         title: "shell",
-        code: `curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.5.1/install.sh | UP_VERSION=0.5.1 sh
+        code: `curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.5.4/install.sh | UP_VERSION=0.5.4 sh
 git clone https://github.com/KennethanCeyer/termrec.git
 cd termrec
 up build -O2 -o ~/.local/bin/termrec src/main.up`
@@ -50,7 +50,7 @@ export func InstallPage({ navigate }) {
     }
 
     let current = INSTALL_TABS[0]
-    for (let i = 0; i < INSTALL_TABS.length; i = i + 1) {
+    for (let i = 0; i < INSTALL_TABS.length; i += 1) {
         if INSTALL_TABS[i].id === tabId {
             current = INSTALL_TABS[i]
             break

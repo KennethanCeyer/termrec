@@ -112,7 +112,7 @@ export func HomePage({ navigate, theme }) {
     }
 
     let currentEmbed = EMBED_TABS[0]
-    for (let i = 0; i < EMBED_TABS.length; i = i + 1) {
+    for (let i = 0; i < EMBED_TABS.length; i += 1) {
         if EMBED_TABS[i].id === embedTabId {
             currentEmbed = EMBED_TABS[i]
             break

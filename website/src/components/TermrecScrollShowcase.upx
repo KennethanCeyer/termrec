@@ -209,7 +209,7 @@ export func TermrecScrollShowcase({ theme }) {
             const mid = window.innerHeight * 0.5
             let bestIdx = -1
             let bestDist = 999999
-            for (let i = 0; i < SHOWCASE_CHAPTERS.length; i = i + 1) {
+            for (let i = 0; i < SHOWCASE_CHAPTERS.length; i += 1) {
                 const el = sentinelRefs.current[i]
                 if !el { continue }
                 const r = el.getBoundingClientRect()
@@ -230,7 +230,7 @@ export func TermrecScrollShowcase({ theme }) {
             if window.innerWidth <= 1080 { return }
             if navLockRef.current { return }
             let hit = false
-            for (let i = 0; i < entries.length; i = i + 1) {
+            for (let i = 0; i < entries.length; i += 1) {
                 if entries[i].isIntersecting {
                     hit = true
                     break
@@ -247,7 +247,7 @@ export func TermrecScrollShowcase({ theme }) {
             threshold: 0
         })
 
-        for (let i = 0; i < SHOWCASE_CHAPTERS.length; i = i + 1) {
+        for (let i = 0; i < SHOWCASE_CHAPTERS.length; i += 1) {
             const el = sentinelRefs.current[i]
             if el { observer.observe(el) }
         }
@@ -281,7 +281,7 @@ export func TermrecScrollShowcase({ theme }) {
         const snapObserver = new IntersectionObserver((entries) => {
             if window.innerWidth > 1080 { return }
             if mobileLockRef.current { return }
-            for (let i = 0; i < entries.length; i = i + 1) {
+            for (let i = 0; i < entries.length; i += 1) {
                 if entries[i].isIntersecting && entries[i].intersectionRatio >= 0.55 {
                     const idxAttr = entries[i].target.getAttribute("data-slide")
                     const parsed = Number(idxAttr)
@@ -295,7 +295,7 @@ export func TermrecScrollShowcase({ theme }) {
             threshold: 0.6
         })
 
-        for (let i = 0; i < SHOWCASE_CHAPTERS.length; i = i + 1) {
+        for (let i = 0; i < SHOWCASE_CHAPTERS.length; i += 1) {
             const card = snapCardRefs.current[i]
             if card { snapObserver.observe(card) }
         }
@@ -347,7 +347,7 @@ export func TermrecScrollShowcase({ theme }) {
     const isDark = theme === "dark"
 
     let curFormat = EXPORT_FORMATS[0]
-    for (let i = 0; i < EXPORT_FORMATS.length; i = i + 1) {
+    for (let i = 0; i < EXPORT_FORMATS.length; i += 1) {
         if EXPORT_FORMATS[i].id === exportFmt {
             curFormat = EXPORT_FORMATS[i]
             break
@@ -355,7 +355,7 @@ export func TermrecScrollShowcase({ theme }) {
     }
 
     let curTheme = EXPORT_THEMES[0]
-    for (let i = 0; i < EXPORT_THEMES.length; i = i + 1) {
+    for (let i = 0; i < EXPORT_THEMES.length; i += 1) {
         if EXPORT_THEMES[i].id === exportThemeId {
             curTheme = EXPORT_THEMES[i]
             break

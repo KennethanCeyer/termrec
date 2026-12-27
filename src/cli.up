@@ -4,6 +4,7 @@ import os
 import file
 import path
 import io
+import process
 import strings
 import term
 import TermTheme, themeDetect, themeByName, themeBuiltinNames from theme
@@ -13,14 +14,13 @@ import TapeOptions, castParseScriptSteps, castRunScripted, castIsTapeText, castR
 import castParseMarkerSpec from cast_edit
 import castValidateRedactPatterns, castRedactRecording, castCountRedactions from cast_redact
 import SplitPaneSpec, SplitNode, splitParsePaneArg, splitNormDir, splitBuildSimple, splitParseDsl, splitParseJson, splitRecordSession from split
-import cliUtilInferFormat, cliUtilIsValidFormat, cliUtilDefaultOutputPath, cliUtilShellQuote, cliUtilResolveTheme, cliUtilFormatBytes, cliUtilSuggestClosest, cliUtilUnknownFlagError, cliUtilRecordFlags, cliUtilRenderFlags, cliUtilExportStyled, cliUtilPrintExportSummary, cliUtilPrintHelp, cliUtilCompletionScript, cliUtilCmdCompletion from cli_util
+import cliUtilInferFormat, cliUtilIsValidFormat, cliUtilDefaultOutputPath, cliUtilResolveTheme, cliUtilFormatBytes, cliUtilSuggestClosest, cliUtilUnknownFlagError, cliUtilRecordFlags, cliUtilRenderFlags, cliUtilExportStyled, cliUtilPrintExportSummary, cliUtilPrintHelp, cliUtilCompletionScript, cliUtilCmdCompletion from cli_util
 import cliCmdInspect, cliCmdMark, cliCmdEdit from cli_edit
 import updCmdUpgrade, updMaybeNotify from updater
 
 # Thin forwarding helpers preserving public `cli` API compatibility
 func cliInferFormat(outPath: str, explicitFmt: str) -> str { return cliUtilInferFormat(outPath, explicitFmt) }
 func cliDefaultOutputPath(fmt: str) -> str { return cliUtilDefaultOutputPath(fmt) }
-func cliShellQuote(s: str) -> str { return cliUtilShellQuote(s) }
 func cliFormatBytes(nBytes: int) -> str { return cliUtilFormatBytes(nBytes) }
 func cliEditDistance(a: str, b: str) -> int { return strings.levenshtein(a.toLower(), b.toLower()) }
 func cliSuggestClosest(token: str, candidates: List<str>) -> str { return cliUtilSuggestClosest(token, candidates) }
@@ -271,7 +271,7 @@ func cliCmdRecord(args: List<str>) -> int {
             }
             sh = os.env("SHELL")
             if sh == "" { sh = "/bin/sh" }
-            runCmd = "exec " + cliUtilShellQuote(sh)
+            runCmd = "exec " + process.shellQuote(sh)
             isInteractiveShell = true
         }
         if outPath == "" {

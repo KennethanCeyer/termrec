@@ -179,7 +179,7 @@ export func PlaygroundPage() {
     }
 
     let dimObj = DIM_OPTIONS[0]
-    for (let i = 0; i < DIM_OPTIONS.length; i = i + 1) {
+    for (let i = 0; i < DIM_OPTIONS.length; i += 1) {
         if DIM_OPTIONS[i].id === dims {
             dimObj = DIM_OPTIONS[i]
             break
@@ -238,7 +238,7 @@ export func PlaygroundPage() {
         if termTheme !== "auto" {
             flags.push("--theme " + termTheme)
         }
-        for (let i = 0; i < commonFlags.length; i = i + 1) {
+        for (let i = 0; i < commonFlags.length; i += 1) {
             flags.push(commonFlags[i])
         }
         cliCommand = "termrec record " + outFile + (flags.length > 0 ? " " + flags.join(" ") : "")

@@ -228,20 +228,20 @@ export func DocsPage({ slug, navigate, theme }) {
         if typeof window === "undefined" || typeof IntersectionObserver === "undefined" { return }
         const ids = chapter.sections.map((s) => s.id)
         const els = []
-        for (let i = 0; i < ids.length; i = i + 1) {
+        for (let i = 0; i < ids.length; i += 1) {
             const el = document.getElementById(ids[i])
             if el { els.push(el) }
         }
         if els.length === 0 { return }
         const obs = new IntersectionObserver((entries) => {
-            for (let i = 0; i < entries.length; i = i + 1) {
+            for (let i = 0; i < entries.length; i += 1) {
                 if entries[i].isIntersecting {
                     setActiveSecId(entries[i].target.id)
                     break
                 }
             }
         }, { rootMargin: "-18% 0px -68% 0px", threshold: 0 })
-        for (let i = 0; i < els.length; i = i + 1) { obs.observe(els[i]) }
+        for (let i = 0; i < els.length; i += 1) { obs.observe(els[i]) }
         return () => obs.disconnect()
     }, [chapter.slug])
 
@@ -251,14 +251,14 @@ export func DocsPage({ slug, navigate, theme }) {
         if ch.title.toLowerCase().indexOf(q) >= 0 { return true }
         if ch.subtitle && ch.subtitle.toLowerCase().indexOf(q) >= 0 { return true }
         if ch.description.toLowerCase().indexOf(q) >= 0 { return true }
-        for (let i = 0; i < ch.sections.length; i = i + 1) {
+        for (let i = 0; i < ch.sections.length; i += 1) {
             if ch.sections[i].heading.toLowerCase().indexOf(q) >= 0 { return true }
         }
         return false
     })
 
     let curIdx = 0
-    for (let i = 0; i < DOC_CHAPTERS.length; i = i + 1) {
+    for (let i = 0; i < DOC_CHAPTERS.length; i += 1) {
         if DOC_CHAPTERS[i].slug === chapter.slug {
             curIdx = i
             break
@@ -269,7 +269,7 @@ export func DocsPage({ slug, navigate, theme }) {
 
     const relatedChapters = []
     if chapter.related {
-        for (let i = 0; i < chapter.related.length; i = i + 1) {
+        for (let i = 0; i < chapter.related.length; i += 1) {
             const rCh = findDocChapter(chapter.related[i])
             if rCh && rCh.slug !== chapter.slug {
                 relatedChapters.push(rCh)

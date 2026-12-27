@@ -39,10 +39,6 @@ func cliUtilDefaultOutputPath(fmt: str) -> str {
     return "termrec-" + str(d.year()) + cliUtilPad2(d.month()) + cliUtilPad2(d.day()) + "-" + cliUtilPad2(d.hour()) + cliUtilPad2(d.minute()) + cliUtilPad2(d.second()) + "." + ext
 }
 
-func cliUtilShellQuote(s: str) -> str {
-    return "'" + s.replace("'", "'\\''") + "'"
-}
-
 func cliUtilResolveTheme(themeArg: str, fontOverride: str, fontSizeOverride: int) -> TermTheme {
     th = themeDetect()
     if themeArg != "" && themeArg != "auto" {

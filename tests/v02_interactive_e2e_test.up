@@ -3,13 +3,14 @@
 import os
 import file
 import path
+import process
 import term
 import themeMinimalDark from theme
 import VtScreen from vt
 import CastRecording, castSave, castParseJsonStringAt, castHexDigit from cast
 import castExtractNonZeroChunk, castFindByte, castCountByte, castRunInteractiveLoop, castRecordSession from cast_stream
 import RasterPalette, rasterFrame, rasterDrawHangul, rasterJongToChoseong from raster
-import cliDispatch, cliShellQuote, cliDefaultOutputPath from cli
+import cliDispatch, cliDefaultOutputPath from cli
 
 func v2RmDir(p: str) {
     _ = file.removeAll(p)
@@ -147,7 +148,7 @@ test "cast v0.2.0 helpers, RFC 8259 edge cases, interactive loop, and CLI v0.2.0
     castPath = path.join(root, "with_meta.cast")
     assertTrue(castSave(recDur, castPath))
     assertEq(cliDispatch(["inspect", castPath]), 0)
-    assertEq(cliShellQuote("it's"), "'it'\\''s'")
+    assertEq(process.shellQuote("it's"), "'it'\\''s'")
     autoSvg = cliDefaultOutputPath("svg")
     assertTrue(autoSvg.startsWith("termrec-") && autoSvg.endsWith(".svg"))
     autoFallback = cliDefaultOutputPath("invalid")
