@@ -27,16 +27,11 @@ func cliUtilIsValidFormat(fmt: str) -> bool {
     return fmt == "svg" || fmt == "gif" || fmt == "webp" || fmt == "apng" || fmt == "png" || fmt == "cast"
 }
 
-func cliUtilPad2(n: int) -> str {
-    if n < 10 { return "0" + str(n) }
-    return str(n)
-}
-
 func cliUtilDefaultOutputPath(fmt: str) -> str {
     d = date.utc()
     ext = fmt
     if !cliUtilIsValidFormat(ext) { ext = "svg" }
-    return "termrec-" + str(d.year()) + cliUtilPad2(d.month()) + cliUtilPad2(d.day()) + "-" + cliUtilPad2(d.hour()) + cliUtilPad2(d.minute()) + cliUtilPad2(d.second()) + "." + ext
+    return "termrec-" + str(d.year()) + strings.padLeft(str(d.month()), 2, "0") + strings.padLeft(str(d.day()), 2, "0") + "-" + strings.padLeft(str(d.hour()), 2, "0") + strings.padLeft(str(d.minute()), 2, "0") + strings.padLeft(str(d.second()), 2, "0") + "." + ext
 }
 
 func cliUtilResolveTheme(themeArg: str, fontOverride: str, fontSizeOverride: int) -> TermTheme {

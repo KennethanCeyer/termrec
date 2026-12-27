@@ -1,10 +1,7 @@
-# Pure-up PNG & Animated PNG (APNG) encoder with dirty-rect delta frames, fixed-Huffman DEFLATE RLE,
-# IEEE CRC-32, Adler-32, and optional TrueType HiDPI renderer support.
+# Pure-up PNG & Animated PNG (APNG) encoder with dirty-rect delta frames, native zlib compression,
+# IEEE CRC-32, and optional TrueType HiDPI renderer support.
 
-import os
 import file
-import path
-import process
 import bytes
 import compress
 import TermTheme from theme
@@ -21,143 +18,17 @@ func apngPushChunk(out: ByteBuf, tag: str, data: Bytes) {
     out.pushU32Be(compress.crc32Bytes(tb) & 4294967295)
 }
 
-func apngRevBits(val: int, nbits: int) -> int {
-    r = 0
-    v = val
-    for i in range(nbits) {
-        r = (r << 1) | (v & 1)
-        v = v >> 1
-    }
-    return r
-}
-
-class ApngBitWriter {
-    buf: ByteBuf
-    acc: int
-    bits: int
-
-    func init() {
-        this.buf = bytes.buf(1024)
-        this.acc = 0
-        this.bits = 0
-    }
-
-    func putBits(val: int, nbits: int) {
-        this.acc = this.acc | ((val & ((1 << nbits) - 1)) << this.bits)
-        this.bits += nbits
-        while this.bits >= 8 {
-            this.buf.push(this.acc & 255)
-            this.acc = this.acc >> 8
-            this.bits -= 8
-        }
-    }
-
-    func putFixedLit(sym: int) {
-        if sym <= 143 {
-            this.putBits(apngRevBits(48 + sym, 8), 8)
-        } else if sym <= 255 {
-            this.putBits(apngRevBits(400 + (sym - 144), 9), 9)
-        } else if sym <= 279 {
-            this.putBits(apngRevBits(sym - 256, 7), 7)
-        } else {
-            this.putBits(apngRevBits(192 + (sym - 280), 8), 8)
-        }
-    }
-
-    func putFixedLenDist1(matchLen: int) {
-        # Emit RFC 1951 fixed-Huffman length code + extra bits + distance code 0 (dist=1)
-        l = matchLen
-        code = 257
-        ebits = 0
-        eval = 0
-        if l <= 10 { code = 257 + (l - 3) }
-        else if l <= 18 { code = 265 + ((l - 11) // 2); ebits = 1; eval = (l - 11) & 1 }
-        else if l <= 34 { code = 269 + ((l - 19) // 4); ebits = 2; eval = (l - 19) & 3 }
-        else if l <= 66 { code = 273 + ((l - 35) // 8); ebits = 3; eval = (l - 35) & 7 }
-        else if l <= 130 { code = 277 + ((l - 67) // 16); ebits = 4; eval = (l - 67) & 15 }
-        else if l <= 257 { code = 281 + ((l - 131) // 32); ebits = 5; eval = (l - 131) & 31 }
-        else { code = 285 }
-        this.putFixedLit(code)
-        if ebits > 0 { this.putBits(eval, ebits) }
-        # Distance code 0 (distance = 1): 5 zero bits
-        this.putBits(0, 5)
-    }
-
-    func flush() {
-        if this.bits > 0 {
-            this.buf.push(this.acc & 255)
-            this.acc = 0
-            this.bits = 0
-        }
-    }
-}
-
 func apngZlibCompressRect(pixels: List<int>, stride: int, dx: int, dy: int, dw: int, dh: int) -> Bytes {
-    # RFC 1950 zlib wrapper + RFC 1951 fixed-Huffman DEFLATE with RLE (dist=1) compression over PNG filter-0 rows
-    bw = ApngBitWriter()
-    # Zlib header: CMF=0x78 (DEFLATE 32K), FLG=0x01 (check bits valid)
-    bw.buf.push(120)
-    bw.buf.push(1)
-    # Final block (1), BTYPE=01 fixed Huffman (LSB-first: bit0=1, bit1=1, bit2=0 -> value 3)
-    bw.putBits(3, 3)
-
-    s1 = 1
-    s2 = 0
-    prevByte = -1
-    runLen = 0
-
+    # PNG filter-0 (None) scanlines compressed with native RFC 1950 zlib
+    raw = bytes.buf(dh * (dw + 1))
     for ry in range(dy, dy + dh) {
-        # Emit PNG row filter byte 0 (None)
-        if runLen > 0 {
-            if runLen >= 3 { bw.putFixedLenDist1(runLen) }
-            else {
-                for r in range(runLen) { bw.putFixedLit(prevByte) }
-            }
-            runLen = 0
-        }
-        bw.putFixedLit(0)
-        s1 = (s1 + 0) % 65521
-        s2 = (s2 + s1) % 65521
-        prevByte = 0
-
+        raw.push(0)
         rowOff = ry * stride
         for rx in range(dx, dx + dw) {
-            b = pixels[rowOff + rx] & 255
-            s1 = (s1 + b) % 65521
-            s2 = (s2 + s1) % 65521
-            if b == prevByte {
-                runLen += 1
-                if runLen == 258 {
-                    bw.putFixedLenDist1(258)
-                    runLen = 0
-                }
-            } else {
-                if runLen > 0 {
-                    if runLen >= 3 { bw.putFixedLenDist1(runLen) }
-                    else {
-                        for r in range(runLen) { bw.putFixedLit(prevByte) }
-                    }
-                    runLen = 0
-                }
-                bw.putFixedLit(b)
-                prevByte = b
-            }
+            raw.push(pixels[rowOff + rx] & 255)
         }
     }
-    if runLen > 0 {
-        if runLen >= 3 { bw.putFixedLenDist1(runLen) }
-        else {
-            for r in range(runLen) { bw.putFixedLit(prevByte) }
-        }
-    }
-    # End-of-block symbol 256
-    bw.putFixedLit(256)
-    bw.flush()
-
-    # Adler-32 trailer (big-endian)
-    adler = ((s2 & 65535) << 16) | (s1 & 65535)
-    bw.buf.pushU32Be(adler)
-    return bw.buf.toBytes()
+    return compress.zlibCompressBytes(raw.toBytes(), 6)
 }
 
 func apngBuildFctl(seqNum: int, w: int, h: int, xOff: int, yOff: int, delayMs: int) -> Bytes {

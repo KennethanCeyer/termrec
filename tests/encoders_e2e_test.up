@@ -30,15 +30,12 @@ func encNullRedir() -> str {
 }
 
 func encHasCmd(c: str) -> bool {
-    if os.platform() == "windows" {
-        return process.exec("where " + encQuote(c) + " >NUL 2>&1") == 0
-    }
-    return process.exec("command -v " + encQuote(c) + " >/dev/null 2>&1") == 0
+    return os.lookPath(c) != ""
 }
 
 func encPythonBin() -> str {
     if os.platform() == "windows" {
-        if process.exec("where python >NUL 2>&1") == 0 { return "python" }
+        if os.lookPath("python") != "" { return "python" }
         return "python3"
     }
     return "python3"

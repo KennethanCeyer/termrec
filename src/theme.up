@@ -42,16 +42,8 @@ func hexDigitVal(b: int) -> int {
     return -1
 }
 
-func byteToHex2(v: int) -> str {
-    clamped = clamp(v, 0, 255)
-    digits = "0123456789abcdef"
-    hi = clamped // 16
-    lo = clamped % 16
-    return digits.readN(hi, 1).toStr() + digits.readN(lo, 1).toStr()
-}
-
 func rgbToHex(r: int, g: int, b: int) -> str {
-    return "#" + byteToHex2(r) + byteToHex2(g) + byteToHex2(b)
+    return format("#{:02x}{:02x}{:02x}", clamp(r, 0, 255), clamp(g, 0, 255), clamp(b, 0, 255))
 }
 
 func parseHexRgb(hexStr: str) -> List<int> {

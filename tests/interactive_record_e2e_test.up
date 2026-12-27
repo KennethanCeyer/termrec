@@ -12,7 +12,7 @@ import castBuildFrames from cast_edit
 import cliDispatch from cli
 
 func irShellQuote(s: str) -> str {
-    return "'" + s.replace("'", "'\"'\"'") + "'"
+    return process.shellQuote(s)
 }
 
 test "real PTY E2E: default `termrec record` auto-generates filename, captures shell, stops cleanly on Ctrl+C, and restores TTY" {

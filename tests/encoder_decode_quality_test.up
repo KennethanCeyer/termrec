@@ -24,13 +24,12 @@ func eqRmDir(p: str) {
 }
 
 func eqHasCmd(c: str) -> bool {
-    if os.platform() == "windows" { return process.exec("where " + eqQuote(c) + " >NUL 2>&1") == 0 }
-    return process.exec("command -v " + eqQuote(c) + " >/dev/null 2>&1") == 0
+    return os.lookPath(c) != ""
 }
 
 func eqPyBin() -> str {
     if os.platform() == "windows" {
-        if process.exec("where python >NUL 2>&1") == 0 { return "python" }
+        if os.lookPath("python") != "" { return "python" }
         return "python3"
     }
     return "python3"

@@ -16,8 +16,7 @@ import webpWriteFile from webp
 import RasterPalette, rasterFrame from raster
 
 func shQuote(s: str) -> str {
-    if os.platform() == "windows" { return "\"" + s + "\"" }
-    return "'" + s.replace("'", "'\"'\"'") + "'"
+    return process.shellQuote(s)
 }
 
 func uniRmDir(p: str) {
@@ -31,7 +30,7 @@ func uniNullRedir() -> str {
 
 func uniPythonBin() -> str {
     if os.platform() == "windows" {
-        if process.exec("where python >NUL 2>&1") == 0 { return "python" }
+        if os.lookPath("python") != "" { return "python" }
         return "python3"
     }
     return "python3"
