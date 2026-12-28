@@ -2,7 +2,7 @@
 // 100% per-snippet & monochrome diagram verification gate for `termrec`.
 // Zero skips: verifies EVERY code snippet across website/, docs/**/*.md, and README.md,
 // enforces strict flat monochrome SVG palettes on all feature/docs diagrams, and verifies
-// native `up 0.5.10` + browser `upx VM` output parity and live `termrec` CLI execution.
+// native `up 0.5.11` + browser `upx VM` output parity and live `termrec` CLI execution.
 
 import fs from "node:fs";
 import os from "node:os";
