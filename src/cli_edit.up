@@ -57,11 +57,12 @@ func cliCmdMark(args: List<str>) -> int {
     clearAll = false
 
     i = 1
+    labelParts = List<str>()
     while i < len(args) {
         a = args[i]
         if (a == "-o" || a == "--output") && i + 1 < len(args) { outPath = args[i + 1]; i += 2 }
         else if a == "--at" && i + 1 < len(args) { secStr = args[i + 1]; i += 2 }
-        else if a == "--label" && i + 1 < len(args) { label = args[i + 1]; i += 2 }
+        else if a == "--label" && i + 1 < len(args) { labelParts = [args[i + 1]]; i += 2 }
         else if a == "--list" || a == "-l" { listOnly = true; i += 1 }
         else if a == "--clear" { clearAll = true; i += 1 }
         else if a.startsWith("-") {
@@ -69,11 +70,11 @@ func cliCmdMark(args: List<str>) -> int {
         } else {
             if inPath == "" { inPath = a }
             else if secStr == "" { secStr = a }
-            else if label == "" { label = a }
-            else { label = label + " " + a }
+            else { labelParts.push(a) }
             i += 1
         }
     }
+    label = labelParts.join(" ")
 
     if inPath == "" {
         print(term.red("err") + "  usage: termrec mark <file.cast> <sec> <label> [-o <out.cast>] | --list | --clear")

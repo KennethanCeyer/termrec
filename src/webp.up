@@ -32,7 +32,7 @@ func webpPythonBin() -> str {
 }
 
 func webpPushU24Le(out: ByteBuf, v: int) {
-    out.push(v & 255).push((v >> 8) & 255).push((v >> 16) & 255)
+    _ = out.pushU24Le(v)
 }
 
 func webpPushChunk(out: ByteBuf, tag: str, payload: Bytes) {

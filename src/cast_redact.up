@@ -261,7 +261,7 @@ func castRedactEventListStream(events: List<CastEvent>, customPatterns: List<str
         s = clamp(spansStart[si], 0, pLen)
         e = clamp(spansEnd[si], 0, pLen)
         if e <= s { continue }
-        if plain.readN(s, e - s).toStr() == "[REDACTED]" { continue }
+        if plain.readN(s, e - s).eqStr("[REDACTED]") { continue }
         if actions[s] == 0 { actions[s] = 1 }
         for k in range(s + 1, e) {
             if actions[k] == 0 { actions[k] = 2 }

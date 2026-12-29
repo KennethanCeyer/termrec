@@ -17,7 +17,7 @@ import cliDispatch, cliInferFormat from cli
 
 func encQuote(s: str) -> str {
     if os.platform() == "windows" { return "\"" + s + "\"" }
-    return "'" + s.replace("'", "'\"'\"'") + "'"
+    return process.shellQuote(s)
 }
 
 func encRmDir(p: str) {

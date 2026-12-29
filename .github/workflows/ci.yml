@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  UP_VERSION: "0.5.11"
+  UP_VERSION: "0.5.14"
 
 jobs:
   test-and-lint:
@@ -55,7 +55,7 @@ jobs:
           }
           ffmpeg -version
 
-      - name: Install standalone up v0.5.11 (Unix)
+      - name: Install standalone up v0.5.14 (Unix)
         if: runner.os != 'Windows'
         shell: bash
         run: |
@@ -66,7 +66,7 @@ jobs:
           "$HOME/.local/bin/up" version | grep -q "up ${UP_VERSION}"
           "$HOME/.local/bin/up" env
 
-      - name: Install standalone up v0.5.11 (Windows)
+      - name: Install standalone up v0.5.14 (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         env:
@@ -184,13 +184,24 @@ jobs:
           cache: "npm"
           cache-dependency-path: "website/package-lock.json"
 
-      - name: Install standalone up v0.5.11
+      - name: Install standalone up v0.5.14
         shell: bash
         run: |
           set -euo pipefail
           curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors "https://raw.githubusercontent.com/KennethanCeyer/up/v${UP_VERSION}/install.sh" | UP_VERSION="${UP_VERSION}" sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/up" version | grep -q "up ${UP_VERSION}"
+
+      - name: Install uptrans (v0.3.14 or latest)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          if ! curl -fsSL --retry 5 --retry-delay 2 "https://github.com/KennethanCeyer/uptrans/releases/download/v0.3.14/uptrans-linux-x86_64" -o "$HOME/.local/bin/uptrans"; then
+            curl -fsSL --retry 5 --retry-delay 2 "https://github.com/KennethanCeyer/uptrans/releases/latest/download/uptrans-linux-x86_64" -o "$HOME/.local/bin/uptrans"
+          fi
+          chmod +x "$HOME/.local/bin/uptrans"
+          "$HOME/.local/bin/uptrans" --version
 
       - name: Build termrec binary
         shell: bash

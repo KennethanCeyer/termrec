@@ -55,116 +55,119 @@ func castRunInteractiveLoop(rec: CastRecording, h: int, cols: int, rows: int, pa
     clock = CastClock(idleCap)
     stdinFile = file.open("/dev/stdin", "r")
     if liveTty { term.rawMode(true) }
+    try {
+        curCols = cols
+        curRows = rows
+        lastCtrlCMs = -10000
+        stdinOpen = true
+        emptyReads = 0
+        stoppedByUser = false
 
-    curCols = cols
-    curRows = rows
-    lastCtrlCMs = -10000
-    stdinOpen = true
-    emptyReads = 0
-    stoppedByUser = false
-
-    while true {
-        if signal.received(sigTerm) || signal.received(sigHup) || signal.received(sigQuit) {
-            signal.clear(sigTerm)
-            signal.clear(sigHup)
-            signal.clear(sigQuit)
-            stoppedByUser = true
-            rec.stoppedBySignal = true
-            break
-        }
-
-        if signal.received(sigInt) {
-            signal.clear(sigInt)
-            if ctrlCMode == "forward" {
-                nowSig = time.nowMs()
-                if nowSig - lastCtrlCMs <= 600 {
-                    stoppedByUser = true
-                    rec.stoppedBySignal = true
-                    break
-                }
-                lastCtrlCMs = nowSig
-                term.ptyWrite(h, "\x03")
-                if recordInput { rec.addInputEvent(clock.advance(), "\x03") }
-            } else {
+        while true {
+            if signal.received(sigTerm) || signal.received(sigHup) || signal.received(sigQuit) {
+                signal.clear(sigTerm)
+                signal.clear(sigHup)
+                signal.clear(sigQuit)
                 stoppedByUser = true
                 rec.stoppedBySignal = true
                 break
             }
-        }
 
-        if liveTty && followResize && signal.received(sigWinch) {
-            signal.clear(sigWinch)
-            nw = term.width()
-            nh = term.height()
-            if nw >= 10 && nh >= 4 && (nw != curCols || nh != curRows) {
-                curCols = nw
-                curRows = nh
-                term.ptyResize(h, nw, nh)
-                rec.addResizeEvent(clock.advance(), nw, nh)
-            }
-        }
-
-        if stdinOpen && term.stdinReady(0) {
-            rawIn = stdinFile.read(4096)
-            inChunk = castExtractNonZeroChunk(rawIn)
-            if len(inChunk) == 0 {
-                if !signal.received(sigInt) && !signal.received(sigTerm) && !signal.received(sigHup) && !signal.received(sigQuit) && !signal.received(sigWinch) {
-                    emptyReads += 1
-                    if emptyReads >= 2 { stdinOpen = false }
-                }
-            } else {
-                emptyReads = 0
-                c3Idx = castFindByte(inChunk, 3)
-                if c3Idx >= 0 {
-                    if ctrlCMode == "stop" {
-                        if c3Idx > 0 {
-                            pre = inChunk.readN(0, c3Idx).toStr()
-                            term.ptyWrite(h, pre)
-                            if recordInput { rec.addInputEvent(clock.advance(), pre) }
-                            castDrainPty(rec, h, clock, passthrough, 6, 10)
-                        }
+            if signal.received(sigInt) {
+                signal.clear(sigInt)
+                if ctrlCMode == "forward" {
+                    nowSig = time.nowMs()
+                    if nowSig - lastCtrlCMs <= 600 {
                         stoppedByUser = true
                         rec.stoppedBySignal = true
                         break
-                    } else {
-                        c3Count = castCountByte(inChunk, 3)
-                        nowC3 = time.nowMs()
-                        if c3Count >= 2 || (nowC3 - lastCtrlCMs <= 600) {
+                    }
+                    lastCtrlCMs = nowSig
+                    term.ptyWrite(h, "\x03")
+                    if recordInput { rec.addInputEvent(clock.advance(), "\x03") }
+                } else {
+                    stoppedByUser = true
+                    rec.stoppedBySignal = true
+                    break
+                }
+            }
+
+            if liveTty && followResize && signal.received(sigWinch) {
+                signal.clear(sigWinch)
+                nw = term.width()
+                nh = term.height()
+                if nw >= 10 && nh >= 4 && (nw != curCols || nh != curRows) {
+                    curCols = nw
+                    curRows = nh
+                    term.ptyResize(h, nw, nh)
+                    rec.addResizeEvent(clock.advance(), nw, nh)
+                }
+            }
+
+            if stdinOpen && term.stdinReady(0) {
+                rawIn = stdinFile.read(4096)
+                inChunk = castExtractNonZeroChunk(rawIn)
+                if len(inChunk) == 0 {
+                    if !signal.received(sigInt) && !signal.received(sigTerm) && !signal.received(sigHup) && !signal.received(sigQuit) && !signal.received(sigWinch) {
+                        emptyReads += 1
+                        if emptyReads >= 2 { stdinOpen = false }
+                    }
+                } else {
+                    emptyReads = 0
+                    c3Idx = castFindByte(inChunk, 3)
+                    if c3Idx >= 0 {
+                        if ctrlCMode == "stop" {
+                            if c3Idx > 0 {
+                                pre = inChunk.readN(0, c3Idx).toStr()
+                                term.ptyWrite(h, pre)
+                                if recordInput { rec.addInputEvent(clock.advance(), pre) }
+                                castDrainPty(rec, h, clock, passthrough, 6, 10)
+                            }
                             stoppedByUser = true
                             rec.stoppedBySignal = true
                             break
+                        } else {
+                            c3Count = castCountByte(inChunk, 3)
+                            nowC3 = time.nowMs()
+                            if c3Count >= 2 || (nowC3 - lastCtrlCMs <= 600) {
+                                stoppedByUser = true
+                                rec.stoppedBySignal = true
+                                break
+                            }
+                            lastCtrlCMs = nowC3
+                            term.ptyWrite(h, inChunk)
+                            if recordInput { rec.addInputEvent(clock.advance(), inChunk) }
                         }
-                        lastCtrlCMs = nowC3
+                    } else {
                         term.ptyWrite(h, inChunk)
                         if recordInput { rec.addInputEvent(clock.advance(), inChunk) }
                     }
-                } else {
-                    term.ptyWrite(h, inChunk)
-                    if recordInput { rec.addInputEvent(clock.advance(), inChunk) }
                 }
             }
-        }
 
-        chunk = term.ptyRead(h, 8)
-        if len(chunk) > 0 {
-            rec.addEvent(clock.advance(), chunk)
-            if passthrough {
-                io.print(chunk)
-                io.flush()
+            chunk = term.ptyRead(h, 8)
+            if len(chunk) > 0 {
+                rec.addEvent(clock.advance(), chunk)
+                if passthrough {
+                    io.print(chunk)
+                    io.flush()
+                }
+                castDrainPty(rec, h, clock, passthrough, 8, 0)
             }
-            castDrainPty(rec, h, clock, passthrough, 8, 0)
+
+            if !term.ptyAlive(h) {
+                castDrainPty(rec, h, clock, passthrough, 20, 15)
+                break
+            }
         }
 
-        if !term.ptyAlive(h) {
-            castDrainPty(rec, h, clock, passthrough, 20, 15)
-            break
+        if stoppedByUser {
+            castDrainPty(rec, h, clock, passthrough, 5, 15)
         }
+    } finally {
+        stdinFile.close()
+        if liveTty { term.rawMode(false) }
     }
-
-    if stoppedByUser {
-        castDrainPty(rec, h, clock, passthrough, 5, 15)
-    }
-    if liveTty { term.rawMode(false) }
 }
 
 func castRecordSession(cmd: str, cols: int, rows: int, title: str, theme: TermTheme, passthrough: bool, maxIdleMs: int, ctrlCMode: str, recordInput: bool, followResize: bool) -> CastRecording {

@@ -78,7 +78,7 @@ export const DOCS_RECORDING_CHAPTERS = [
         group: "Recording",
         title: "Installation",
         subtitle: "Prebuilt binaries, source builds, npm player",
-        description: "Install prebuilt SHA256-verified termrec binaries on Linux and macOS, build from source with standalone up v0.5.11, run via WSL on Windows, and install shell completions.",
+        description: "Install prebuilt SHA256-verified termrec binaries on Linux and macOS, build from source with standalone up v0.5.14, run via WSL on Windows, and install shell completions.",
         related: ["quick-start", "upgrading", "cli-reference", "cast-player"],
         sections: [
             {
@@ -107,8 +107,8 @@ export const DOCS_RECORDING_CHAPTERS = [
             },
             {
                 id: "build-from-source",
-                heading: "Build from Source with Standalone up v0.5.11",
-                body: "termrec is written in native up and pins up = \"0.5.8\" in upkg.toml with zero external runtime dependencies. Building from source produces a single native LLVM -O2 executable.",
+                heading: "Build from Source with Standalone up v0.5.14",
+                body: "termrec is written in native up and pins up = \"0.5.14\" in upkg.toml with zero external runtime dependencies. Building from source produces a single native LLVM -O2 executable.",
                 codeTitle: "shell",
                 codeLang: "bash",
                 code: "git clone https://github.com/KennethanCeyer/termrec.git\ncd termrec\n\n# Compile optimized native binary\nup build -O2 src/main.up -o termrec\n\n# Optional: run full lint + >=95% coverage test suite\nup lint src/ tests/\nup test --coverage --min-coverage 95 tests/",

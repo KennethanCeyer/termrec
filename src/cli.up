@@ -51,8 +51,7 @@ func cliCmdThemes() -> int {
     for i in range(len(names)) {
         n = names[i]
         th = themeByName(n).expect("builtin theme")
-        pad = n
-        while len(pad) < 16 { pad = pad + " " }
+        pad = n.padRight(16, " ")
         print("  " + term.bold(pad) + " " + term.dim(th.bg + " / " + th.fg))
     }
     return 0

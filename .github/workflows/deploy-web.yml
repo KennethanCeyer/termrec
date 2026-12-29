@@ -32,6 +32,15 @@ jobs:
         working-directory: website
         run: npm install --no-audit --no-fund
 
+      - name: Install uptrans v0.3.14
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL --retry 3 --retry-delay 2 \
+            "https://github.com/KennethanCeyer/uptrans/releases/download/v0.3.14/uptrans-linux-x86_64" \
+            -o "$HOME/.local/bin/uptrans"
+          chmod +x "$HOME/.local/bin/uptrans"
+          echo "UPTRANS_BIN=$HOME/.local/bin/uptrans" >> "$GITHUB_ENV"
+
       - name: Build static site
         working-directory: website
         run: |
