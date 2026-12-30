@@ -262,7 +262,7 @@ func webpEncodePureFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, s
 
 func webpWritePureRaster(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool, outPath: str) -> bool {
     data = webpEncodePureFrames(frames, theme, scale, showChrome)
-    if data.len() == 0 { return false }
+    if data.isEmpty() { return false }
     return file.writeBytes(outPath, data) == data.len()
 }
 

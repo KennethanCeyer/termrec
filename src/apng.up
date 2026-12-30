@@ -110,6 +110,6 @@ func apngEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showC
 
 func apngWriteFile(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool, outPath: str) -> bool {
     data = apngEncodeFrames(frames, theme, scale, showChrome)
-    if data.len() == 0 { return false }
+    if data.isEmpty() { return false }
     return file.writeBytes(outPath, data) == data.len()
 }

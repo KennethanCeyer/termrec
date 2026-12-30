@@ -39,7 +39,7 @@ function walkFiles(dir, extFilter) {
 function findUpBinary() {
   const candidates = [
     process.env.UP_BIN,
-    path.join(os.homedir(), ".local/share/up/versions/0.5.14/bin/up"),
+    path.join(os.homedir(), ".local/share/up/versions/0.5.16/bin/up"),
     path.join(os.homedir(), ".local/bin/up"),
   ].filter(Boolean);
   for (const c of candidates) {

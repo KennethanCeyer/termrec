@@ -240,7 +240,7 @@ export const DOCS_GUIDES_CHAPTERS = [
                 body: "termrec upgrade checks GitHub Releases (filtering strictly for CLI v<major>.<minor>.<patch> tags so npm player-v* tags are never mixed in), downloads the matching archive, verifies its checksum against SHA256SUMS.txt, and atomically replaces the running executable.",
                 codeTitle: "shell",
                 codeLang: "bash",
-                code: "# Check whether a newer release is available (read-only)\ntermrec upgrade --check\n\n# Preview planned download URL and destination path\ntermrec upgrade --dry-run\n\n# Upgrade in place to the latest release\ntermrec upgrade\n\n# Pin or roll back to a specific version\ntermrec upgrade --version 0.2.0\n\n# Force reinstall or rebuild from source with standalone up v0.5.14\ntermrec upgrade --force\ntermrec upgrade --from-source\n\n# Machine-readable JSON output for automation\ntermrec upgrade --check --json",
+                code: "# Check whether a newer release is available (read-only)\ntermrec upgrade --check\n\n# Preview planned download URL and destination path\ntermrec upgrade --dry-run\n\n# Upgrade in place to the latest release\ntermrec upgrade\n\n# Pin or roll back to a specific version\ntermrec upgrade --version 0.2.0\n\n# Force reinstall or rebuild from source with standalone up v0.5.16\ntermrec upgrade --force\ntermrec upgrade --from-source\n\n# Machine-readable JSON output for automation\ntermrec upgrade --check --json",
                 outputTitle: "CLI output",
                 output: "ok   termrec 0.2.0 is already up to date"
             },

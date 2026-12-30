@@ -255,6 +255,6 @@ func gifEncodeFrames(frames: List<VtFrame>, theme: TermTheme, scale: int, showCh
 
 func gifWriteFile(frames: List<VtFrame>, theme: TermTheme, scale: int, showChrome: bool, outPath: str) -> bool {
     data = gifEncodeFrames(frames, theme, scale, showChrome)
-    if data.len() == 0 { return false }
+    if data.isEmpty() { return false }
     return file.writeBytes(outPath, data) == data.len()
 }
